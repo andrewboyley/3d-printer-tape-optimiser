@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
+import { parse } from 'smol-toml';
 
 const TYPES: Record<string, string> = {
 	'.html': 'text/html',
@@ -14,15 +15,19 @@ const TYPES: Record<string, string> = {
 	'.json': 'application/json'
 };
 
-/** Reads only what this project's `netlify.toml` uses; throws if that is no longer there. */
+interface NetlifyConfig {
+	redirects?: { from: string; to: string; status?: number }[];
+	headers?: { for: string; values: Record<string, string> }[];
+}
+
+/** Takes the catch-all rules of `netlify.toml`; throws if either is no longer there. */
 function rules(toml: string) {
-	const rewrite = toml.match(/from = "\/\*"\s+to = "([^"]+)"\s+status = 200/);
-	const values = toml.match(/for = "\/\*"\s+\[headers\.values\]\n((?:\s+[\w-]+ = ".*"\n?)+)/);
-	if (!rewrite || !values) throw new Error('netlify.toml: catch-all rewrite or headers not found');
-	const headers = Object.fromEntries(
-		[...values[1].matchAll(/([\w-]+) = "(.*)"/g)].map(([, name, value]) => [name, value])
-	);
-	return { fallback: rewrite[1], headers };
+	const { redirects, headers } = parse(toml) as NetlifyConfig;
+	const rewrite = redirects?.find((rule) => rule.from === '/*' && rule.status === 200);
+	const everywhere = headers?.find((rule) => rule.for === '/*');
+	if (!rewrite || !everywhere)
+		throw new Error('netlify.toml: catch-all rewrite or headers not found');
+	return { fallback: rewrite.to, headers: everywhere.values };
 }
 
 export async function serveLikeNetlify() {
