@@ -865,7 +865,9 @@ function drawBed() {
   const { placed: pg, planned: qg } = pieceGroups(), focus = [...qg, ...pg].find(gr => gr.key === (hiKey ?? selKey));
   const sel = [...qg, ...pg].find(gr => gr.key === selKey);
   if (sel) ctx.globalAlpha = 0.3; // stepping through: fade every strip except the selected one
-  pg.forEach(gr => gr !== sel && drawRect(gr, true)); qg.slice().reverse().forEach(gr => gr !== sel && drawRect(gr, false)); // first to place on top
+  pg.forEach(gr => gr !== sel && drawRect(gr, true)); qg.forEach(gr => gr !== sel && drawRect(gr, false)); // stacked as on the bed: later strips are stuck on top
+  const hov = hiKey !== selKey && [...qg, ...pg].find(gr => gr.key === hiKey);
+  if (hov) { const [px, py, w, h] = box(hov); ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.setLineDash(pg.includes(hov) ? [6, 3] : []); ctx.strokeRect(px + 1, py + 1, w - 2, h - 2); ctx.setLineDash([]); } // hover outline never hidden under another strip
   pg.forEach(gr => gr !== sel && drawLabel(gr, true)); qg.forEach(gr => gr !== sel && drawLabel(gr, false)); // labels last so overlaps never hide them
   ctx.globalAlpha = 1;
   if (sel) { const pl = pg.includes(sel); drawRect(sel, pl); const [px, py, w, h] = box(sel); ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeRect(px - 2, py - 2, w + 4, h + 4); drawLabel(sel, pl); }
@@ -936,8 +938,8 @@ function drawLine() {
 const PALETTE = ['#1f77b4', '#d62728', '#9467bd', '#ff7f0e', '#17becf', '#8c564b', '#e377c2', '#2ca02c', '#bcbd22', '#7f7f7f'];
 let hiKey = null, selKey = null; // group hovered in the list / selected (stepping through)
 const allGroups = () => { const { placed, planned } = pieceGroups(); return [...planned.map(g => ({ ...g, placed: false })), ...placed.map(g => ({ ...g, placed: true }))]; };
-// Topmost strip under a bed point: planned strip 1 is drawn on top, placed strips underneath.
-const groupAt = (x, y) => allGroups().find(g => x >= g.p.x0 && x <= g.p.x1 && y >= g.p.y0 && y <= g.p.y1) || null;
+// Topmost strip under a bed point: the last planned strip lies on top, placed strips underneath (same order as drawBed).
+const groupAt = (x, y) => { const { placed, planned } = pieceGroups(), g = [...placed, ...planned].findLast(g => x >= g.p.x0 && x <= g.p.x1 && y >= g.p.y0 && y <= g.p.y1); return g ? allGroups().find(q => q.key === g.key) : null; };
 function underStrip(p) { // measured height under the strip, from the shown map
   if (!shown) return null; const v = [];
   for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const z = bilinear(shown.g, shown.vals, p.x0 + (p.x1 - p.x0) * i / 6, p.y0 + (p.y1 - p.y0) * j / 6); if (z !== null) v.push(z); }
@@ -954,10 +956,9 @@ function tipHtml(g) {
     `<tr><td>raises up to</td><td>about ${f3(h * n)} mm${n > 1 ? ` (${n} × ${f3(h)})` : ''}</td></tr></table>` +
     (g.placed && g.items.some(([q]) => q.pending) ? '<div class="note">not measured yet</div>' : '');
 }
-function select(key, scroll = true) {
+function select(key) {
   selKey = key; renderStepper(); drawBed();
   document.querySelectorAll('.piece[data-hi]').forEach(d => d.classList.toggle('sel', d.dataset.hi === key));
-  if (key && scroll) document.querySelector(`.piece[data-hi="${key}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function step(dir) {
   const all = allGroups(); if (!all.length) return;
@@ -981,8 +982,10 @@ function pieceGroups() {
 }
 function describe(gr, others) {
   const p = gr.p, w = p.x1 - p.x0, d = p.y1 - p.y0, long = Math.max(w, d), short = Math.min(w, d), n = gr.items.length;
-  const on = others.filter(q => q.key !== gr.key && q.p.x0 < p.x1 && q.p.x1 > p.x0 && q.p.y0 < p.y1 && q.p.y1 > p.y0).map(q => q.label);
-  const notes = [short < S.settings.W - 1 && 'half width: cut the roll lengthwise', n > 1 && `${n} layers stacked exactly on top of each other`, on.length && `overlaps ${on.join(', ')}: stick on top`].filter(Boolean);
+  const me = others.findIndex(q => q.key === gr.key), hit = q => q.key !== gr.key && q.p.x0 < p.x1 && q.p.x1 > p.x0 && q.p.y0 < p.y1 && q.p.y1 > p.y0;
+  const under = others.slice(0, me).filter(hit).map(q => q.label), over = others.slice(me + 1).filter(hit).map(q => q.label); // others: placed, then planned in order
+  const notes = [short < S.settings.W - 1 && 'half width: cut the roll lengthwise', n > 1 && `${n} layers stacked exactly on top of each other`,
+    under.length && `sticks on top of ${under.join(', ')}`, over.length && `${over.join(', ')} go${over.length > 1 ? '' : 'es'} on top later`].filter(Boolean);
   return `<div class="dim">${Math.round(long)} × ${Math.round(short)} mm, runs ${w >= d ? 'left ↔ right' : 'front ↔ back'}</div>` +
     `<div class="where">left <b>${f1(p.x0)}</b> · front <b>${f1(p.y0)}</b> <span class="muted">mm</span></div>` +
     (notes.length ? `<div class="note">${notes.join(' · ')}</div>` : '');
@@ -1123,7 +1126,7 @@ $('bScrewMap').onclick = () => setAddMode(!addOnMap);
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   setAddMode(false); document.querySelectorAll('details.i[open]').forEach(d => { d.open = false; });
-  if (selKey) select(null, false);
+  if (selKey) select(null);
 });
 $('screwTable').oninput = e => { const { i, f } = e.target.dataset; if (!f) return; rows[i][f] = e.target.value; if (f !== 'name') delete rows[i].probed; commitScrews(); markScrews(); renderSummaries(); drawBed(); };
 $('screwTable').onchange = e => {
@@ -1205,7 +1208,7 @@ document.body.addEventListener('click', e => {
     const wasSel = pieceGroups().planned.find(g => g.key === selKey)?.items.some(([p]) => t.dataset.place.split(',').includes(String(p.id)));
     t.dataset.place.split(',').forEach(id => markPlaced(+id));
     if (wasSel) select(pieceGroups().planned[0]?.key ?? null); // stepping through: move on to the next strip to place
-  } else if (!t.closest('button,input,summary,details') && t.closest('.piece[data-hi]')) { const k = t.closest('.piece[data-hi]').dataset.hi; select(k === selKey ? null : k, false); }
+  } else if (!t.closest('button,input,summary,details') && t.closest('.piece[data-hi]')) { const k = t.closest('.piece[data-hi]').dataset.hi; select(k === selKey ? null : k); }
   if (t.dataset.del) { session.remove(+t.dataset.del); save(); render(); }
   if (t.dataset.step) $('step' + t.dataset.step).scrollIntoView({ behavior: 'smooth' });
   document.querySelectorAll('details.i[open]').forEach(d => { if (!d.contains(t)) d.open = false; });
