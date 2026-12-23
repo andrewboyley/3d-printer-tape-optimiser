@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fitTapeModel } from './fit.ts';
 import { flatness, planeResidual } from './plane.ts';
-import { planStrips, type PlanOptions } from './planner.ts';
+import { planStrips, TAPE_COST, type PlanOptions } from './planner.ts';
 import { BED_POINTS, randomNoise, surfaceHeight, TRUE_MODEL } from './testing/synthetic-bed.ts';
 import { predictedRise } from './tape-model.ts';
 import type { Rect } from './types.ts';
@@ -17,6 +17,7 @@ const OPTIONS: PlanOptions = {
 	step: 10,
 	maxStrips: 25,
 	noise: 0.003,
+	tapeCost: TAPE_COST,
 	region: { x0: 10, x1: 265, y0: 10, y1: 300 }
 };
 
@@ -52,6 +53,18 @@ describe('planStrips', () => {
 				const layers = first.strips.filter((s) => x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1);
 				expect(layers.length).toBeLessThanOrEqual(OPTIONS.maxLayers);
 			}
+	});
+
+	it('uses less tape than a free-tape plan and stays nearly as flat', () => {
+		const bowl = BED_POINTS.map(
+			([x, y]) => 0.15 * (((x - 157) / 157) ** 2 + ((y - 155) / 155) ** 2)
+		);
+		const priced = planStrips(BED_POINTS, bowl, [], OPTIONS);
+		const free = planStrips(BED_POINTS, bowl, [], { ...OPTIONS, tapeCost: 0 });
+		const tape = (strips: readonly Rect[]) =>
+			strips.reduce((sum, s) => sum + (s.x1 - s.x0) * (s.y1 - s.y0), 0);
+		expect(tape(priced.strips)).toBeLessThan(0.95 * tape(free.strips));
+		expect(priced.after.rms).toBeLessThan(free.after.rms + OPTIONS.noise);
 	});
 
 	it('lists the largest strips first', () => {

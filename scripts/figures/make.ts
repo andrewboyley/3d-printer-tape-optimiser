@@ -5,7 +5,7 @@
 import { writeFile } from 'node:fs/promises';
 import { probeReach } from '../../src/lib/domain/geometry.ts';
 import { flatness, fitPlane, planeResidual } from '../../src/lib/domain/plane.ts';
-import { planStrips, type PlanOptions } from '../../src/lib/domain/planner.ts';
+import { planStrips, TAPE_COST, type PlanOptions } from '../../src/lib/domain/planner.ts';
 import { lineScanPoints, measurementGrid } from '../../src/lib/domain/sampling.ts';
 import { screwAdjustments } from '../../src/lib/domain/screws.ts';
 import {
@@ -92,6 +92,7 @@ const options: PlanOptions = {
 	step: settings.placementStep,
 	maxStrips: 25,
 	noise: settings.probeNoise,
+	tapeCost: TAPE_COST,
 	region: grid
 };
 const planWith = (maxStrips: number, noise = options.noise) =>

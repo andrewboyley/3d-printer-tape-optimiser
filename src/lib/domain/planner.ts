@@ -1,6 +1,7 @@
 /**
  * @module Chooses which strips to add: greedy matching pursuit over every buildable strip, followed by
- * swap refinement, minimising the sum of squares of the non-flat part of the surface.
+ * swap refinement, minimising the sum of squares of the non-flat part of the surface plus a price for
+ * the tape used.
  */
 import { LayerCoverage } from './layer-coverage.ts';
 import { dot } from './linear-algebra.ts';
@@ -15,6 +16,12 @@ import { buildStripCandidates } from './strip-candidates.ts';
 import { decayRate, stepResponse, tapeResponse } from './tape-model.ts';
 import type { Point, Rect, Strip, TapeModel } from './types.ts';
 
+/**
+ * Default {@link PlanOptions.tapeCost}. On simulated beds 10 saves tape for about 0.002 mm RMS at most;
+ * from 50 on, flatness clearly suffers.
+ */
+export const TAPE_COST = 10;
+
 /** Everything the planner needs to know besides the measurement. */
 export interface PlanOptions extends TapeModel {
 	rollWidth: number;
@@ -27,6 +34,11 @@ export interface PlanOptions extends TapeModel {
 	maxStrips: number;
 	/** Probe noise in mm: smaller average improvements are not worth a strip. */
 	noise: number;
+	/**
+	 * Extra improvement a strip has to bring for its tape, in units of the noise threshold per bed area
+	 * covered. 0 ignores how much tape is used.
+	 */
+	tapeCost: number;
 	region: Rect;
 }
 
@@ -57,7 +69,7 @@ interface Chosen {
 
 interface Scored {
 	candidate: Candidate;
-	/** Change of the sum of squares if added; negative is better. */
+	/** Change of the sum of squares plus the price of the tape if added; negative is better. */
 	change: number;
 }
 
@@ -101,6 +113,8 @@ class StripSearch {
 	private readonly edgeCaches = [new Map<number, Float64Array>(), new Map<number, Float64Array>()];
 	private readonly response: Float64Array;
 	private readonly worthwhile: number;
+	/** Sum of squares that one mm² of tape has to earn. */
+	private readonly price: number;
 
 	constructor(
 		private readonly points: readonly Point[],
@@ -112,6 +126,7 @@ class StripSearch {
 		this.residual = removeComponents(this.basis, heights);
 		this.response = new Float64Array(points.length);
 		this.worthwhile = points.length * options.noise * options.noise;
+		this.price = (options.tapeCost * this.worthwhile) / (options.bedWidth * options.bedDepth);
 		this.coverage = new LayerCoverage(options.bedWidth, options.bedDepth, options.maxLayers);
 		for (const strip of existing) this.coverage.add(this.coverage.cellsUnder(strip));
 		this.candidates = buildStripCandidates(options).map((strip) => ({
@@ -152,7 +167,8 @@ class StripSearch {
 
 	private swap(index: number): boolean {
 		const current = this.chosen[index];
-		const errorWithCurrent = dot(this.residual, this.residual);
+		const errorWithCurrent =
+			dot(this.residual, this.residual) + this.price * area(current.candidate.strip);
 		this.withdraw(current);
 		const errorWithout = dot(this.residual, this.residual);
 		const best = this.best(-Infinity);
@@ -210,7 +226,8 @@ class StripSearch {
 				const along = dot(vector, response);
 				norm -= along * along;
 			}
-			const change = 2 * height * correlation + height * height * norm;
+			const change =
+				2 * height * correlation + height * height * norm + this.price * area(candidate.strip);
 			if (change < bestChange && this.coverage.hasRoomFor(candidate.cells)) {
 				bestChange = change;
 				best = candidate;
