@@ -15,7 +15,8 @@
 		"format": "prettier --write .",
 		"test": "vitest run",
 		"test:e2e": "playwright test",
-		"prepare": "husky"
+		"prepare": "husky",
+		"verify": "pnpm check && pnpm lint && pnpm test && pnpm build && pnpm test:e2e"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "^21.3.0",
