@@ -1,16 +1,35 @@
-/** @module Use case: take a bed mesh from pasted text or a file, with or without a printer. */
+/** @module Use cases: take a bed mesh from pasted text or a file, with or without a printer. */
 import { MeshFileError } from '../domain/errors.ts';
-import { parseMeshText } from '../domain/mesh-text.ts';
+import { roundToTenth } from '../domain/format.ts';
+import { parseMeshText, type ParsedMesh } from '../domain/mesh-text.ts';
+import type { SessionState } from '../domain/session/state.ts';
 import type { Point } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { requireIdle } from './guards.ts';
 import { recordMesh } from './record-mesh.ts';
 
+/** Printer coordinates of the first and last points of a mesh. */
+export interface MeshArea {
+	meshMin: Point;
+	meshMax: Point;
+}
+
+/** What was read from a text, and what it does not say. */
+export interface MeshPreview {
+	mesh: ParsedMesh;
+	/** Such as "Marlin bilinear grid, 5×5 points". */
+	detected: string;
+	/** Where to start from, only when the text has no positions. */
+	defaultArea?: MeshArea;
+	/** What has to be answered before importing. */
+	missing: ('area' | 'rowOrder')[];
+}
+
 /** What the text may not say itself. */
-export interface MeshTextOptions {
-	/** Printer coordinates of the first point, used if the text has no positions. */
+export interface MeshAnswers {
+	/** Used if the text has no positions. */
 	meshMin?: Point;
-	/** Printer coordinates of the last point, used if the text has no positions. */
+	/** Used if the text has no positions. */
 	meshMax?: Point;
 	/** Required for a plain grid of numbers. */
 	frontRowFirst?: boolean;
@@ -19,28 +38,82 @@ export interface MeshTextOptions {
 }
 
 /**
- * @param context - Dependencies.
+ * @param context - Dependencies, for earlier meshes and the bed.
  * @param text - A mesh as any supported firmware prints or saves it.
- * @param options - Area, row order and source.
+ * @returns The mesh, what it was recognised as and what is missing. Nothing changes.
+ * @throws {@link MeshFileError} If there is no readable mesh in the text.
+ */
+export function previewMesh({ store }: AppContext, text: string): MeshPreview {
+	const mesh = parseMeshText(text);
+	const { format, profile, matrix } = mesh;
+	const missing: MeshPreview['missing'] = [];
+	if (!mesh.meshMin) missing.push('area');
+	if (mesh.rowOrderUnknown) missing.push('rowOrder');
+	return {
+		mesh,
+		detected: `${format}${profile ? ` "${profile}"` : ''}, ${matrix[0].length}×${matrix.length} points`,
+		defaultArea: mesh.meshMin ? undefined : defaultArea(mesh, store.state),
+		missing
+	};
+}
+
+/**
+ * The area to start from when the text has no positions: that of the last mesh of the same size, so
+ * that before and after meshes compare; else where the firmware probes; else the whole bed.
+ */
+function defaultArea(
+	{ matrix, suggestedArea }: ParsedMesh,
+	{ measurements, settings }: SessionState
+): MeshArea {
+	const { originX, originY, bedWidth, bedDepth } = settings;
+	const last = measurements.at(-1);
+	// Only meshes have a source: grids probed by this app are recorded without one.
+	if (last?.source && last.columns === matrix[0].length && last.rows === matrix.length)
+		return {
+			meshMin: [roundToTenth(last.x0 + originX), roundToTenth(last.y0 + originY)],
+			meshMax: [roundToTenth(last.x1 + originX), roundToTenth(last.y1 + originY)]
+		};
+	return (
+		suggestedArea ?? {
+			meshMin: [originX, originY],
+			meshMax: [originX + bedWidth, originY + bedDepth]
+		}
+	);
+}
+
+/**
+ * @param preview - What was read.
+ * @param answers - What the user has said so far.
+ * @returns Why importing cannot be offered yet, or `''`. A wrong area is only refused by
+ * {@link importMesh}, which says what is wrong with it.
+ */
+export const missingAnswers = ({ missing }: MeshPreview, answers: MeshAnswers): string =>
+	missing.includes('rowOrder') && answers.frontRowFirst === undefined
+		? 'say which row is the front'
+		: '';
+
+/**
+ * @param context - Dependencies.
+ * @param preview - From {@link previewMesh}.
+ * @param answers - Area, row order and source.
  * @throws {@link NotReadyError} While busy.
- * @throws {@link MeshFileError} If there is no readable mesh, or its area or row order is unknown;
- * nothing changes.
+ * @throws {@link MeshFileError} If the area or row order is unknown; nothing changes.
  * @throws {@link MeasurementError} For a mesh smaller than 3×3.
  */
-export function importMeshText(
+export function importMesh(
 	context: AppContext,
-	text: string,
-	options: MeshTextOptions = {}
+	preview: MeshPreview,
+	answers: MeshAnswers = {}
 ): void {
 	requireIdle(context);
-	const mesh = parseMeshText(text);
-	const meshMin = mesh.meshMin ?? options.meshMin;
-	const meshMax = mesh.meshMax ?? options.meshMax;
-	if (!meshMin || !meshMax || !(meshMax[0] > meshMin[0] && meshMax[1] > meshMin[1]))
+	const { mesh } = preview;
+	const meshMin = mesh.meshMin ?? answers.meshMin;
+	const meshMax = mesh.meshMax ?? answers.meshMax;
+	if (!meshMin || !meshMax || !isArea(meshMin, meshMax))
 		throw new MeshFileError(
 			'Enter where the mesh points are: each maximum must be above its minimum'
 		);
-	if (mesh.rowOrderUnknown && options.frontRowFirst === undefined)
+	if (missingAnswers(preview, answers))
 		throw new MeshFileError('Choose whether the first row is the front or the back of the bed');
 	const { printer } = context;
 	const name = mesh.profile ?? mesh.format;
@@ -49,8 +122,11 @@ export function importMeshText(
 		meshMin,
 		meshMax,
 		matrix:
-			mesh.rowOrderUnknown && !options.frontRowFirst ? [...mesh.matrix].reverse() : mesh.matrix,
+			mesh.rowOrderUnknown && !answers.frontRowFirst ? [...mesh.matrix].reverse() : mesh.matrix,
 		bedTemperature: printer.connectionState === 'connected' ? printer.status().bedTarget || 0 : 0,
-		source: `mesh ${name}${options.source ? ` (file ${options.source})` : ''}`
+		source: `mesh ${name}${answers.source ? ` (file ${answers.source})` : ''}`
 	});
 }
+
+const isArea = (min: Point, max: Point): boolean =>
+	[...min, ...max].every(Number.isFinite) && max[0] > min[0] && max[1] > min[1];

@@ -65,7 +65,7 @@ the one view module that may import infrastructure. Tests and
 | `measure-grid`        | Use case `measureGrid`                                          |
 | `record-mesh`         | Validation and recording shared by both mesh imports            |
 | `import-klipper-mesh` | Use case `importKlipperMesh`                                    |
-| `import-mesh-text`    | Use case `importMeshText`, no printer needed                    |
+| `import-mesh-text`    | Use cases `previewMesh`, `importMesh`, no printer needed        |
 | `calibrate-line`      | Use cases `measureLineBefore`, `measureLineAfter`               |
 | `pieces`              | `placeStrip`, `removeStrip`, `correctStripPosition`, `planTape` |
 | `connect-printer`     | Use case `connectPrinter`                                       |
