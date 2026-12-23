@@ -1,6 +1,7 @@
 /** @module Reactive mirror of the application, and how the views run commands. */
 import { currentReach } from '../../application/bed-reach.ts';
 import type { AppContext } from '../../application/context.ts';
+import { plannedGrid } from '../../application/measure-grid.ts';
 import type { MeasurementControl } from '../../application/probe-points.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
@@ -17,12 +18,13 @@ export class AppState {
 	blockers = $state.raw() as ReturnType<typeof commandBlockers>;
 	/** What the probe can reach; only replaced when it changes. */
 	reach = $state.raw() as ReturnType<typeof currentReach>;
+	/** How many points a grid measurement would probe. */
+	gridPoints = $state(0);
 	groups = $derived.by(() => groupStrips(this.session.placed, this.session.planned));
 	/** Status line of a running command, `''` when idle. */
 	progress = $state('');
 	/** Present while a measurement can be stopped. */
 	private stopper = $state.raw<AbortController | null>(null);
-	private revision = $state(0);
 
 	/**
 	 * @param context - The application.
@@ -39,32 +41,42 @@ export class AppState {
 		context.activity.onChange(refresh);
 	}
 
-	/**
-	 * The application, for use cases and for queries that have to follow every change: reading this
-	 * inside `$derived` re-runs it when anything changes.
-	 */
-	get live(): AppContext {
-		void this.revision;
-		return this.context;
-	}
-
 	get measuring(): boolean {
 		return this.stopper !== null;
 	}
 
 	/**
-	 * Runs a command and tells the user if it fails.
+	 * Runs a command; if it fails, logs why and tells the user.
 	 *
 	 * @param command - A use case call.
+	 * @param options - `alert: false` only logs, for failures that need no dialog.
 	 */
-	async run(command: (context: AppContext) => unknown): Promise<void> {
+	async run(
+		command: (context: AppContext) => unknown,
+		options: { alert?: boolean } = {}
+	): Promise<void> {
 		try {
 			await command(this.context);
 		} catch (error) {
 			const { message } = error as Error;
 			this.log.notify(`ERROR: ${message}`);
-			alert(message);
+			if (options.alert ?? true) alert(message);
 		}
+	}
+
+	/**
+	 * Runs a use case at once, for a caller that needs its result or handles its error itself.
+	 *
+	 * @param command - A use case call.
+	 * @returns What the command returns.
+	 */
+	call<T>(command: (context: AppContext) => T): T {
+		return command(this.context);
+	}
+
+	/** @param listener - Called after every session change, once {@link session} shows it. */
+	onSessionChange(listener: () => void): void {
+		this.context.store.subscribe(listener);
 	}
 
 	/**
@@ -121,8 +133,8 @@ export class AppState {
 		this.status = printer.status();
 		this.busy = activity.isBusy;
 		this.blockers = commandBlockers(this.context);
+		this.gridPoints = plannedGrid(this.context).points.length;
 		const reach = currentReach(this.context);
 		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
-		this.revision++;
 	}
 }

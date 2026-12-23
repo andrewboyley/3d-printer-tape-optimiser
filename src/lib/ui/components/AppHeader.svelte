@@ -23,12 +23,8 @@
 	const why = $derived(host.trim() ? '' : 'enter the printer address');
 
 	// The adapter explains a failed connection in the log, so no alert.
-	const connect = () =>
-		connectPrinter(app.live, host).catch((error: Error) =>
-			app.log.notify(`ERROR: ${error.message}`)
-		);
-	const stop = () =>
-		emergencyStop(app.live).catch((error: Error) => app.log.notify(`ERROR: ${error.message}`));
+	const connect = () => app.run((context) => connectPrinter(context, host), { alert: false });
+	const stop = () => app.run(emergencyStop, { alert: false });
 
 	onMount(() => {
 		if (HOSTED) app.log.notify('Paste your bed mesh in step 1.');

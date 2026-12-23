@@ -18,7 +18,7 @@ export class ScrewState {
 	/** @param app - Source of the saved screws. */
 	constructor(private readonly app: AppState) {
 		this.reload();
-		app.live.store.subscribe(() => {
+		app.onSessionChange(() => {
 			if (this.signature() !== this.synced) this.reload();
 		});
 	}
@@ -26,7 +26,7 @@ export class ScrewState {
 	/** Discards the typed rows in favour of the saved screws. */
 	reload(): void {
 		this.synced = this.signature();
-		this.rows = toRows(this.app.live.store.state.settings.screws);
+		this.rows = toRows(this.app.session.settings.screws);
 		this.unsaved = false;
 	}
 
@@ -64,7 +64,7 @@ export class ScrewState {
 	}
 
 	private signature(): string {
-		const screws: readonly Screw[] = this.app.live.store.state.settings.screws;
+		const screws: readonly Screw[] = this.app.session.settings.screws;
 		return JSON.stringify(screws);
 	}
 }
