@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bed-tape-planner.netlify.app/sitemap.xml

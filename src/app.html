@@ -3,10 +3,77 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="icon" href="data:," />
+		<title>Bed tape planner – flatten a warped Klipper bed with tape</title>
+		<meta
+			name="description"
+			content="Flatten a warped 3D printer bed: turn your Klipper bed mesh into a step-by-step plan of tape strips to stick under the build plate. Free, no account."
+		/>
+		<link rel="canonical" href="https://bed-tape-planner.netlify.app/" />
+		<meta name="theme-color" content="#ffffff" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/site.webmanifest" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Bed tape planner" />
+		<meta property="og:title" content="Bed tape planner – flatten a warped Klipper bed with tape" />
+		<meta
+			property="og:description"
+			content="Flatten a warped 3D printer bed: turn your Klipper bed mesh into a step-by-step plan of tape strips to stick under the build plate. Free, no account."
+		/>
+		<meta property="og:url" content="https://bed-tape-planner.netlify.app/" />
+		<meta property="og:image" content="https://bed-tape-planner.netlify.app/og-image.png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta
+			property="og:image:alt"
+			content="Bed tape planner: a warped bed, and the tape strips that flatten it"
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta
+			name="twitter:title"
+			content="Bed tape planner – flatten a warped Klipper bed with tape"
+		/>
+		<meta
+			name="twitter:description"
+			content="Flatten a warped 3D printer bed: turn your Klipper bed mesh into a step-by-step plan of tape strips to stick under the build plate. Free, no account."
+		/>
+		<meta name="twitter:image" content="https://bed-tape-planner.netlify.app/og-image.png" />
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "SoftwareApplication",
+				"name": "Bed tape planner",
+				"description": "Flatten a warped 3D printer bed: turn your Klipper bed mesh into a step-by-step plan of tape strips to stick under the build plate. Free, no account.",
+				"url": "https://bed-tape-planner.netlify.app/",
+				"image": "https://bed-tape-planner.netlify.app/og-image.png",
+				"applicationCategory": "UtilitiesApplication",
+				"operatingSystem": "Web browser",
+				"offers": {
+					"@type": "Offer",
+					"price": "0",
+					"priceCurrency": "USD"
+				},
+				"author": {
+					"@type": "Person",
+					"name": "Andrew Boyley"
+				},
+				"codeRepository": "https://github.com/andrewboyley/3d-printer-tape-optimiser",
+				"sameAs": "https://github.com/andrewboyley/3d-printer-tape-optimiser"
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body>
+		<noscript>
+			<h1>Bed tape planner</h1>
+			<p>
+				Flattens a warped 3D printer bed: it takes a Klipper bed mesh and plans which tape strips to
+				stick under the build plate. It needs JavaScript.
+				<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme"
+					>Read about it on GitHub</a
+				>.
+			</p>
+		</noscript>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

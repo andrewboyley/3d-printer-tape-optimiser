@@ -1,5 +1,7 @@
 build/
 .svelte-kit/
+.netlify/
+build-hosted/
 pnpm-lock.yaml
 test-fixtures/
 test-results/

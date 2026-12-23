@@ -36,9 +36,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Bed tape planner</title>
-</svelte:head>
 <svelte:window onkeydown={keys} />
 
 <div style:display="contents" style:--bar="{barHeight}px">

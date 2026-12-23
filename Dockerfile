@@ -7,6 +7,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY tsconfig.json vite.config.ts ./
 COPY src ./src
+COPY static ./static
 RUN pnpm build
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine-slim

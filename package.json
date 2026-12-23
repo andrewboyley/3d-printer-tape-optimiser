@@ -5,7 +5,7 @@
 	"description": "Measure a 3D printer bed with its own probe and plan the tape strips that flatten it (Klipper and Moonraker)",
 	"license": "MIT",
 	"author": "Andrew Boyley",
-	"homepage": "https://github.com/andrewboyley/3d-printer-tape-optimiser#readme",
+	"homepage": "https://bed-tape-planner.netlify.app",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/andrewboyley/3d-printer-tape-optimiser.git"
@@ -60,6 +60,7 @@
 		"husky": "^9.1.7",
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^4.2.0",
+		"smol-toml": "^1.9.1",
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.8.2",
 		"typescript": "^6.0.3",
