@@ -1,12 +1,12 @@
 // Offline UI test of original-index.html. Run: python3 -m http.server 8768 --bind 127.0.0.1 -d test-fixtures & node test-fixtures/original-e2e.mjs
 import fs from 'fs';
 import assert from 'assert/strict';
-import { createRequire } from 'module';
-const { chromium } = createRequire('/home/andrew/.npm/_npx/9833c18b2d85bc59/node_modules/')('playwright-core');
-const shots = '/home/andrew/Projects/.worktrees/ender-tape-ux-shots';
-fs.mkdirSync(shots, { recursive: true });
+import os from 'os';
+import path from 'path';
+import { chromium } from '@playwright/test';
+const shots = fs.mkdtempSync(path.join(os.tmpdir(), 'tape-original-'));
 const URL_ = 'http://127.0.0.1:8768/original-index.html';
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined, args: ['--no-sandbox'] });
 const outside = [], errors = [], sockets = [], dialogs = [];
 async function open(width, height, dpr = 1) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, acceptDownloads: true });
