@@ -1,0 +1,186 @@
+# How it works
+
+The app measures how uneven the bed is, works out which strips of tape would even it out, checks what
+the tape really did, and plans again. This page follows one simulated bed through the whole loop. The
+terms are those of the [glossary](../GLOSSARY.md).
+
+Every figure is drawn by `pnpm figures` from the code in `src/lib/domain`, on the same warped bed as
+the demo video (a tilt, a drooping left edge, one dip and 0.003 mm of probe noise). The bed is
+simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. The app does not know it.
+
+```mermaid
+flowchart LR
+  M[Measure the grid] --> D[Remove the reference plane]
+  D --> P[Plan strips]
+  P --> C[Calibrate: line scan across strip 1]
+  C --> T[Place the tape]
+  T --> V[Verify: measure again]
+  V -->|fit h and ℓ, re-plan| D
+```
+
+## 1. Measure
+
+The probe touches the bed on a regular grid, 12 × 12 points unless you change it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/measure-dark.svg">
+  <img alt="Probe reach on the bed and the raw height map" src="assets/figures/measure-light.svg" width="760">
+</picture>
+
+Three coordinate frames are involved:
+
+- **Bed frame**: millimetres from the plate's left and front edges. Maps and strips use it.
+- **Nozzle frame**: printer coordinates, which G-code moves.
+- **Probe frame**: the nozzle position plus the probe offset.
+
+To touch bed point $(x, y)$ the nozzle goes to $(x + \text{originX} - \text{offsetX},\ y + \text{originY} - \text{offsetY})$.
+The **probe reach** is the travel range shifted by the offset, kept 3 mm inside the bed. Outside it
+nothing is measured. You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing.
+
+## 2. Remove the reference plane
+
+A bed that is flat but tilted needs no tape: homing takes care of its height, and the screws or bed
+mesh take care of the tilt. So a best-fit (least-squares) plane is subtracted first, and only what is
+left, the **residual**, is taped.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/plane-dark.svg">
+  <img alt="The height map as probed, with the offset removed, and with offset and tilt removed" src="assets/figures/plane-light.svg" width="760">
+</picture>
+
+By default only the average height (the offset) is removed. If you allow the plan to assume the screws
+will be turned, the tilt goes too.
+
+Flatness is given as two numbers over the $N$ residuals $r_i$:
+
+$$\text{RMS} = \sqrt{\tfrac1N \sum r_i^2} \qquad \text{peak to peak} = \max r_i - \min r_i$$
+
+RMS is the typical error; peak to peak is the worst gap. The app fits by least squares, not by the
+minimum-zone method used in metrology ([COBEM 2007](https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf)), which gives the smallest possible
+peak to peak.
+
+## 3. The tape model
+
+The plate is stiff. It does not follow the outline of the tape: it starts lifting before the edge and
+keeps spreading past it, so a narrow strip never reaches its full height.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/tape-model-dark.svg">
+  <img alt="Rise of the plate across one strip, for one, two and three layers" src="assets/figures/tape-model-light.svg" width="760">
+</picture>
+
+The plate is modelled as a beam on an elastic foundation (Hetényi, _Beams on Elastic Foundation_,
+1946). Two numbers describe it: the **effective height** $h$ of one layer and the **bridging length**
+$\ell$. Across one step edge, at signed distance $x$ past it, the share of full height reached is
+
+$$E(x) = 1 - \tfrac12 e^{-\beta x} \cos \beta x \quad (x \ge 0), \qquad \beta = \frac{1}{\sqrt2\,\ell}$$
+
+and $E(x) = \tfrac12 e^{\beta x} \cos \beta x$ before it. A rectangle from $x_0$ to $x_1$ and $y_0$ to
+$y_1$ then raises the point $(x, y)$ by
+
+$$h\,[E(x-x_0) - E(x-x_1)]\,[E(y-y_0) - E(y-y_1)]$$
+
+Treating the two directions separately is an approximation, and a real sheet can also lift off the
+tape. That is why $h$ and $\ell$ are fitted from measurements rather than computed from the material.
+
+## 4. Candidates
+
+The planner only proposes strips you can really cut: the full roll width or half of it, running either
+way, with lengths and positions in 10 mm steps (plus flush with the far edge).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/candidates-dark.svg">
+  <img alt="Four candidate strips on the bed, and the number of candidates" src="assets/figures/candidates-light.svg" width="760">
+</picture>
+
+Strips may overlap, up to 4 layers. The limit is counted per 10 mm cell of the bed.
+
+## 5. Planning
+
+Pick the one strip that helps most, pretend it is stuck on, and repeat. This is **greedy matching
+pursuit**. "Helps most" means lowers the sum of squared residuals the most. For a candidate with unit
+response $\varphi$ and residual $r$, where $P$ removes the reference plane, the change is
+
+$$\Delta = 2h\,\langle r, \varphi\rangle + h^2 \lVert P\varphi\rVert^2$$
+
+which is cheap enough to evaluate for all candidates at every step.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/plan-steps-dark.svg">
+  <img alt="The residual after 0, 1, 2, 3, 5 and 9 strips" src="assets/figures/plan-steps-light.svg" width="760">
+</picture>
+
+Greedy choices can turn out badly once later strips exist, so a **swap refinement** follows: take each
+strip out in turn and put back the best one, or none, while that improves the result (at most three
+passes).
+
+It stops when no strip would lower the sum of squares by more than probe noise would explain,
+$N \times 0.003^2$ mm², and at 25 strips in any case.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/convergence-dark.svg">
+  <img alt="RMS against the number of strips, and the gain of each strip against the noise threshold" src="assets/figures/convergence-light.svg" width="760">
+</picture>
+
+The grey points and bars show what forcing more strips would give. A grey bar can poke above the line,
+because the forced plans swap strips differently, so their gains are uneven. The strips are listed
+largest first, which is the order to stick them in.
+
+Tape can only add height, so low spots are raised towards the rest ([wejn/prusa-mbl](https://github.com/wejn/prusa-mbl) shims
+the same way).
+
+## 6. Calibrate
+
+The first plan uses guesses (h = 0.050 mm, ℓ = 30 mm). To learn the real values, the app probes a line
+across the first strip, you stick it on, and it probes the same line again. The difference is what the
+tape did. A shift of the whole line comes from homing, not tape, so the figure (like the app) removes it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/calibrate-dark.svg">
+  <img alt="Measured rise along the line scan, the fitted model and the first guess" src="assets/figures/calibrate-light.svg" width="760">
+</picture>
+
+For every $\ell$ from 5 to 100 mm in steps of 2.5, least squares finds $h$ and, for each before/after
+round, a plane $a + bx + cy$ that absorbs homing differences and bed movement. The $\ell$ with the
+smallest error wins. All rounds are fitted together.
+
+One short line gives a rough answer: here h = 0.087 mm, ℓ = 40 mm, with 0.002 mm left unexplained over
+23 points.
+
+## 7. Verify
+
+Stick the rest on and measure the same grid again. The app compares, refits and plans whatever is
+still worth adding.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/verify-dark.svg">
+  <img alt="Predicted and measured residual maps, and measured against predicted for every point" src="assets/figures/verify-light.svg" width="760">
+</picture>
+
+Here the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted over 167 points the model
+is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has one more strip.
+
+Grids are only compared if they have the same points and the same bed temperature.
+
+## 8. Screws
+
+With tilt allowed, the fitted plane is turned into screw adjustments. The first screw is the reference
+and is never turned; the others are brought level with it. Turns are the wanted rise divided by the
+thread pitch (M3: 0.5 mm), and the direction is as seen from above, clockwise raising unless you set
+otherwise.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/screws-dark.svg">
+  <img alt="Tilt of the bed and how far to turn each screw" src="assets/figures/screws-light.svg" width="760">
+</picture>
+
+## Sources
+
+- Hetényi, _Beams on Elastic Foundation_ (1946);
+  [review of Winkler and Pasternak plate models](https://www.mdpi.com/2227-7390/8/4/566)
+- [cebess: bed levelling with aluminium foil maps](https://cebess.wordpress.com/2025/11/11/fine-tuning-your-3d-printer-bed-using-aluminum-foil-and-fluidd/)
+- [wejn/prusa-mbl](https://github.com/wejn/prusa-mbl): plane plus positive-only shims
+- [COBEM 2007](https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf): minimum-zone flatness
+- Klipper [Bed Mesh](https://www.klipper3d.org/Bed_Mesh.html) and [G-Codes](https://www.klipper3d.org/G-Codes.html)
+- [Mint shimming guide](https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide): level first, heat soak, layer in pyramids
+- [k2-improvements](https://github.com/jamincollins/k2-improvements/tree/main/bed_leveling) and the [Alex2Lab K2 tape tool](https://forum.creality.com/t/one-month-with-the-k2-pro-combo-tuning-bed-leveling-and-first-impressions/46770): tape maps from a mesh
