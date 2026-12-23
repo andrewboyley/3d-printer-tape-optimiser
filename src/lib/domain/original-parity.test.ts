@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { fitTapeModel } from './fit.ts';
 import { planStrips, type PlanOptions } from './planner.ts';
 import { measurementGrid } from './sampling.ts';
-import { encodeSession } from './session-codec.ts';
+import { decodeSessionFile, encodeSession } from './session-codec.ts';
 import { finishLineScan, recordMeasurement, startLineScan } from './session/measurements.ts';
 import { placePiece, removePiece } from './session/pieces.ts';
 import { createSession, screwPlan, type SessionState } from './session/state.ts';
@@ -142,6 +142,8 @@ describe('session', () => {
 			return file;
 		};
 		expect(comparable(encodeSession(state))).toEqual(comparable(original.export()));
+		const reloaded = decodeSessionFile(original.export()).state;
+		expect(comparable(encodeSession(reloaded))).toEqual(comparable(original.export()));
 		expect(screwPlan(state)!.map(({ name, rise, turns }) => ({ name, d: rise, turns }))).toEqual(
 			original.screwTurns()
 		);
