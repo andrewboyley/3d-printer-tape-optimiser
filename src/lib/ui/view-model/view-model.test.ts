@@ -184,6 +184,27 @@ describe('session figures', () => {
 		expect(done.steps[0].done).toBe(true);
 	});
 
+	it('asks for a mesh upload and skips calibration without a printer', async () => {
+		const offline = { connected: false, homed: false, offline: true };
+		expect(progressOf(createSession(), offline).next).toBe('upload your Klipper mesh in step 1.');
+		const planned: SessionState = {
+			...(await measured()),
+			fitted: null,
+			planned: [piece(1, 0, 0)],
+			planSummary: (await measured()).planSummary
+		};
+		const scan = { points: [], before: [], after: null, placedIdsBefore: [], addedIds: [] };
+		for (const lineScan of [null, scan]) {
+			const { current, steps } = progressOf({ ...planned, lineScan }, offline);
+			expect(current).toBe(4);
+			expect(steps[2].state).toBe('locked');
+		}
+		const taped = { ...planned, planned: [], placed: [{ ...piece(1, 0, 0), pending: true }] };
+		expect(progressOf(taped, offline).next).toBe(
+			'put the sheet back, probe a new mesh and upload it in step 1.'
+		);
+	});
+
 	it('plots the line scan with the mean offset removed', () => {
 		const state: SessionState = {
 			...createSession(),

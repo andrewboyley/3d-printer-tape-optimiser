@@ -3,6 +3,7 @@ node_modules/
 .netlify/
 build-hosted/
 build/
+build-hosted/
 test-results/
 playwright-report/
 .env*

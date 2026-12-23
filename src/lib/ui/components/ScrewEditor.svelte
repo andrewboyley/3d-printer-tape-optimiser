@@ -7,6 +7,7 @@
 	import { updateSettings } from '../../application/session-files.ts';
 	import { THREAD_PITCHES } from '../../domain/screws.ts';
 	import { threadName } from '../view-model/summaries.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
@@ -46,10 +47,12 @@
 	Levelling screws
 	<InfoTip label="About screws">
 		Positions in bed mm, from the LEFT and FRONT edges. Any number of screws, anywhere. The ★
-		reference screw is never turned and is listed first. Drag a marker on the map to move a screw.<br
-		/>"Read from Klipper" uses <code>[screws_tilt_adjust]</code> or <code>[bed_screws]</code>.
-		<b>screws_tilt_adjust positions are where the probe can reach</b>, which may be a few mm short
-		of the real screw, so check them with a ruler.
+		reference screw is never turned and is listed first. Drag a marker on the map to move a screw.
+		{#if !HOSTED}
+			<br />"Read from Klipper" uses <code>[screws_tilt_adjust]</code> or <code>[bed_screws]</code>.
+			<b>screws_tilt_adjust positions are where the probe can reach</b>, which may be a few mm short
+			of the real screw, so check them with a ruler.
+		{/if}
 	</InfoTip>
 </h3>
 <div class="scroll">
@@ -79,10 +82,12 @@
 >
 	Add on map
 </button>
-<CommandButton id="bScrewsKlipper" why={app.blockers.readScrews} onclick={read}>
-	Read from Klipper
-</CommandButton>
-<WhyLine commands={[['bScrewsKlipper', 'Read from Klipper', app.blockers.readScrews]]} />
+{#if !HOSTED}
+	<CommandButton id="bScrewsKlipper" why={app.blockers.readScrews} onclick={read}>
+		Read from Klipper
+	</CommandButton>
+	<WhyLine commands={[['bScrewsKlipper', 'Read from Klipper', app.blockers.readScrews]]} />
+{/if}
 <div>
 	<label>
 		Thread

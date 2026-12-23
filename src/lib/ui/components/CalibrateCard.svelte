@@ -4,6 +4,7 @@
 <script lang="ts">
 	import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 	import { lineScanPoints } from '../../domain/sampling.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import StepCard from './StepCard.svelte';
@@ -21,34 +22,42 @@
 
 <StepCard step={3} title="Calibrate with the first piece" infoLabel="About calibration">
 	{#snippet info()}
-		Recommended once. Measures a line (5 mm steps) across piece #1 before and after you stick it
-		down, then fits the real tape height and how far the build plate spreads it.
+		{HOSTED ? 'With a connected printer, this measures' : 'Recommended once. Measures'} a line (5 mm steps)
+		across piece #1 before and after you stick it down, then fits the real tape height and how far the
+		build plate spreads it.
 	{/snippet}
-	<CommandButton
-		id="bLineBefore"
-		why={app.blockers.lineBefore}
-		onclick={() => app.measure(measureLineBefore)}
-	>
-		1. Measure before
-	</CommandButton>
-	<CommandButton
-		id="bLineAfter"
-		why={app.blockers.lineAfter}
-		onclick={() => app.measure(measureLineAfter)}
-	>
-		2. Stick piece #1, then measure after
-	</CommandButton>
-	<WhyLine
-		commands={[
-			['bLineBefore', '1. Measure before', app.blockers.lineBefore],
-			['bLineAfter', '2. Stick piece #1, then measure after', app.blockers.lineAfter]
-		]}
-	/>
-	<div id="lineInfo">
-		{#if app.session.lineScan?.after}
-			<span class="ok">Calibrated. See the line plot under the bed map.</span>
-		{:else}
-			{lineInfo}
-		{/if}
-	</div>
+	{#if HOSTED}
+		<div class="muted">
+			Line-scan calibration needs a connected printer, so skip this step. The plan uses the default
+			tape model, refined by the new mesh you upload after taping.
+		</div>
+	{:else}
+		<CommandButton
+			id="bLineBefore"
+			why={app.blockers.lineBefore}
+			onclick={() => app.measure(measureLineBefore)}
+		>
+			1. Measure before
+		</CommandButton>
+		<CommandButton
+			id="bLineAfter"
+			why={app.blockers.lineAfter}
+			onclick={() => app.measure(measureLineAfter)}
+		>
+			2. Stick piece #1, then measure after
+		</CommandButton>
+		<WhyLine
+			commands={[
+				['bLineBefore', '1. Measure before', app.blockers.lineBefore],
+				['bLineAfter', '2. Stick piece #1, then measure after', app.blockers.lineAfter]
+			]}
+		/>
+		<div id="lineInfo">
+			{#if app.session.lineScan?.after}
+				<span class="ok">Calibrated. See the line plot under the bed map.</span>
+			{:else}
+				{lineInfo}
+			{/if}
+		</div>
+	{/if}
 </StepCard>

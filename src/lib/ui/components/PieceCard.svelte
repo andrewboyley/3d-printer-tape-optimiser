@@ -11,6 +11,7 @@
 		placeButtonText,
 		type StripGroup
 	} from '../view-model/strips.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import PositionEditor from './PositionEditor.svelte';
 
@@ -51,7 +52,11 @@
 		{#if text.notes.length}<div class="note">{text.notes.join(' · ')}</div>{/if}
 		{#if group.placed}
 			{#if isPending(group)}
-				<div class="note">not measured yet: re-measure in step 1 (or step 3 for piece #1)</div>
+				<div class="note">
+					{HOSTED
+						? 'not measured yet: upload a new mesh in step 1'
+						: 'not measured yet: re-measure in step 1 (or step 3 for piece #1)'}
+				</div>
 			{/if}
 			{#each group.items as piece (piece.id)}
 				<PositionEditor {piece} layered={group.items.length > 1} />

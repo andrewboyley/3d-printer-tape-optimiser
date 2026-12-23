@@ -23,6 +23,7 @@
 	} from '../view-model/map-geometry.ts';
 	import { markerPoint } from '../view-model/screw-rows.ts';
 	import { stripAt } from '../view-model/strips.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
 	import StripTip from './StripTip.svelte';
@@ -159,9 +160,11 @@
 	></canvas>
 	{#if !heights}
 		<p class="empty">
-			{app.connection === 'connected'
-				? 'Measure grid'
-				: 'Connect to the printer, then Measure grid'}
+			{HOSTED
+				? 'Upload your Klipper mesh in step 1'
+				: app.connection === 'connected'
+					? 'Measure grid'
+					: 'Connect to the printer, then Measure grid'}
 		</p>
 	{/if}
 	{#if tip && hit && pointer}
