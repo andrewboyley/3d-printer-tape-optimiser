@@ -183,8 +183,7 @@ test('scan a line, place the rest and verify', async ({ page, printer }) => {
 		.getByRole('button', { name: /^Mark .*placed$/ })
 		.first()
 		.click();
-	const [strip] = (await exportSession(page)).placed;
-	printer.surface = taped(printer.surface, [strip]);
+	printer.surface = taped(printer.surface, (await exportSession(page)).placed);
 	await page.locator('#bLineAfter').click();
 	await expect(page.locator('#lineInfo')).toContainText('Line measured. See');
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(1);

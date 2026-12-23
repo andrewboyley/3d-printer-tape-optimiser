@@ -54,7 +54,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
 	maxLayers: 4,
 	// On simulated beds 10 costs at most about 0.002 mm RMS; from 50 on, flatness clearly suffers.
 	tapeCost: 10,
-	allowTilt: false,
+	allowTilt: true,
 	placementStep: 10,
 	gridFromX: 0,
 	gridToX: 0,

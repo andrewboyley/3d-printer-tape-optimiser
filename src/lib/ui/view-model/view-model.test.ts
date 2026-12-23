@@ -21,7 +21,7 @@ import {
 	placeGuideLabel
 } from './map-geometry.ts';
 import { printerSummary } from './printer-summary.ts';
-import { fitRows, measurementRows, screwTweaks } from './reports.ts';
+import { fitRows, measurementRows, screwTweaks, tiltLeftOut } from './reports.ts';
 import { needsRulerCheck, toRows, toScrews, withNewRow } from './screw-rows.ts';
 import { progressOf } from './steps.ts';
 import {
@@ -247,6 +247,22 @@ describe('session figures', () => {
 		expect(fitRows(state)).toMatchObject([{ kind: 'grid', pieces: expect.stringMatching(/^✓/) }]);
 		expect(heightMapOf(state, 'planned')?.what).toBe('predicted');
 		expect(heightMapOf(state, 'measured')?.what).toBe('height');
+	});
+
+	it('says how much tilt is left to screws it does not know', async () => {
+		const state = await measured();
+		const latest = state.measurements.at(-1)!;
+		const tilted = {
+			...state,
+			measurements: [{ ...latest, heights: latest.points.map(([x]) => x / 1000) }]
+		};
+		const screws = ['a', 'b', 'c'].map((name, i) => ({ name, x: 50 * i, y: i === 1 ? 90 : 10 }));
+		const settings = { ...state.settings, screws };
+		expect(Number(tiltLeftOut(tilted))).toBeGreaterThan(0.1);
+		expect(tiltLeftOut({ ...tilted, settings })).toBe('');
+		expect(screwTweaks({ ...tilted, settings })).toHaveLength(2);
+		const inputs = { ...state.planSummary!.inputs, allowTilt: false };
+		expect(tiltLeftOut({ ...tilted, planSummary: { ...state.planSummary!, inputs } })).toBe('');
 	});
 
 	it('walks the step tracker', async () => {

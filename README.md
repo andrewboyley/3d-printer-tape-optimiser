@@ -236,7 +236,8 @@ Measure again, compare with the prediction, and re-plan.
 
 ### Screws
 
-If you let it assume the screws will be turned, it says how far.
+The plan leaves tilt to the bed screws and says how far to turn them. No screws? Turn that off in the
+tape settings.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/screws-dark.svg">

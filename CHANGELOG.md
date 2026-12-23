@@ -36,6 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- New sessions leave tilt to the bed screws instead of taping it ("Let screws remove tilt"), and the
+  plan says how much tilt that is. Saved sessions keep their setting.
 - While the tape figures are guesses and the plan has more than four strips, the app advises
   measuring again after the first four.
 - Pasted and imported meshes ask how hot the bed was when probed, instead of recording the current

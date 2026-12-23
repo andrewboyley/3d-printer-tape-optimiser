@@ -52,8 +52,9 @@ left, the **residual**, is taped.
   <img alt="The height map as probed, with the offset removed, and with offset and tilt removed" src="assets/figures/plane-light.svg" width="760">
 </picture>
 
-By default only the average height (the offset) is removed. If you allow the plan to assume the screws
-will be turned, the tilt goes too.
+By default both the average height (the offset) and the tilt are removed, because levelling the bed with
+its screws fixes tilt without tape. If your bed has no screws, turn off **Let screws remove tilt** in
+step 2: then only the offset is removed and tape corrects the tilt too.
 
 Flatness is given as two numbers over the $N$ residuals $r_i$:
 
@@ -120,7 +121,7 @@ which is cheap enough to evaluate for all candidates at every step.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/plan-steps-dark.svg">
-  <img alt="The residual after 0, 1, 2, 3, 5 and 8 strips" src="assets/figures/plan-steps-light.svg" width="760">
+  <img alt="The residual after 0, 1, 2, 3, 5 and 13 strips" src="assets/figures/plan-steps-light.svg" width="760">
 </picture>
 
 Greedy choices can turn out badly once later strips exist, so a **swap refinement** follows: take each
@@ -189,8 +190,8 @@ A bed that changes shape between two measurements (temperature, a sheet not seat
 these checks and mislead the fit, so measure the same way every time.
 [How the numbers were chosen](research/fit-limits.md).
 
-One short line gives a rough answer: here h = 0.057 mm, ℓ = 32.5 mm, with 0.002 mm left unexplained
-over 23 points.
+One short line gives a rough answer: here h = 0.070 mm, ℓ = 32.5 mm, with 0.002 mm left unexplained
+over 24 points.
 
 ## 7. Verify
 
@@ -208,14 +209,15 @@ still worth adding.
   <img alt="Predicted and measured residual maps, and measured against predicted for every point" src="assets/figures/verify-light.svg" width="760">
 </picture>
 
-Here the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted over 167 points the model
+Here the prediction was RMS 0.031 mm and the measurement 0.032 mm. Refitted over 168 points the model
 is h = 0.070 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
 
 Measurements are only compared if they have the same points and exactly the same bed temperature.
 
 ## 8. Screws
 
-With tilt allowed, the fitted plane is turned into screw adjustments. The first screw is the reference
+Unless you turn off **Let screws remove tilt**, the plan leaves tilt to the screws. Turn them before
+taping, then measure again. If at least three screws are known, the fitted plane is turned into screw adjustments. The first screw is the reference
 and is never turned; the others are brought level with it. Turns are the wanted rise divided by the
 thread pitch (M3: 0.5 mm), and the direction is as seen from above, clockwise raising unless you set
 otherwise.

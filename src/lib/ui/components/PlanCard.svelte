@@ -12,7 +12,7 @@
 		thicknessHint
 	} from '../../domain/session/fitting.ts';
 	import { tapeModelOf } from '../../domain/session/state.ts';
-	import { screwTweaks, tapeMetres } from '../view-model/reports.ts';
+	import { screwTweaks, tapeMetres, tiltLeftOut } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import { TERMS } from '../hints.ts';
@@ -30,6 +30,7 @@
 	const session = $derived(app.session);
 	const model = $derived(tapeModelOf(session));
 	const tweaks = $derived(screwTweaks(session));
+	const leftOut = $derived(tiltLeftOut(session));
 	const metres = $derived(tapeMetres(session));
 	// A plan about to be redone unasked needs no message.
 	const stale = $derived(planStale(session) && !replanDue(session));
@@ -191,6 +192,13 @@
 					{tweak}
 				</div>
 			{/each}
+		{:else if leftOut}
+			<p id="tiltLeftOut">
+				<b>This plan leaves {leftOut} mm of tilt to your bed screws.</b> Level the bed before
+				taping, then {printerControl ? 're-measure' : 'paste a new mesh'}. Add three or more screws
+				under Printer &amp; bed to see how far to turn each. No screws? Turn off “Let screws remove
+				tilt” in Tape settings.
+			</p>
 		{/if}
 	</div>
 </StepCard>

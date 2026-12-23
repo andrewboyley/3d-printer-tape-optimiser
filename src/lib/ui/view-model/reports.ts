@@ -1,10 +1,11 @@
 /** @module Figures of the measurement history, the plan, the screw tweak and the fit rounds. */
 import { isExampleMesh } from '../../domain/example-mesh.ts';
 import { formatHeight } from '../../domain/format.ts';
-import { flatness, planeResidual } from '../../domain/plane.ts';
+import { fitPlane, flatness, planeResidual } from '../../domain/plane.ts';
 import { judgeRounds } from '../../domain/session/fitting.ts';
 import { haveSamePoints } from '../../domain/session/measurements.ts';
 import {
+	effectiveHeights,
 	piecesById,
 	planeFreedomOf,
 	screwPlan,
@@ -14,6 +15,8 @@ import {
 import { predictedRise } from '../../domain/tape-model.ts';
 
 const MIN_SCREWS_FOR_TILT = 3;
+/** Less tilt than this over the measured area, in mm, is not worth a message. */
+const TILT_WORTH_SAYING = 0.02;
 
 /** A row of the measurement history, formatted. */
 export interface MeasurementRow {
@@ -86,16 +89,32 @@ export function fitRows(state: SessionState): FitRow[] {
  * @returns The screw turns the plan assumes, one line each; empty unless tilt may be removed.
  */
 export function screwTweaks(state: SessionState): string[] {
-	const { screws } = state.settings;
-	// What the plan on screen assumed, even if the setting has changed since.
-	const allowTilt = state.planSummary?.inputs?.allowTilt ?? state.settings.allowTilt;
-	if (!allowTilt || screws.length < MIN_SCREWS_FOR_TILT) return [];
+	if (!tiltAssumed(state) || state.settings.screws.length < MIN_SCREWS_FOR_TILT) return [];
 	return (screwPlan(state) ?? [])
 		.slice(1)
 		.map(
 			({ name, rise, direction, degrees }) =>
 				`${name}: ${rise > 0 ? 'raise' : 'lower'} ${formatHeight(Math.abs(rise))} mm = ${direction} from above, ${degrees}°`
 		);
+}
+
+/** What the plan on screen assumed, even if the setting has changed since. */
+const tiltAssumed = ({ planSummary, settings }: SessionState): boolean =>
+	planSummary?.inputs?.allowTilt ?? settings.allowTilt;
+
+/**
+ * @param state - Session.
+ * @returns How much tilt the plan leaves out, in mm over the measured area, when there are too few
+ * screws to say how to turn them; `''` if there is little of it.
+ */
+export function tiltLeftOut(state: SessionState): string {
+	const latest = state.measurements.at(-1);
+	const heights = effectiveHeights(state);
+	if (!latest || !heights || !state.planSummary) return '';
+	if (!tiltAssumed(state) || state.settings.screws.length >= MIN_SCREWS_FOR_TILT) return '';
+	const plane = fitPlane(latest.points, heights);
+	const { pv } = flatness(latest.points.map(([x, y]) => plane(x, y)));
+	return pv < TILT_WORTH_SAYING ? '' : formatHeight(pv);
 }
 
 /**

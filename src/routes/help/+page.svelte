@@ -225,8 +225,10 @@
 			</p>
 			{@render formula(eq.residual, 'Residual = measured height minus the best-fit plane.')}
 			<p>
-				By default only the average height (the offset) is removed. If you allow the plan to assume
-				the screws will be turned, the tilt goes too.
+				By default both the average height (the offset) and the tilt are removed, because levelling
+				the bed with its screws fixes tilt without tape. If your bed has no screws, turn off <b>
+					Let screws remove tilt
+				</b> in step 2: then only the offset is removed and tape corrects the tilt too.
 			</p>
 			<p>
 				The bed map's <b>3D</b> switch shows these heights drawn many times taller; the factor is written
@@ -363,7 +365,7 @@
 			{@render formula(eq.stop, 'Otherwise stop. A plan also never has more than 25 strips.')}
 			{@render figure(
 				'plan-steps',
-				'The residual after 0, 1, 2, 3, 5 and 8 strips',
+				'The residual after 0, 1, 2, 3, 5 and 13 strips',
 				'The residual shrinking as strips are added.',
 				760,
 				580
@@ -420,7 +422,7 @@
 			{@render figure(
 				'calibrate',
 				'Measured rise along the line scan, the fitted model and the first guess',
-				'The plane is removed, as the app does. One short line gives a rough answer: h = 0.057 mm, ℓ = 32.5 mm.',
+				'The plane is removed, as the app does. One short line gives a rough answer: h = 0.070 mm, ℓ = 32.5 mm.',
 				760,
 				370
 			)}
@@ -447,8 +449,8 @@
 				320
 			)}
 			<p>
-				On the simulated bed the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted
-				over 167 points, the model is h = 0.070 mm and ℓ = 35 mm, close to the truth, and the new
+				On the simulated bed the prediction was RMS 0.031 mm and the measurement 0.032 mm. Refitted
+				over 168 points, the model is h = 0.070 mm and ℓ = 35 mm, close to the truth, and the new
 				plan has no more strips.
 			</p>
 			<p class="tip">
@@ -460,9 +462,10 @@
 		<section id="screws">
 			<h2>Screws</h2>
 			<p>
-				If you allow tilt and at least three screws are known, the fitted plane <i>p</i> is turned into
-				screw adjustments. The first screw is the reference and is never turned; the others are brought
-				level with it.
+				Unless you turn off <b>Let screws remove tilt</b>, the plan leaves tilt to the screws. Turn
+				them before taping, then measure again. If at least three screws are known, the fitted plane
+				<i>p</i> is turned into screw adjustments. The first screw is the reference and is never turned;
+				the others are brought level with it.
 			</p>
 			{@render formula(
 				eq.screws,

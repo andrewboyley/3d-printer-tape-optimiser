@@ -143,7 +143,8 @@ test('screw turns follow the clockwise setting', async ({ page, printer }) => {
 	await addScrews(page, THREE);
 	await measureGrid(page);
 	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
-	await page.locator('#s_tilt').check();
+	await expect(page.locator('#s_tilt')).toBeChecked();
+	await expect(page.locator('#tiltLeftOut')).toHaveCount(0);
 	await page.locator('#bPlan').click();
 
 	const turns = page.locator('#screws div');

@@ -88,7 +88,7 @@ const options: PlanOptions = {
 	bedWidth: bed.width,
 	bedDepth: bed.depth,
 	maxLayers: settings.maxLayers,
-	freedom: 'offset',
+	freedom: 'offset-and-tilt',
 	step: settings.placementStep,
 	maxStrips: 25,
 	noise: settings.probeNoise,
@@ -151,8 +151,8 @@ function measureFigure(theme: Theme): string {
 function planeFigure(theme: Theme): string {
 	const panels = [
 		['As probed', heights],
-		['Offset removed (default)', flat],
-		['Offset and tilt removed', untilted]
+		['Offset removed', flat],
+		['Offset and tilt (default)', untilted]
 	] as const;
 	const limit = Math.max(...panels.map(([, v]) => Math.max(...Array.from(v, Math.abs))));
 	return document(
@@ -303,7 +303,7 @@ function candidatesFigure(theme: Theme): string {
 function stepsFigure(theme: Theme): string {
 	const shown = [...new Set([0, 1, 2, 3, 5, 7, stopsAt].filter((k) => k <= stopsAt))];
 	const panels = shown.length > 6 ? [...shown.slice(0, 5), stopsAt] : shown;
-	const limit = Math.max(...Array.from(flat, Math.abs));
+	const limit = Math.max(...Array.from(untilted, Math.abs));
 	return document(
 		theme,
 		760,
@@ -462,8 +462,8 @@ function calibrateFigure(theme: Theme): string {
 }
 
 function verifyFigure(theme: Theme): string {
-	const after = planeResidual(grid.points, verifiedHeights, 'offset');
-	const limit = Math.max(...Array.from(flat, Math.abs));
+	const after = planeResidual(grid.points, verifiedHeights, 'offset-and-tilt');
+	const limit = Math.max(...Array.from(untilted, Math.abs));
 	const views = [
 		['Predicted', predicted],
 		['Measured after taping', after]
@@ -579,7 +579,7 @@ console.log({
 	fitted: calibrated.fitted,
 	verified: [
 		flatness(predicted).rms,
-		flatness(planeResidual(grid.points, verifiedHeights, 'offset')).rms
+		flatness(planeResidual(grid.points, verifiedHeights, 'offset-and-tilt')).rms
 	],
 	replanned: verified.planned.length,
 	refitted: verified.fitted,
