@@ -19,6 +19,16 @@ ESLint (`no-restricted-imports` in `eslint.config.js`) enforces these rows; `ui/
 the one view module that may import infrastructure. Tests and
 `testing/` folders are exempt so that they can wire in fakes.
 
+## Routes
+
+| Path      | Rendering                  | Content                                          |
+| --------- | -------------------------- | ------------------------------------------------ |
+| `/help`   | Prerendered, then hydrated | How it works; figures from `docs/assets/figures` |
+| any other | Client only                | The planner                                      |
+
+`src/hooks.ts` does the routing, `src/hooks.server.ts` runs only at build time, and
+[ADR 0005](docs/adr/0005-prerendered-help-page.md) says why.
+
 ## Module map
 
 ### domain

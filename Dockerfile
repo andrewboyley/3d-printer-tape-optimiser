@@ -8,6 +8,8 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY tsconfig.json vite.config.ts ./
 COPY src ./src
 COPY static ./static
+# Shown on the help page.
+COPY docs/assets/figures ./docs/assets/figures
 RUN pnpm build
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine-slim

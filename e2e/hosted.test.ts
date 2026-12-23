@@ -32,6 +32,14 @@ test('a pasted mesh is planned and step 3 is skipped', async ({ page }) => {
 	await expect(page.locator('#steps li.current')).not.toContainText(/Measure|Calibrate/);
 });
 
+test('serves the prerendered help page', async ({ page }) => {
+	const response = await page.goto('/help');
+	expect(await response!.text()).toContain('class="katex-display"');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'How the bed tape planner works'
+	);
+});
+
 test('the policy allows no connection to another host', async ({ page }) => {
 	await page.goto('/');
 	const meta = page.locator('meta[http-equiv="content-security-policy"]');
@@ -47,6 +55,7 @@ test.describe('phone', () => {
 		await page.goto('/');
 		await expect(page.locator('#offline > span')).toBeInViewport({ ratio: 1 });
 		await expect(page.locator('#github')).toBeInViewport({ ratio: 1 });
+		await expect(page.locator('#help')).toBeInViewport({ ratio: 1 });
 		expect((await page.locator('header').boundingBox())!.height).toBeLessThan(50);
 		await page.getByLabel('About offline mode').tap();
 		await expect(page.locator('#offline details > div')).toBeInViewport({ ratio: 1 });

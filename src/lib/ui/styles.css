@@ -56,10 +56,12 @@ h1 {
 	font-size: 13px;
 	white-space: nowrap;
 }
+#help,
 #github {
 	display: flex;
 	color: #333;
 }
+#help:hover,
 #github:hover {
 	color: #000;
 }
@@ -645,7 +647,7 @@ details.i > summary.term {
 }
 @media (max-width: 599px) {
 	header .bar {
-		gap: 6px 8px;
+		gap: 6px 4px;
 	}
 	header h1 {
 		font-size: 14px;

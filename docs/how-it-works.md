@@ -2,7 +2,8 @@
 
 The app measures how uneven the bed is, works out which strips of tape would even it out, checks what
 the tape really did, and plans again. This page follows one simulated bed through the whole loop. The
-terms are those of the [glossary](../GLOSSARY.md).
+terms are those of the [glossary](../GLOSSARY.md). The app has the same explanation as a
+[help page](https://bed-tape-planner.netlify.app/help); change both together.
 
 Every figure is drawn by `pnpm figures` from the code in `src/lib/domain`, on the same warped bed as
 the demo video (a tilt, a drooping left edge, one dip and 0.003 mm of probe noise). The bed is

@@ -1,0 +1,722 @@
+<!--
+	@component The help page: how the planner works, with figures, maths and sources. Prerendered.
+-->
+<script lang="ts">
+	import 'katex/dist/katex.min.css';
+	import '#lib/ui/styles.css';
+	import { resolve } from '$app/paths';
+	import Footer from '#lib/ui/components/Footer.svelte';
+	import GitHubLink from '#lib/ui/components/GitHubLink.svelte';
+	import FramesDiagram from '#lib/ui/components/help/FramesDiagram.svelte';
+	import LoopDiagram from '#lib/ui/components/help/LoopDiagram.svelte';
+	import StripRisePlot from '#lib/ui/components/help/StripRisePlot.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const m = $derived(data.m);
+	const eq = $derived(data.eq);
+
+	// `pnpm figures` draws these from the domain code.
+	const figures = import.meta.glob<string>('../../../docs/assets/figures/*-light.svg', {
+		eager: true,
+		query: '?url&no-inline',
+		import: 'default'
+	});
+
+	const figureUrl = (name: string) => figures[`../../../docs/assets/figures/${name}-light.svg`];
+
+	const TITLE = 'How the bed tape planner works';
+	const DESCRIPTION =
+		'How tape under the build plate flattens a warped 3D printer bed: measuring, the tape model, the strip planner, calibration and screws, with diagrams and maths.';
+	const URL = 'https://bed-tape-planner.netlify.app/help';
+
+	const SECTIONS = [
+		['problem', 'What problem it solves'],
+		['loop', 'The loop'],
+		['mesh', 'Getting a mesh'],
+		['frames', 'Coordinate frames'],
+		['plane', 'Reference plane and flatness'],
+		['model', 'The tape model'],
+		['candidates', 'Candidates and layer limit'],
+		['planner', 'The planner'],
+		['calibrate', 'Calibration'],
+		['verify', 'Verification'],
+		['screws', 'Screws'],
+		['limits', 'Limits and tips'],
+		['glossary', 'Glossary'],
+		['sources', 'Sources']
+	];
+</script>
+
+<svelte:head>
+	<title>{TITLE}</title>
+	<meta name="description" content={DESCRIPTION} />
+	<link rel="canonical" href={URL} />
+	<meta property="og:url" content={URL} />
+	<meta property="og:title" content={TITLE} />
+	<meta property="og:description" content={DESCRIPTION} />
+	<meta name="twitter:title" content={TITLE} />
+	<meta name="twitter:description" content={DESCRIPTION} />
+</svelte:head>
+
+<!-- eslint-disable svelte/no-at-html-tags -- KaTeX output of fixed strings, see +page.server.ts -->
+{#snippet formula(html: string, meaning: string)}
+	<div class="formula">
+		{@html html}
+		<p>{meaning}</p>
+	</div>
+{/snippet}
+
+{#snippet figure(name: string, alt: string, caption: string, width: number, height: number)}
+	<figure>
+		<a href={figureUrl(name)} rel="external" target="_blank" title="Open the figure full size">
+			<img src={figureUrl(name)} {alt} {width} {height} loading="lazy" />
+		</a>
+		<figcaption>{caption}</figcaption>
+	</figure>
+{/snippet}
+
+<header>
+	<div class="bar">
+		<span class="brand">Bed tape planner</span>
+		<a class="back" href={resolve('/')} data-sveltekit-reload>← Back to the planner</a>
+		<GitHubLink />
+	</div>
+</header>
+
+<div class="help">
+	<h1>{TITLE}</h1>
+
+	<nav aria-label="Contents">
+		<h2>Contents</h2>
+		<ol>
+			{#each SECTIONS as [id, title] (id)}
+				<li><a href="#{id}">{title}</a></li>
+			{/each}
+		</ol>
+	</nav>
+
+	<main>
+		<section class="summary" aria-labelledby="summary">
+			<h2 id="summary">The 30-second version</h2>
+			<ul>
+				<li>A warped bed can be shimmed with strips of tape stuck under the build plate.</li>
+				<li>The app takes the heights of your bed, from the probe or a pasted bed mesh.</li>
+				<li>It works out which strips to cut and exactly where to stick them.</li>
+				<li>
+					A stiff plate smooths tape out, so a narrow strip raises less than its thickness. The app
+					models that, and learns the numbers from your own bed.
+				</li>
+				<li>You stick the tape, measure again, and it corrects the plan.</li>
+			</ul>
+		</section>
+
+		<section id="problem">
+			<h2>What problem it solves</h2>
+			<p>
+				A printer bed is rarely flat. Bed mesh compensation lets the nozzle follow the bumps, but
+				the bed stays bent. Tape under the plate changes the surface itself. Tape can only add
+				height, so the low spots are raised towards the rest.
+			</p>
+			<p>
+				Choosing strips by eye is hard: each one lifts an area wider than itself and by less than
+				its thickness. That is a calculation, and the app does it.
+			</p>
+			<p class="note">
+				The figures on this page are drawn by the app's own code on one simulated, warped bed: a
+				tilt, a drooping left edge, one dip and 0.003 mm of probe noise. Because it is simulated,
+				the true tape behaviour is known (h = 0.070 mm, ℓ = 35 mm). The app does not know it.
+			</p>
+		</section>
+
+		<section id="loop">
+			<h2>The loop</h2>
+			<p>
+				The app does not trust its first plan. It plans, watches what the tape really did, and plans
+				again.
+			</p>
+			<LoopDiagram />
+		</section>
+
+		<section id="mesh">
+			<h2>Getting a mesh</h2>
+			<p>There are two ways to tell the app what your bed looks like.</p>
+			<h3>Probe it (local app)</h3>
+			<p>
+				Run the app next to a Klipper printer with Moonraker. The probe touches the bed on a regular
+				grid, 12 × 12 points unless you change it, optionally after heating and soaking the bed. It
+				can also read the bed mesh Klipper already has.
+			</p>
+			<h3>Paste it (local or online)</h3>
+			<p>Paste the text or open a file. The app recognises:</p>
+			<ul>
+				<li>
+					<b>Klipper</b>: <code>BED_MESH_OUTPUT</code>, the <code>[bed_mesh]</code> block of
+					<code>printer.cfg</code>, or Moonraker JSON
+				</li>
+				<li>
+					<b>Marlin</b>: bilinear, unified (UBL) or mesh bed levelling (<code>G29 T</code>,
+					<code>M420 V</code>)
+				</li>
+				<li><b>Prusa</b>: <code>G81</code></li>
+				<li><b>RepRapFirmware</b>: <code>heightmap.csv</code></li>
+				<li><b>A plain grid</b> of heights in mm</li>
+			</ul>
+			<p>
+				Every format is turned into the same table, front row first, where a positive number means
+				the bed is higher. It must be complete and at least 3 × 3. If the text does not say where
+				the points are, or which row is the front, the app asks.
+			</p>
+			<p class="tip">
+				<b>Online or local?</b> The
+				<a href="https://bed-tape-planner.netlify.app/" rel="external">online copy</a>
+				cannot reach a printer: it plans from a pasted mesh. Probing, homing, line-scan calibration and
+				reading screws from Klipper need the app
+				<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">run locally</a>.
+			</p>
+			{@render figure(
+				'measure',
+				'Probe reach on the bed and the raw height map',
+				'Left: where the probe can go. Right: what it measured.',
+				760,
+				420
+			)}
+		</section>
+
+		<section id="frames">
+			<h2>Coordinate frames</h2>
+			<p>Three ways of saying “where” are in play:</p>
+			<dl>
+				<dt>Bed frame</dt>
+				<dd>Millimetres from the plate's left and front edges. Maps and strips use it.</dd>
+				<dt>Nozzle frame</dt>
+				<dd>Printer coordinates, which G-code moves.</dd>
+				<dt>Probe frame</dt>
+				<dd>The nozzle position plus the probe offset.</dd>
+			</dl>
+			<FramesDiagram />
+			<p>To touch bed point {@html m.point}, the app sends the nozzle here:</p>
+			{@render formula(
+				eq.frames,
+				'Shift by where the plate sits in the printer, then back off by the probe offset.'
+			)}
+			<p>
+				The <b>probe reach</b> is the travel range shifted by the offset, kept 3 mm inside the bed. Outside
+				it nothing is measured.
+			</p>
+		</section>
+
+		<section id="plane">
+			<h2>Reference plane and flatness</h2>
+			<p>
+				A bed that is flat but tilted needs no tape: homing takes care of its height, and the screws
+				or bed mesh take care of the tilt. So a best-fit (least-squares) plane is subtracted first,
+				and only what is left, the <b>residual</b>, is taped.
+			</p>
+			{@render formula(eq.residual, 'Residual = measured height minus the best-fit plane.')}
+			<p>
+				By default only the average height (the offset) is removed. If you allow the plan to assume
+				the screws will be turned, the tilt goes too.
+			</p>
+			{@render figure(
+				'plane',
+				'The height map as probed, with the offset removed, and with offset and tilt removed',
+				'The same bed: as probed, with the offset removed, and with offset and tilt removed.',
+				760,
+				330
+			)}
+			<p>Flatness is two numbers over the {@html m.N} residuals {@html m.ri}:</p>
+			{@render formula(eq.flatness, 'RMS is the typical error; peak to peak is the worst gap.')}
+			<p>
+				The app fits by least squares. Metrology often uses the minimum-zone method instead (<a
+					href="https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf"
+				>
+					COBEM 2007
+				</a>), which gives the smallest possible peak to peak.
+			</p>
+		</section>
+
+		<section id="model">
+			<h2>The tape model</h2>
+			<p>
+				The plate is stiff. It does not follow the outline of the tape: it starts lifting before the
+				edge and keeps spreading past it. A narrow strip therefore never reaches its full height.
+			</p>
+			<p>
+				The app treats the plate as a beam on a springy (Winkler) foundation, and the tape as a step
+				in that foundation:
+			</p>
+			{@render formula(
+				eq.beam,
+				'Plate stiffness D against foundation stiffness k: their ratio sets how far a step spreads.'
+			)}
+			<p>Two numbers then describe the tape:</p>
+			<ul>
+				<li><b>Effective height</b> {@html m.h}: how much one layer raises a wide area.</li>
+				<li>
+					<b>Bridging length</b>
+					{@html m.l}: how far the plate spreads a step. Larger means narrow strips do less.
+				</li>
+			</ul>
+			<p>
+				Across one step edge, at signed distance {@html m.x} past it, the share of full height reached
+				is:
+			</p>
+			{@render formula(
+				eq.step,
+				'Half way at the edge itself, then a smooth climb, with a very small ripple.'
+			)}
+			<p>
+				A rectangle of tape, {@html m.rect}, is one step up and one step down in each direction:
+			</p>
+			{@render formula(eq.rectangle, 'Rise at a point = height × share across × share along.')}
+			<p>Several strips simply add up.</p>
+			<h3>Try it: why narrow strips fall short</h3>
+			<p>
+				Drag the sliders. In the middle of a very long strip of width <i>w</i> the formulas reduce to:
+			</p>
+			{@render formula(eq.middle, 'Only the width compared with ℓ decides how much of h you get.')}
+			<StripRisePlot />
+			<p>
+				Very wide strips can read slightly above 100 %: that is the ripple of the beam model, not
+				extra tape.
+			</p>
+			{@render figure(
+				'tape-model',
+				'Rise of the plate across one strip, for one, two and three layers',
+				'One, two and three layers of the same strip, computed by the planner’s model.',
+				760,
+				380
+			)}
+		</section>
+
+		<section id="candidates">
+			<h2>Candidates and layer limit</h2>
+			<p>The planner only proposes strips you can really cut and place:</p>
+			<ul>
+				<li>the full roll width (48 mm unless you change it) or half of it,</li>
+				<li>running left to right or front to back,</li>
+				<li>with lengths and positions in 10 mm steps (plus flush with the far edge),</li>
+				<li>near the measured area.</li>
+			</ul>
+			<p>
+				Strips may overlap, up to 4 layers by default. The limit is counted in every 10 × 10 mm cell
+				of the bed, including tape already stuck on.
+			</p>
+			{@render figure(
+				'candidates',
+				'Four candidate strips on the bed, and the number of candidates',
+				'A few candidates. On this bed there are about twenty thousand.',
+				760,
+				400
+			)}
+		</section>
+
+		<section id="planner">
+			<h2>The planner</h2>
+			<p>
+				Pick the one strip that helps most, pretend it is stuck on, and repeat. This is called
+				<b>greedy matching pursuit</b>. “Helps most” means lowers the sum of squared residuals the
+				most.
+			</p>
+			<p>
+				Take a candidate whose rise at every measured point, for height 1, is {@html m.phi}. With
+				residual {@html m.r}, and {@html m.P} removing the reference plane, adding it changes the sum
+				of squares by:
+			</p>
+			{@render formula(
+				eq.gain,
+				'The first term rewards tape where the bed is low; the second charges for overshooting.'
+			)}
+			<p>
+				This is cheap enough to evaluate for every candidate at every step. A strip is only worth
+				adding if it helps by more than probe noise could explain:
+			</p>
+			{@render formula(eq.stop, 'Otherwise stop. A plan also never has more than 25 strips.')}
+			{@render figure(
+				'plan-steps',
+				'The residual after 0, 1, 2, 3, 5 and 9 strips',
+				'The residual shrinking as strips are added.',
+				760,
+				580
+			)}
+			<h3>Swap refinement</h3>
+			<p>
+				A choice that looked best early can turn out poor once later strips exist. So the planner
+				takes each strip out in turn and puts back the best one, or none, while that improves the
+				result (at most three passes). Finally the strips are listed largest first, which is the
+				order to stick them in.
+			</p>
+			{@render figure(
+				'convergence',
+				'RMS against the number of strips, and the gain of each strip against the noise threshold',
+				'Where it stops. Grey shows what forcing more strips would give; forced plans swap strips differently, so a grey bar can poke above the line.',
+				760,
+				540
+			)}
+		</section>
+
+		<section id="calibrate">
+			<h2>Calibration</h2>
+			<p>
+				The first plan uses guesses ({@html m.guess}). To learn the real values, the app probes a
+				line across the first strip, you stick it on, and it probes the same line again: a point
+				every 5 mm, reaching up to 70 mm past both sides. The difference is what the tape did.
+			</p>
+			<p>
+				For every {@html m.l} from 5 to 100 mm in steps of 2.5, least squares finds {@html m.h} and, for
+				each before/after comparison <i>k</i>, a plane that absorbs homing differences and bed
+				movement:
+			</p>
+			{@render formula(
+				eq.fit,
+				'Measured rise δ should equal h times the model’s prediction T, plus a plane per comparison.'
+			)}
+			<p>
+				The {@html m.l} with the smallest error wins. All comparisons are fitted together. A height outside
+				0.005 to 1 mm is implausible, and the previous model is kept.
+			</p>
+			{@render figure(
+				'calibrate',
+				'Measured rise along the line scan, the fitted model and the first guess',
+				'The plane is removed, as the app does. One short line gives a rough answer: h = 0.087 mm, ℓ = 40 mm.',
+				760,
+				370
+			)}
+		</section>
+
+		<section id="verify">
+			<h2>Verification</h2>
+			<p>
+				Stick the rest on and measure the same points again, by probing or by pasting a new mesh.
+				The app compares, refits and plans whatever is still worth adding. Tape you have stuck but
+				not yet measured is included in the next plan using the model's prediction.
+			</p>
+			{@render figure(
+				'verify',
+				'Predicted and measured residual maps, and measured against predicted for every point',
+				'Prediction against measurement, point by point.',
+				760,
+				320
+			)}
+			<p>
+				On the simulated bed the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted
+				over 167 points, the model is h = 0.069 mm and ℓ = 35 mm, close to the truth, and the new
+				plan has one more strip.
+			</p>
+			<p class="tip">
+				Two measurements are only compared if they have the same points and the same bed
+				temperature.
+			</p>
+		</section>
+
+		<section id="screws">
+			<h2>Screws</h2>
+			<p>
+				If you allow tilt and at least three screws are known, the fitted plane <i>p</i> is turned into
+				screw adjustments. The first screw is the reference and is never turned; the others are brought
+				level with it.
+			</p>
+			{@render formula(
+				eq.screws,
+				'Wanted rise at a screw, divided by how far one turn moves it (M3: 0.5 mm).'
+			)}
+			<p>
+				The direction is as seen from above, with clockwise raising the bed unless you set
+				otherwise.
+			</p>
+			{@render figure(
+				'screws',
+				'Tilt of the bed and how far to turn each screw',
+				'The tilt, and the turn for each screw.',
+				760,
+				370
+			)}
+		</section>
+
+		<section id="limits">
+			<h2>Limits and tips</h2>
+			<p class="tip">
+				<b>Level first.</b> Get the screws or gantry as good as you can, so tape only has to fix what
+				is left.
+			</p>
+			<p class="tip">
+				<b>Heat soak.</b> A bed changes shape as it warms. Measure at your printing temperature, after
+				it has had time to settle, and use the same temperature every time.
+			</p>
+			<p class="tip">
+				<b>Watch probe noise.</b> Differences of a few microns are noise. If two measurements of an untouched
+				bed disagree by much more, fix the probe before taping.
+			</p>
+			<ul>
+				<li>
+					Treating the two directions of a rectangle separately is an approximation of a real plate.
+				</li>
+				<li>
+					A real sheet can lift off the tape, which the model ignores. This is why h and ℓ are
+					fitted from measurements rather than computed from the material.
+				</li>
+				<li>Tape only raises. A single high spot is fixed by raising everything around it.</li>
+				<li>Edges the probe cannot reach are not measured, so they are not planned for.</li>
+			</ul>
+		</section>
+
+		<section id="glossary">
+			<h2>Glossary</h2>
+			<dl>
+				<dt>Strip</dt>
+				<dd>A rectangle of tape, one layer, of full or half roll width.</dd>
+				<dt>Layer</dt>
+				<dd>Strips on top of each other stack, up to the layer limit.</dd>
+				<dt>Piece</dt>
+				<dd>A strip with a number: planned until stuck on, then placed.</dd>
+				<dt>Pending</dt>
+				<dd>A placed piece that no measurement has included yet.</dd>
+				<dt>Grid</dt>
+				<dd>A regular set of probe points over the bed.</dd>
+				<dt>Mesh</dt>
+				<dd>Heights the printer probed itself, read from it or pasted.</dd>
+				<dt>Round</dt>
+				<dd>One before/after comparison and the pieces added in between.</dd>
+				<dt>Line scan</dt>
+				<dd>Points every 5 mm across one strip, before and after sticking it.</dd>
+				<dt>Reach</dt>
+				<dd>The box the probe can touch.</dd>
+				<dt>Effective height h</dt>
+				<dd>How much one layer really raises the surface under a wide strip.</dd>
+				<dt>Bridging length ℓ</dt>
+				<dd>How far the plate spreads a step.</dd>
+				<dt>Residual</dt>
+				<dd>Heights with the best plane removed.</dd>
+				<dt>RMS, peak to peak</dt>
+				<dd>Flatness figures of a residual.</dd>
+				<dt>Probe noise</dt>
+				<dd>Improvement per point below which a strip is not worth placing.</dd>
+			</dl>
+		</section>
+
+		<section id="sources">
+			<h2>Sources</h2>
+			<ul>
+				<li>
+					Hetényi, <i>Beams on Elastic Foundation</i> (1946);
+					<a href="https://www.mdpi.com/2227-7390/8/4/566">
+						review of Winkler and Pasternak plate models
+					</a>
+				</li>
+				<li>
+					<a
+						href="https://cebess.wordpress.com/2025/11/11/fine-tuning-your-3d-printer-bed-using-aluminum-foil-and-fluidd/"
+					>
+						cebess: bed levelling with aluminium foil maps
+					</a>
+				</li>
+				<li>
+					<a href="https://github.com/wejn/prusa-mbl">wejn/prusa-mbl</a>: plane plus positive-only
+					shims
+				</li>
+				<li>
+					<a href="https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf">COBEM 2007</a>:
+					minimum-zone (Chebyshev/LP) flatness
+				</li>
+				<li>
+					Klipper <a href="https://www.klipper3d.org/Bed_Mesh.html">Bed Mesh</a> and
+					<a href="https://www.klipper3d.org/G-Codes.html">G-Codes</a>
+				</li>
+				<li>
+					<a
+						href="https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide"
+					>
+						Mint shimming guide
+					</a>: level first, heat soak, layer in pyramids
+				</li>
+				<li>
+					<a href="https://github.com/jamincollins/k2-improvements/tree/main/bed_leveling">
+						k2-improvements
+					</a>
+					and the
+					<a
+						href="https://forum.creality.com/t/one-month-with-the-k2-pro-combo-tuning-bed-leveling-and-first-impressions/46770"
+					>
+						Alex2Lab K2 tape tool
+					</a>: tape maps from a mesh
+				</li>
+			</ul>
+		</section>
+	</main>
+</div>
+
+<Footer />
+
+<style>
+	.brand {
+		font-size: 16px;
+		font-weight: bold;
+		white-space: nowrap;
+	}
+	.back {
+		margin-left: auto;
+		white-space: nowrap;
+	}
+	a {
+		color: #1a5fb4;
+	}
+	.help {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		max-width: 1040px;
+		margin: 0 auto;
+		padding: 12px;
+		font-size: 16px;
+		line-height: 1.65;
+	}
+	nav,
+	section {
+		background: #fff;
+		border: 1px solid #ccc;
+		border-radius: 8px;
+		padding: 16px clamp(14px, 4vw, 32px);
+	}
+	nav {
+		align-self: start;
+		font-size: 14px;
+	}
+	nav h2 {
+		font-size: 14px;
+		margin: 0 0 4px;
+	}
+	ol {
+		margin: 0;
+		padding-left: 22px;
+	}
+	main {
+		display: block;
+		min-width: 0;
+		max-width: none;
+		margin: 0;
+		padding: 0;
+	}
+	h1 {
+		font-size: clamp(24px, 5vw, 32px);
+		line-height: 1.25;
+		margin: 8px 0 0;
+	}
+	section {
+		margin-bottom: 14px;
+		scroll-margin-top: 48px;
+	}
+	section h2 {
+		font-size: 21px;
+		line-height: 1.3;
+		margin: 4px auto 12px;
+	}
+	h3 {
+		font-size: 17px;
+		margin: 24px auto 4px;
+	}
+	section > :global(*) {
+		max-width: 36rem;
+		margin-left: auto;
+		margin-right: auto;
+	}
+	code {
+		font-size: 0.9em;
+		background: #f3f3f1;
+		border-radius: 3px;
+		padding: 0 3px;
+		overflow-wrap: anywhere;
+	}
+	dt {
+		font-weight: bold;
+	}
+	dd {
+		margin: 0 0 8px 18px;
+	}
+	.summary {
+		background: #e8f1fc;
+		border-color: #9bc0ef;
+	}
+	.summary h2 {
+		scroll-margin-top: 60px;
+	}
+	.tip,
+	.note {
+		border-left: 4px solid #c99a00;
+		background: #fff8df;
+		border-radius: 0 6px 6px 0;
+		padding: 8px 12px;
+	}
+	.note {
+		border-left-color: #999;
+		background: #f3f3f1;
+		font-size: 14px;
+	}
+	.formula {
+		background: #f8f8f6;
+		border: 1px solid #ddd;
+		border-radius: 6px;
+		padding: 4px 12px 8px;
+		margin-top: 12px;
+		margin-bottom: 12px;
+	}
+	.formula p {
+		margin: 0;
+		font-size: 14px;
+		color: #555;
+		text-align: center;
+	}
+	.formula :global(.katex-display) {
+		overflow-x: auto;
+		overflow-y: hidden;
+		margin: 0;
+		padding: 10px 0;
+	}
+	/* Also the diagrams and the plot, which are child components. */
+	section :global(figure) {
+		margin-top: 16px;
+		margin-bottom: 16px;
+	}
+	section :global(figcaption) {
+		font-size: 14px;
+		line-height: 1.45;
+		color: #555;
+		text-align: center;
+		margin-top: 6px;
+	}
+	/* The figures are 760 px wide; let them use the whole card. */
+	section > figure {
+		max-width: 760px;
+	}
+	img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 1px solid #ddd;
+		border-radius: 8px;
+	}
+	@media (min-width: 900px) {
+		.help {
+			grid-template-columns: 230px minmax(0, 1fr);
+		}
+		h1 {
+			grid-column: 2;
+		}
+		nav {
+			grid-row: 1 / span 2;
+			grid-column: 1;
+		}
+		nav {
+			position: sticky;
+			top: 52px;
+			max-height: calc(100vh - 64px);
+			overflow: auto;
+		}
+	}
+	@media (max-width: 420px) {
+		.formula {
+			font-size: 14px;
+			padding: 4px 8px 8px;
+		}
+	}
+</style>
