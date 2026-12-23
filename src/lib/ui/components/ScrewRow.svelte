@@ -12,9 +12,9 @@
 	const row = $derived(screws.rows[index]);
 	const errors = $derived(screwEntryErrors(row, app.session.settings));
 	const FIELDS = [
-		['name', 'Name'],
-		['x', 'X'],
-		['y', 'Y']
+		['name', 'Name', 'Name used in the screw tweak'],
+		['x', 'X', "Distance from the bed's left edge, mm"],
+		['y', 'Y', "Distance from the bed's front edge, mm"]
 	] as const;
 
 	function edit(field: 'name' | 'x' | 'y', text: string) {
@@ -30,12 +30,13 @@
 			type="radio"
 			name="ref"
 			aria-label="Screw {index + 1} is the reference"
+			title="Make this the reference screw, which is never turned"
 			checked={!index}
 			onchange={() => screws.move(index, 0)}
 		/>
 	</td>
-	<td>{index + 1}</td>
-	{#each FIELDS as [field, label] (field)}
+	<td title="Number of the screw on the map">{index + 1}</td>
+	{#each FIELDS as [field, label, hint] (field)}
 		<td>
 			<input
 				type="text"
@@ -44,7 +45,7 @@
 				data-f={field}
 				value={row[field]}
 				class={[errors[field] && 'bad']}
-				title={errors[field]}
+				title={errors[field] ?? hint}
 				aria-invalid={!!errors[field]}
 				aria-label="{label} of screw {index + 1}"
 				oninput={(event) => edit(field, event.currentTarget.value)}
@@ -65,7 +66,7 @@
 	<td class="nowrap">
 		<button
 			aria-label="Move up screw {index + 1}"
-			title="Move up"
+			title="Move up in the list"
 			disabled={index < 2}
 			onclick={() => screws.move(index, index - 1)}
 		>
@@ -73,7 +74,7 @@
 		</button>
 		<button
 			aria-label="Move down screw {index + 1}"
-			title="Move down"
+			title="Move down in the list"
 			disabled={index === 0 || index === screws.rows.length - 1}
 			onclick={() => screws.move(index, index + 1)}
 		>
@@ -81,7 +82,7 @@
 		</button>
 		<button
 			aria-label="Delete screw {index + 1}"
-			title="Delete"
+			title="Delete this screw"
 			onclick={() => screws.remove(index)}
 		>
 			✕

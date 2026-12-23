@@ -11,8 +11,24 @@
 </script>
 
 <div id="stepper" hidden={!app.groups.all.length}>
-	<button id="bPrev" aria-label="Previous strip" onclick={() => map.step(-1)}>◀</button>
-	<span id="stepTxt" aria-live="polite">{stepperText(app.groups, selected)}</span>
-	<button id="bNext" aria-label="Next strip" onclick={() => map.step(1)}>▶</button>
+	<button
+		id="bPrev"
+		aria-label="Previous strip"
+		title="Select the previous strip (←)"
+		onclick={() => map.step(-1)}
+	>
+		◀
+	</button>
+	<span id="stepTxt" aria-live="polite" title="The strip selected on the map">
+		{stepperText(app.groups, selected)}
+	</span>
+	<button
+		id="bNext"
+		aria-label="Next strip"
+		title="Select the next strip (→)"
+		onclick={() => map.step(1)}
+	>
+		▶
+	</button>
 	<span class="muted">click a strip · arrow keys</span>
 </div>

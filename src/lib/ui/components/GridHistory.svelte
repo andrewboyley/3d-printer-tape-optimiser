@@ -4,6 +4,8 @@
 <script lang="ts">
 	import { measurementRows } from '../view-model/reports.ts';
 	import { useUi } from '../state/ui.ts';
+	import { TERMS } from '../hints.ts';
+	import InfoTip from './InfoTip.svelte';
 
 	const { app } = useUi();
 	const rows = $derived(measurementRows(app.session));
@@ -14,8 +16,16 @@
 		<table>
 			<thead>
 				<tr>
-					<th>#</th><th>time</th><th>bed °C</th><th>RMS mm</th><th>peak-to-peak mm</th><th>
-						Δ vs previous (RMS mm)
+					<th title="Measurement number, oldest first">#</th>
+					<th title="Time of day it was taken">time</th>
+					<th title="Bed temperature while measuring, or off">bed °C</th>
+					<th><InfoTip term="RMS" text={TERMS.rms} /> mm</th>
+					<th><InfoTip term="peak-to-peak" text={TERMS.peakToPeak} /> mm</th>
+					<th>
+						<InfoTip
+							term="Δ vs previous"
+							text="RMS of how the heights changed since the previous measurement of the same points, plane removed; blank if the points differ."
+						/> (RMS mm)
 					</th>
 				</tr>
 			</thead>

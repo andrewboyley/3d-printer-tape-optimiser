@@ -16,6 +16,9 @@
 		['y1', 'back']
 	];
 
+	const hintOf = (side: keyof Rect, label: string) =>
+		`Where the strip's ${label} side really is, mm from the bed's ${side[0] === 'x' ? 'left' : 'front'} edge`;
+
 	async function correct(side: keyof Rect, input: HTMLInputElement) {
 		if (input.value !== '')
 			await app.run((context) =>
@@ -26,9 +29,11 @@
 </script>
 
 <details>
-	<summary>Correct the position{layered ? ` of layer ✓${piece.id}` : ''}</summary>
+	<summary title="Enter where the tape really ended up, if not where planned">
+		Correct the position{layered ? ` of layer ✓${piece.id}` : ''}
+	</summary>
 	{#each SIDES as [side, label] (side)}
-		<label>
+		<label title={hintOf(side, label)}>
 			{label}
 			<input
 				type="number"
@@ -36,6 +41,7 @@
 				data-edit={piece.id}
 				data-k={side}
 				value={piece[side]}
+				title={hintOf(side, label)}
 				onchange={(event) => correct(side, event.currentTarget)}
 			/>
 		</label>

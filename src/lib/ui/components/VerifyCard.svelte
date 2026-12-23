@@ -24,7 +24,13 @@
 			<table>
 				<thead>
 					<tr>
-						<th>round</th><th>kind</th><th>pieces</th><th>measured max rise mm</th><th>
+						<th title="One before/after comparison and the pieces added in between">round</th>
+						<th title="Whether the round compared whole grids or a line scan">kind</th>
+						<th title="Ids of the pieces added in this round">pieces</th>
+						<th title="Largest height difference the tape caused, as measured (plane removed), mm">
+							measured max rise mm
+						</th>
+						<th title="The same figure as the fitted tape model predicts it, mm">
 							model max rise mm
 						</th>
 					</tr>
@@ -40,7 +46,9 @@
 				</tbody>
 			</table>
 		{:else}
-			<span class="muted">No verification rounds yet.</span>
+			<span class="muted" title="A round appears once you measure again after placing tape">
+				No verification rounds yet.
+			</span>
 		{/if}
 	</div>
 </StepCard>

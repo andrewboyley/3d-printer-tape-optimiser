@@ -16,7 +16,7 @@
 
 <section class="card">
 	<details id="cardBed">
-		<summary>
+		<summary title="Plate size and position, probe offset, edge check and levelling screws">
 			Printer &amp; bed<span class="sum" id="sumBed">{bedSummary(app.session.settings)}</span>
 		</summary>
 		<h3>
@@ -39,17 +39,46 @@
 				Enter these by hand before uploading: the mesh is in printer coordinates.
 			</div>
 		{/if}
-		<NumberSetting id="s_BW" setting="bedWidth" label="Bed width X (mm)" />
-		<NumberSetting id="s_BD" setting="bedDepth" label="Bed depth Y (mm)" /><br />
-		<NumberSetting id="s_offX" setting="originX" label="Printer X of left edge (mm)" step={0.5} />
+		<NumberSetting
+			id="s_BW"
+			setting="bedWidth"
+			label="Bed width X (mm)"
+			hint="Real width of the plate, left to right"
+		/>
+		<NumberSetting
+			id="s_BD"
+			setting="bedDepth"
+			label="Bed depth Y (mm)"
+			hint="Real depth of the plate, front to back"
+		/><br />
+		<NumberSetting
+			id="s_offX"
+			setting="originX"
+			label="Printer X of left edge (mm)"
+			step={0.5}
+			hint="Printer X coordinate at which the nozzle is over the plate's left edge"
+		/>
 		<NumberSetting
 			id="s_offY"
 			setting="originY"
 			label="Printer Y of front edge (mm)"
+			hint="Printer Y coordinate at which the nozzle is over the plate's front edge"
 			step={0.5}
 		/><br />
-		<NumberSetting id="s_probeX" setting="probeOffsetX" label="Probe offset X (mm)" step={0.1} />
-		<NumberSetting id="s_probeY" setting="probeOffsetY" label="Probe offset Y (mm)" step={0.1} />
+		<NumberSetting
+			id="s_probeX"
+			setting="probeOffsetX"
+			label="Probe offset X (mm)"
+			step={0.1}
+			hint="How far the probe sits right of the nozzle (negative: left); Klipper's x_offset"
+		/>
+		<NumberSetting
+			id="s_probeY"
+			setting="probeOffsetY"
+			label="Probe offset Y (mm)"
+			step={0.1}
+			hint="How far the probe sits behind the nozzle (negative: in front); Klipper's y_offset"
+		/>
 		<EdgeCheck />
 		<ScrewEditor />
 	</details>

@@ -90,6 +90,7 @@ the one view module that may import infrastructure. Tests and
 | Module         | Responsibility                                                        |
 | -------------- | --------------------------------------------------------------------- |
 | `composition`  | Composition root: the only importer of adapters                       |
+| `hints`        | Explanations of terms that several components show                    |
 | `view-model/*` | Pure functions from session and printer status to what is shown       |
 | `state/*`      | Reactive mirror of the application and of what the user is looking at |
 | `canvas/*`     | Painting the bed map and line plot                                    |

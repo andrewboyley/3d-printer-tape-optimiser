@@ -144,6 +144,11 @@
 		id="bed"
 		role="img"
 		aria-label="Bed map"
+		title={hit
+			? undefined
+			: onMarker
+				? 'Drag to move this screw'
+				: 'Bed seen from above, rulers in mm; click a strip to select it, arrow keys step through them'}
 		tabindex="0"
 		class={[screws.adding && 'adding']}
 		style:cursor={onMarker ? 'move' : hit ? 'pointer' : null}
@@ -178,5 +183,7 @@
 		/>
 	{/if}
 </div>
-<div id="readout">{readout}</div>
+<div id="readout" title="Position under the mouse in bed mm, and the map's height there">
+	{readout}
+</div>
 <MapLegend scale={map.heights?.scale ?? null} />

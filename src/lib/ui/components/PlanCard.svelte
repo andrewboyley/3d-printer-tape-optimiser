@@ -10,12 +10,16 @@
 	import { tapeSummary } from '../view-model/summaries.ts';
 	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
+	import { TERMS } from '../hints.ts';
 	import CommandButton from './CommandButton.svelte';
+	import InfoTip from './InfoTip.svelte';
 	import NumberSetting from './NumberSetting.svelte';
 	import StepCard from './StepCard.svelte';
 	import WhyLine from './WhyLine.svelte';
 
 	const { app } = useUi();
+	const TILT_HINT =
+		'Assume you will turn the screws to remove tilt, so tape only fixes what is not flat';
 	const session = $derived(app.session);
 	const model = $derived(tapeModelOf(session));
 	const tweaks = $derived(screwTweaks(session));
@@ -24,16 +28,28 @@
 
 <StepCard step={2} title="Plan">
 	<div id="params">
-		Tape model: effective height <b>{formatHeight(model.height)} mm</b>, bridging ℓ
+		<span title="How the plan expects the plate to respond to tape">Tape model:</span>
+		<InfoTip
+			term="effective height"
+			text="How much one layer of tape really raises the surface under a wide strip, in mm."
+		/>
+		<b>{formatHeight(model.height)} mm</b>,
+		<InfoTip
+			term="bridging ℓ"
+			text="How far the plate spreads a step, in mm; the larger it is, the less a narrow strip raises the surface."
+		/>
 		<b>{model.bridgingLength} mm</b>
 		{#if session.fitted}
-			<span class="ok">
+			<span
+				class="ok"
+				title="Residual: how far the fitted model is from the measurements (RMS, mm)"
+			>
 				(fitted from {session.fitted.sampleCount} measured points, residual {formatHeight(
 					session.fitted.rms
 				)} mm)
 			</span>
 		{:else}
-			<span class="muted">
+			<span class="muted" title="Not yet fitted from your measurements">
 				(starting guesses: {HOSTED
 					? 'refined by a mesh taken after taping'
 					: 'calibrate in step 3'})
@@ -43,33 +59,53 @@
 	<CommandButton
 		id="bPlan"
 		why={app.blockers.plan}
+		hint="Works out the strips again from the latest measurement and tape settings"
 		onclick={() => app.compute('Planning…', planTape)}
 	>
 		Re-plan
 	</CommandButton>
 	<WhyLine commands={[['bPlan', 'Re-plan', app.blockers.plan]]} />
 	<details class="sub">
-		<summary>
+		<summary title="Roll, starting guesses and limits the plan uses">
 			Tape settings<span class="sum" id="sumTape">{tapeSummary(session.settings)}</span>
 		</summary>
-		<NumberSetting id="s_W" setting="tapeWidth" label="Roll width (mm)" step={1} />
+		<NumberSetting
+			id="s_W"
+			setting="tapeWidth"
+			label="Roll width (mm)"
+			step={1}
+			hint="Width of your tape roll; strips are cut at full or half this width, in mm"
+		/>
 		<NumberSetting
 			id="s_h"
 			setting="tapeHeight"
 			label="Tape thickness (mm, starting guess)"
+			hint="Thickness of one layer in mm, used until a fit replaces it"
 			step={0.005}
 		/><br />
 		<NumberSetting
 			id="s_l"
 			setting="bridgingLength"
 			label="Sheet bridging ℓ (mm, starting guess)"
+			hint="How far the plate spreads a step in mm, used until a fit replaces it"
 			step={1}
 		/>
-		<NumberSetting id="s_maxLayers" setting="maxLayers" label="Max layers" step={1} /><br />
-		<label>
+		<NumberSetting
+			id="s_maxLayers"
+			setting="maxLayers"
+			label="Max layers"
+			step={1}
+			hint="Most layers of tape the plan may stack in one place"
+		/>
+		<InfoTip label="About layers">
+			Identical or overlapping strips stack, one layer each. The limit applies to every 10 mm cell
+			of the bed.
+		</InfoTip><br />
+		<label title={TILT_HINT}>
 			<input
 				type="checkbox"
 				id="s_tilt"
+				title={TILT_HINT}
 				checked={session.settings.allowTilt}
 				onchange={(event) => {
 					const allowTilt = event.currentTarget.checked;
@@ -80,29 +116,44 @@
 	</details>
 	<div id="planStats">
 		{#if summary}
-			<p>
-				Flatness now (plane removed{session.settings.allowTilt ? ', tilt allowed' : ''}): RMS
-				<b>{formatHeight(summary.before.rms)}</b>, peak-to-peak
+			<div class="stats">
+				Flatness now (plane removed{session.settings.allowTilt ? ', tilt allowed' : ''}):
+				<InfoTip term="RMS" text={TERMS.rms} />
+				<b>{formatHeight(summary.before.rms)}</b>,
+				<InfoTip term="peak-to-peak" text={TERMS.peakToPeak} />
 				<b>{formatHeight(summary.before.pv)}</b>
 				mm. After the {session.planned.length} planned piece(s): RMS
 				<b>{formatHeight(summary.after.rms)}</b>, peak-to-peak
 				<b>{formatHeight(summary.after.pv)}</b>
 				mm (predicted).
-				<span class="muted">{summary.candidateCount} candidate strips checked.</span>
+				<span class="muted" title="Strip sizes and positions the planner compared">
+					{summary.candidateCount} candidate strips checked.
+				</span>
 				{#if !session.planned.length}
-					<span class="ok">No piece improves it by more than probe noise.</span>
+					<span
+						class="ok"
+						title="Probe noise: gains this small cannot be told from measuring error"
+					>
+						No piece improves it by more than probe noise.
+					</span>
 				{/if}
-			</p>
+			</div>
 		{/if}
 	</div>
 	<div id="screws">
 		{#if tweaks.length}
 			<h3>
-				Screw tweak assumed by this plan (do it before taping, then {HOSTED
-					? 'upload a new mesh'
-					: 're-measure'})
+				<span title="Screw turns the plan expects; the reference screw stays as it is">
+					Screw tweak assumed by this plan (do it before taping, then {HOSTED
+						? 'upload a new mesh'
+						: 're-measure'})
+				</span>
 			</h3>
-			{#each tweaks as tweak (tweak)}<div>{tweak}</div>{/each}
+			{#each tweaks as tweak (tweak)}
+				<div title="Screw: height change needed, then which way and how far to turn it">
+					{tweak}
+				</div>
+			{/each}
 		{/if}
 	</div>
 </StepCard>

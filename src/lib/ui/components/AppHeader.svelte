@@ -42,7 +42,9 @@
 		<h1>Bed tape planner</h1>
 		{#if HOSTED}
 			<div id="offline">
-				<span>Offline: mesh upload</span>
+				<span title="This copy cannot reach a printer; meshes are uploaded in step 1.">
+					Offline: mesh upload
+				</span>
 				<InfoTip label="About offline mode" right>
 					This hosted copy never talks to a printer. Upload a bed mesh probed with Klipper and it
 					plans the tape. Probing, homing, line-scan calibration and reading screws from Klipper
@@ -53,13 +55,18 @@
 				</InfoTip>
 			</div>
 		{:else}
-			<div id="conn" role="status" title={summary.badge}>
+			<div
+				id="conn"
+				role="status"
+				title="{summary.badge} (printer state, homed axes, bed temperature now → target)"
+			>
 				<span id="dot" class={summary.tone}></span><span id="connText">{summary.badge}</span>
 			</div>
 			<button
 				id="bHostToggle"
 				type="button"
 				aria-label="Printer address"
+				title="Show or hide the printer address"
 				aria-expanded={showAddress}
 				aria-controls="connForm"
 				onclick={() => (showAddress = !showAddress)}
@@ -74,9 +81,21 @@
 					if (!why) void connect();
 				}}
 			>
-				<label for="host">Moonraker host</label>
-				<input id="host" size="18" placeholder="printer address" bind:value={host} />
-				<button id="bConnect" disabled={!!why} title={why || undefined}>Connect</button>
+				<label for="host" title="Address of the printer's Moonraker server">Moonraker host</label>
+				<input
+					id="host"
+					size="18"
+					placeholder="printer address"
+					title="Address of the printer, as you use it for Mainsail or Fluidd"
+					bind:value={host}
+				/>
+				<button
+					id="bConnect"
+					disabled={!!why}
+					title={why || 'Connect to the printer at this address'}
+				>
+					Connect
+				</button>
 				<InfoTip label="Connection help" right>
 					Works with any Klipper printer that has a Z probe and Moonraker. Enter the address you use
 					for Mainsail or Fluidd, e.g. <code>192.168.1.50</code> or <code>printer.local</code>.<br
@@ -84,12 +103,24 @@
 					locally, or add its origin to <code>cors_domains</code> in <code>moonraker.conf</code>.
 				</InfoTip>
 			</form>
-			<button class="danger" id="bEstop" onclick={stop}>EMERGENCY STOP</button>
+			<button
+				class="danger"
+				id="bEstop"
+				title="Halts the printer at once (M112); Klipper needs a firmware restart afterwards"
+				onclick={stop}
+			>
+				EMERGENCY STOP
+			</button>
 		{/if}
 	</div>
 	<div id="runBar" hidden={!app.progress}>
-		<span id="progress" role="status">{app.progress}</span>
-		<button id="bStop" hidden={!app.measuring} onclick={() => app.stopMeasuring()}>
+		<span id="progress" role="status" title="What the app is doing now">{app.progress}</span>
+		<button
+			id="bStop"
+			hidden={!app.measuring}
+			title="Finishes the point being probed, then stops measuring"
+			onclick={() => app.stopMeasuring()}
+		>
 			Stop after current point
 		</button>
 	</div>

@@ -6,6 +6,14 @@
 	import type { StripTooltip } from '../view-model/tooltip.ts';
 
 	let { figures }: { figures: StripTooltip } = $props();
+	const HINTS: Record<string, string> = {
+		'left side': "Distance from the bed's left edge to the strip's left side",
+		'front side': "Distance from the bed's front edge to the strip's front side",
+		'right / back': "The strip's far sides, from the left and front edges",
+		'raises up to': 'Height the middle of a wide strip would add; narrow strips add less'
+	};
+	/** The other row is the map's height under the strip. */
+	const UNDER = 'Average (lowest … highest) height on the map under this strip';
 </script>
 
 <div class="t">{figures.title}</div>
@@ -13,7 +21,7 @@
 <table>
 	<tbody>
 		{#each figures.rows as row (row.label)}
-			<tr><td>{row.label}</td><td>{row.value}</td></tr>
+			<tr title={HINTS[row.label] ?? UNDER}><td>{row.label}</td><td>{row.value}</td></tr>
 		{/each}
 	</tbody>
 </table>
