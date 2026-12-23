@@ -10,6 +10,9 @@ L0="uv run -q --python 3.10 --with l0learn==0.4.3 --with numpy<2 --with scipy<1.
 ts() { node $D/run.ts "$@" 2>>"$OUT/errors.log"; }
 sharded() { for i in 0 1 2 3 4 5; do "$@" $i 6 & done; wait; }
 mkdir -p "$OUT/prob" "$OUT/bounds" "$OUT/exact" "$OUT/ablate" "$OUT/timing" "$OUT/loop" "$OUT/pkg" "$OUT/short" "$OUT/long" "$OUT/main"
+# Scripts append to their result files, so old ones have to go first.
+rm -f "$OUT"/bounds/* "$OUT"/exact/* "$OUT"/ablate/* "$OUT"/timing/* "$OUT"/loop/* "$OUT"/pkg/* "$OUT"/long/* "$OUT"/main/robust* "$OUT/browser.out"
+[ -n "${SKIP_MAIN:-}" ] || rm -f "$OUT"/main/*
 [ -n "${SKIP_MAIN:-}" ] || seq 0 311 | xargs -P 6 -I{} sh -c "node $D/run.ts bench {} 312 $OUT/main 30 >/dev/null 2>>$OUT/errors.log"
 [ -f "$OUT/prob/full-bowl-12-1.json" ] || ts export "$OUT/prob"
 
