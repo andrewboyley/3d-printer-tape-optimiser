@@ -329,13 +329,21 @@
 				'The first term rewards tape where the bed is low; the second charges for overshooting.'
 			)}
 			<p>
-				This is cheap enough to evaluate for every candidate at every step. A strip is only worth
-				adding if it helps by more than probe noise could explain:
+				This is cheap enough to evaluate for every candidate at every step. Tape also has a price,
+				so of two strips that help about equally, the smaller one wins:
+			</p>
+			{@render formula(
+				eq.price,
+				'A is the area of the strip: the more of the bed it covers, the more it has to help.'
+			)}
+			<p>
+				A strip is only worth adding if, after paying for its tape, it helps by more than probe
+				noise could explain:
 			</p>
 			{@render formula(eq.stop, 'Otherwise stop. A plan also never has more than 25 strips.')}
 			{@render figure(
 				'plan-steps',
-				'The residual after 0, 1, 2, 3, 5 and 9 strips',
+				'The residual after 0, 1, 2, 3, 5 and 8 strips',
 				'The residual shrinking as strips are added.',
 				760,
 				580
@@ -350,7 +358,7 @@
 			{@render figure(
 				'convergence',
 				'RMS against the number of strips, and the gain of each strip against the noise threshold',
-				'Where it stops. Grey shows what forcing more strips would give; forced plans swap strips differently, so a grey bar can poke above the line.',
+				'Where it stops. Grey shows what forcing more strips would give; a grey bar can poke above the line when a strip helps too little to pay for its tape, or because forced plans swap strips differently.',
 				760,
 				540
 			)}
@@ -402,7 +410,7 @@
 			<p>
 				On the simulated bed the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted
 				over 167 points, the model is h = 0.069 mm and ℓ = 35 mm, close to the truth, and the new
-				plan has one more strip.
+				plan has no more strips.
 			</p>
 			<p class="tip">
 				Two measurements are only compared if they have the same points and the same bed
