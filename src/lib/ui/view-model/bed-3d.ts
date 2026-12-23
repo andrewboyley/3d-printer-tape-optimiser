@@ -3,6 +3,7 @@
  * heights as plain numbers. The scene's x runs right, y up and z toward the front; one unit is a
  * millimetre of bed.
  */
+import { overlaps } from '../../domain/session/pieces.ts';
 import type { Point, Rect } from '../../domain/types.ts';
 import { heatColour, interpolate, signedHeight, type HeightMap } from './height-map.ts';
 import { stackingOrder, type StripGroup, type StripGroups } from './strips.ts';
@@ -148,9 +149,6 @@ export interface StripPatch {
 	/** Where the number goes. */
 	label: [number, number, number];
 }
-
-const overlaps = (a: Rect, b: Rect): boolean =>
-	a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
 /**
  * Strips the shown surface already includes lie flat in it: placed ones always (measured, or

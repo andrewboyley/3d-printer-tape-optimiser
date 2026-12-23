@@ -1,7 +1,7 @@
 /** @module Strips as the user sees them: stacked layers grouped, numbered, coloured and described. */
 import { formatPosition } from '../../domain/format.ts';
 import { rectKey } from '../../domain/session/numbering.ts';
-import { unmarkablePieces } from '../../domain/session/pieces.ts';
+import { overlaps, piecesOnTop, unmarkablePieces } from '../../domain/session/pieces.ts';
 import type { PlacedPiece, SessionState } from '../../domain/session/state.ts';
 import type { Piece, Point, Rect } from '../../domain/types.ts';
 import type { Box } from './map-geometry.ts';
@@ -115,7 +115,7 @@ export const isPending = ({ items }: StripGroup): boolean =>
  * @param state - Session; its placed pieces are in the order they were placed.
  * @param selected - The selected strip, if any.
  * @returns The ids that "Undo" takes back: those of the selected placed strip, else of the strip
- * placed last. Measured pieces are never among them.
+ * placed last. Measured pieces and those under another strip are never among them.
  */
 export function undoIds(state: SessionState, selected?: StripGroup): number[] {
 	const { placed } = state;
@@ -125,8 +125,19 @@ export function undoIds(state: SessionState, selected?: StripGroup): number[] {
 	const stuck = unmarkablePieces(state).filter((piece) => rectKey(piece) === rectKey(rect));
 	// One strip at a time: the newest of those stacked here.
 	const number = selected?.placed ? Math.max(...stuck.map((piece) => piece.number)) : last!.number;
-	return stuck.filter((piece) => piece.number === number).map((piece) => piece.id);
+	const ids = stuck.filter((piece) => piece.number === number).map((piece) => piece.id);
+	return ids.filter((id) => piecesOnTop(state, id).every((piece) => ids.includes(piece.id)));
 }
+
+/**
+ * @param state - Session.
+ * @param group - A placed strip.
+ * @returns Its unmeasured layers with nothing on top, which can be peeled off now.
+ */
+export const peelable = (state: SessionState, { items }: StripGroup): Piece[] =>
+	items.filter(
+		(piece) => 'pending' in piece && piece.pending && !piecesOnTop(state, piece.id).length
+	);
 
 /**
  * The z-order of the real bed, shared by drawing and hit testing: placed strips at the bottom, then
@@ -267,9 +278,6 @@ export interface StripDescription {
 	notes: Note[];
 }
 
-const overlaps = (a: Rect, b: Rect): boolean =>
-	a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-
 /** A remark about a strip: text, and the other strips it names in the middle of it. */
 export interface Note {
 	before: string;
@@ -289,10 +297,13 @@ export function stackingNotes(group: StripGroup, groups: StripGroups): Note[] {
 		others.filter((other) => other.key !== group.key && overlaps(group.rect, other.rect));
 	const under = overlapping(order.slice(0, at));
 	const over = overlapping(order.slice(at + 1));
+	const on = over.filter((other) => other.placed);
+	const later = over.filter((other) => !other.placed);
 	return [
 		...(under.length ? [{ before: 'sticks on top of ', strips: under, after: '' }] : []),
-		...(over.length
-			? [{ before: '', strips: over, after: ` ${over.length > 1 ? 'go' : 'goes'} on top later` }]
+		...(on.length ? [{ before: 'under ', strips: on, after: '' }] : []),
+		...(later.length
+			? [{ before: '', strips: later, after: ` ${later.length > 1 ? 'go' : 'goes'} on top later` }]
 			: [])
 	];
 }
