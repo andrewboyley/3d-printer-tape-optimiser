@@ -41,6 +41,11 @@ test('the example mesh can be tried without a printer', async ({ page }) => {
 	await expect(page.locator('#tapeLength')).toBeVisible();
 });
 
+test('ships the licences of its bundled packages', async ({ request }) => {
+	const text = await (await request.get('/third-party-licenses.txt')).text();
+	expect(text).toContain('three.js authors');
+});
+
 test('the 3D view works under the policy', async ({ page }) => {
 	const violations: string[] = [];
 	await page.exposeFunction('violation', (what: string) => violations.push(what));

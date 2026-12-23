@@ -29,7 +29,11 @@ export default defineConfig({
 			}
 		})
 	],
-	// The policy allows no data: fonts, so small KaTeX fonts must stay files.
-	build: { assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined) },
+	build: {
+		// The policy allows no data: fonts, so small KaTeX fonts must stay files.
+		assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+		// The licences of the bundled packages ask to be shipped with every copy.
+		license: { fileName: 'third-party-licenses.txt' }
+	},
 	test: { include: ['src/**/*.test.ts'], testTimeout: 60_000 }
 });
