@@ -1,7 +1,7 @@
 /**
  * @module Chooses which strips to add: greedy matching pursuit over every buildable strip, followed by
  * swap refinement, minimising the sum of squares of the non-flat part of the surface plus a price for
- * the tape used.
+ * the tape used and, if asked for, one for each piece to cut and stick.
  */
 import { LayerCoverage } from './layer-coverage.ts';
 import { dot } from './linear-algebra.ts';
@@ -33,6 +33,9 @@ export interface PlanOptions extends TapeModel {
 	 * covered. 0 ignores how much tape is used.
 	 */
 	tapeCost: number;
+	/** Extra improvement every piece has to bring, in units of the noise threshold. 0 for none. */
+	pieceCost: number;
+	allowHalfWidth: boolean;
 	region: Rect;
 }
 
@@ -63,7 +66,7 @@ interface Chosen {
 
 interface Scored {
 	candidate: Candidate;
-	/** Change of the sum of squares plus the price of the tape if added; negative is better. */
+	/** Change of the sum of squares plus the price of the tape and piece if added; negative is better. */
 	change: number;
 }
 
@@ -109,6 +112,8 @@ class StripSearch {
 	private readonly worthwhile: number;
 	/** Sum of squares that one mm² of tape has to earn. */
 	private readonly price: number;
+	/** Sum of squares that one piece has to earn. */
+	private readonly piecePrice: number;
 
 	constructor(
 		private readonly points: readonly Point[],
@@ -121,6 +126,7 @@ class StripSearch {
 		this.response = new Float64Array(points.length);
 		this.worthwhile = points.length * options.noise * options.noise;
 		this.price = (options.tapeCost * this.worthwhile) / (options.bedWidth * options.bedDepth);
+		this.piecePrice = options.pieceCost * this.worthwhile;
 		this.coverage = new LayerCoverage(options.bedWidth, options.bedDepth, options.maxLayers);
 		for (const strip of existing) this.coverage.add(this.coverage.cellsUnder(strip));
 		this.candidates = buildStripCandidates(options).map((strip) => ({
@@ -162,7 +168,9 @@ class StripSearch {
 	private swap(index: number): boolean {
 		const current = this.chosen[index];
 		const errorWithCurrent =
-			dot(this.residual, this.residual) + this.price * area(current.candidate.strip);
+			dot(this.residual, this.residual) +
+			this.price * area(current.candidate.strip) +
+			this.piecePrice;
 		this.withdraw(current);
 		const errorWithout = dot(this.residual, this.residual);
 		const best = this.best(-Infinity);
@@ -221,7 +229,10 @@ class StripSearch {
 				norm -= along * along;
 			}
 			const change =
-				2 * height * correlation + height * height * norm + this.price * area(candidate.strip);
+				2 * height * correlation +
+				height * height * norm +
+				this.price * area(candidate.strip) +
+				this.piecePrice;
 			if (change < bestChange && this.coverage.hasRoomFor(candidate.cells)) {
 				bestChange = change;
 				best = candidate;

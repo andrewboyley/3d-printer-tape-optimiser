@@ -50,6 +50,28 @@ test('a tape saving choice plans again and says what changed', async ({ page, pr
 	await expect(page.locator('#planStale')).toBeEmpty();
 });
 
+test('fewest pieces and no lengthwise cuts plan again', async ({ page, printer }) => {
+	await connectAndHome(page, printer);
+	await measureGrid(page);
+	const pieces = async () =>
+		Number(/After the (\d+) planned/.exec(await page.locator('#planStats').innerText())![1]);
+	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	const before = await pieces();
+
+	await page.getByRole('radio', { name: /^Fewest pieces/ }).check();
+	await expect.poll(pieces).toBeLessThan(before);
+	await expect(page.locator('#tapeChange')).toContainText(/\d+ fewer pieces?/);
+	await expect(page.locator('#sumTape')).toContainText('tape saving: fewest pieces');
+
+	const cuts = page.getByRole('checkbox', { name: /^Allow cutting the roll lengthwise/ });
+	await expect(cuts).toBeChecked();
+	await cuts.uncheck();
+	await expect(page.locator('#sumTape')).toContainText('full width only');
+	await expect(page.locator('#plannedList')).not.toContainText('half width');
+	const { settings } = await exportSession(page);
+	expect(settings).toMatchObject({ tapeCost: 10, pieceCost: 5, halfWidth: false });
+});
+
 test('a saved tape saving without a name is shown as it is', async ({ page }) => {
 	await page.goto('/');
 	await importText(

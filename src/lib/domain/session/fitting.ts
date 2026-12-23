@@ -36,6 +36,8 @@ const PLAN_SETTINGS = [
 	'bedDepth',
 	'maxLayers',
 	'tapeCost',
+	'pieceCost',
+	'allowHalfWidth',
 	'allowTilt',
 	'placementStep',
 	'probeNoise'
@@ -281,6 +283,8 @@ export function replan(state: SessionState): SessionState {
 		maxStrips: MAX_STRIPS_PER_PLAN,
 		noise: settings.probeNoise,
 		tapeCost: settings.tapeCost,
+		pieceCost: settings.pieceCost,
+		allowHalfWidth: settings.allowHalfWidth,
 		region: latest
 	});
 	const planned = numberStrips(

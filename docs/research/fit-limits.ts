@@ -53,6 +53,8 @@ const options = (model: TapeModel): PlanOptions => ({
 	maxStrips: 25,
 	noise: S.probeNoise,
 	tapeCost: S.tapeCost,
+	pieceCost: S.pieceCost,
+	allowHalfWidth: S.allowHalfWidth,
 	region: REGION
 });
 

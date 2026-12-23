@@ -19,6 +19,8 @@ const OPTIONS: PlanOptions = {
 	maxStrips: 25,
 	noise: 0.003,
 	tapeCost: DEFAULT_SETTINGS.tapeCost,
+	pieceCost: DEFAULT_SETTINGS.pieceCost,
+	allowHalfWidth: DEFAULT_SETTINGS.allowHalfWidth,
 	region: { x0: 10, x1: 265, y0: 10, y1: 300 }
 };
 
@@ -66,6 +68,27 @@ describe('planStrips', () => {
 			strips.reduce((sum, s) => sum + (s.x1 - s.x0) * (s.y1 - s.y0), 0);
 		expect(tape(priced.strips)).toBeLessThan(0.95 * tape(free.strips));
 		expect(priced.after.rms).toBeLessThan(free.after.rms + OPTIONS.noise);
+	});
+
+	it('plans fewer pieces for a price per piece', () => {
+		const bowl = BED_POINTS.map(
+			([x, y]) => 0.15 * (((x - 157) / 157) ** 2 + ((y - 155) / 155) ** 2)
+		);
+		const balanced = planStrips(BED_POINTS, bowl, [], OPTIONS);
+		const fewest = planStrips(BED_POINTS, bowl, [], { ...OPTIONS, pieceCost: 5 });
+		expect(fewest.strips.length).toBeLessThan(0.8 * balanced.strips.length);
+		expect(fewest.after.rms).toBeLessThan(0.5 * fewest.before.rms);
+	});
+
+	it('cuts no strip lengthwise when that is not allowed', () => {
+		const widths = (allowHalfWidth: boolean) =>
+			new Set(
+				planStrips(BED_POINTS, bare, [], { ...OPTIONS, allowHalfWidth }).strips.map(
+					(s) => s.stripWidth
+				)
+			);
+		expect(widths(true)).toContain(24);
+		expect([...widths(false)]).toEqual([48]);
 	});
 
 	it('lists the largest strips first', () => {

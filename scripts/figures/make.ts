@@ -93,6 +93,8 @@ const options: PlanOptions = {
 	maxStrips: 25,
 	noise: settings.probeNoise,
 	tapeCost: settings.tapeCost,
+	pieceCost: settings.pieceCost,
+	allowHalfWidth: settings.allowHalfWidth,
 	region: grid
 };
 const planWith = (maxStrips: number, noise = options.noise) =>

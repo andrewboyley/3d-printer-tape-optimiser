@@ -28,6 +28,8 @@ export const SETTING_KEYS: Readonly<Record<keyof Settings, string>> = {
 	bridgingLength: 'l',
 	maxLayers: 'maxLayers',
 	tapeCost: 'tapeCost', // not in the original planner, which ignores it
+	pieceCost: 'pieceCost', // nor this
+	allowHalfWidth: 'halfWidth', // nor this
 	allowTilt: 'tilt',
 	placementStep: 'step',
 	gridFromX: 'gx0',
