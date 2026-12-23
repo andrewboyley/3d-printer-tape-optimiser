@@ -1,0 +1,6 @@
+build/
+.svelte-kit/
+pnpm-lock.yaml
+test-fixtures/
+test-results/
+playwright-report/
