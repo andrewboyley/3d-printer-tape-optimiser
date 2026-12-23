@@ -68,7 +68,7 @@ export function fitRows(state: SessionState): FitRow[] {
 		const predicted = points.map((point) => predictedRise(pieces, point, model));
 		return {
 			kind,
-			pieces: addedIds.map((id) => `✓${id}`).join(' '),
+			pieces: [...new Set(pieces.map((piece) => `✓${piece.number}`))].join(' '),
 			measuredRise: formatHeight(flatness(planeResidual(points, rise, freedom)).pv),
 			modelRise: formatHeight(flatness(planeResidual(points, predicted, freedom)).pv)
 		};

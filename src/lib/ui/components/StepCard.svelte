@@ -24,7 +24,7 @@
 	const current = $derived(app.tracker.current === step);
 </script>
 
-<section class={['card', current && 'current']} id="step{step}">
+<section class={['card', current && 'current']} id="step{step}" tabindex="-1">
 	<h2>
 		{step}. {title}
 		{#if info}<InfoTip label={infoLabel}>{@render info()}</InfoTip>{/if}

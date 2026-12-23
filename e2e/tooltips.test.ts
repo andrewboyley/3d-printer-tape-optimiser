@@ -7,7 +7,12 @@ import { expect, test } from './support/test.ts';
 async function openAll(page: Page) {
 	await openDetails(bedCard(page));
 	await openDetails(sessionCard(page));
-	for (const id of ['#logBox', '#step1 details.sub', '#step2 details.sub'])
+	for (const id of [
+		'#logBox',
+		'#step1 details.sub',
+		'#step2 details.sub:has(#s_W)',
+		'#step2 details.sub details.sub'
+	])
 		await openDetails(page.locator(id));
 }
 

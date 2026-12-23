@@ -1,8 +1,8 @@
 /** @module Transitions on the pieces of tape. */
 import { ValidationError } from '../errors.ts';
-import type { Rect } from '../types.ts';
+import type { Piece, Rect } from '../types.ts';
 import { dropStaleRounds, refit } from './fitting.ts';
-import type { SessionState, Transition } from './state.ts';
+import type { PlacedPiece, SessionState, Transition } from './state.ts';
 
 /**
  * @param state - Session.
@@ -39,6 +39,46 @@ export function removePiece(state: SessionState, id: number): Transition {
 }
 
 /**
+ * Takes back a "placed" mark: the piece returns to its place in the plan, which is in id order.
+ *
+ * @param state - Session.
+ * @param id - A placed piece that has not been measured yet; others are ignored.
+ * @returns The session with the piece planned again.
+ */
+export function unplacePiece(state: SessionState, id: number): Transition {
+	const piece = state.placed.find((placed) => placed.id === id && placed.pending);
+	const removed = removePiece(state, id);
+	if (!piece) return removed;
+	const strip: Piece & { pending?: boolean } = { ...piece };
+	delete strip.pending;
+	const planned = [...removed.state.planned, strip].sort((a, b) => a.id - b.id);
+	return { ...removed, state: { ...removed.state, planned } };
+}
+
+/**
+ * @param state - Session.
+ * @returns The placed pieces no measurement or line scan has included, whose marks can be taken back.
+ */
+export function unmarkablePieces({ placed, rounds }: SessionState): PlacedPiece[] {
+	const measured = new Set(rounds.flatMap((round) => round.addedIds));
+	return placed.filter((piece) => piece.pending && !measured.has(piece.id));
+}
+
+/**
+ * @param state - Session.
+ * @returns The session with every unmeasured "placed" mark taken back.
+ */
+export function unplaceAll(state: SessionState): Transition {
+	return unmarkablePieces(state).reduce<Transition>(
+		({ state: next, notices }, { id }) => {
+			const undone = unplacePiece(next, id);
+			return { state: undone.state, notices: [...notices, ...undone.notices] };
+		},
+		{ state, notices: [] }
+	);
+}
+
+/**
  * Corrects the record of where a piece has been all along, so earlier rounds are refitted with it.
  *
  * @param state - Session.
@@ -66,7 +106,7 @@ export function movePieceSide(
 	return {
 		state: refitted.state,
 		notices: [
-			`✓${id} position corrected: refitting ${affected} earlier round(s) with the new position`,
+			`✓${piece.number} position corrected: refitting ${affected} earlier round(s) with the new position`,
 			...refitted.notices
 		]
 	};

@@ -10,6 +10,7 @@
 	import type { Point } from '../../domain/types.ts';
 	import { createBedScene, EDGE_ROOM } from '../canvas/bed-scene.ts';
 	import {
+		badgeAt,
 		exaggeration,
 		extremesOf,
 		spreadLabels,
@@ -19,6 +20,7 @@
 	} from '../view-model/bed-3d.ts';
 	import { heightMapOf, signedHeight } from '../view-model/height-map.ts';
 	import { mapLayout } from '../view-model/map-geometry.ts';
+	import { paintOrder, stackingOrder } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
 	import StripTip from './StripTip.svelte';
@@ -114,10 +116,15 @@
 			strips.map((strip) => scene!.project(strip.label)),
 			[front, left, ...marks.map((mark) => mark.at)]
 		);
+		const placed = new Map(strips.map((strip, i) => [strip.key, { ...strip, at: numbers[i] }]));
+		// The selected and then the highlighted number on top, as on the 2D map.
+		const badges = paintOrder(stackingOrder(app.groups), selected, map.hovered).flatMap(
+			({ key }) => placed.get(key) ?? []
+		);
 		return {
 			front,
 			left,
-			strips: strips.map((strip, i) => ({ ...strip, at: numbers[i] })),
+			strips: badges,
 			spots: marks,
 			view: scene.view()
 		};
@@ -166,10 +173,12 @@
 		return [event.clientX - box.left, event.clientY - box.top];
 	};
 
+	const stripUnder = (at: Point) => badgeAt(overlay?.strips ?? [], at) ?? scene?.pick(at) ?? null;
+
 	function move(event: PointerEvent) {
 		if (event.pointerType !== 'mouse' || !scene) return;
 		pointer = position(event);
-		map.hovered = event.buttons ? null : scene.pick(pointer);
+		map.hovered = event.buttons ? null : stripUnder(pointer);
 	}
 
 	function leave() {
@@ -182,7 +191,7 @@
 		const at = position(event);
 		if (!scene || (pressed && Math.hypot(at[0] - pressed[0], at[1] - pressed[1]) > CLICK_SLOP))
 			return;
-		map.toggle(scene.pick(at));
+		map.toggle(stripUnder(at));
 	}
 
 	const BUTTONS = [
@@ -266,7 +275,7 @@
 						</span>
 					{/each}
 					{#each overlay.strips as strip (strip.key)}
-						<button
+						<span
 							class={[
 								'number',
 								strip.placed && 'placed',
@@ -276,17 +285,9 @@
 							]}
 							style:--c={strip.colour}
 							style:transform={place(strip.at)}
-							tabindex="-1"
-							aria-pressed={strip.key === selected}
-							title="Select this strip"
-							onpointerenter={(event) => {
-								if (event.pointerType === 'mouse') map.hovered = strip.key;
-							}}
-							onpointerleave={leave}
-							onclick={() => map.toggle(strip.key)}
 						>
 							{strip.text}
-						</button>
+						</span>
 					{/each}
 				</div>
 			{/if}
@@ -391,8 +392,6 @@
 		z-index: 2;
 	}
 	.number {
-		pointer-events: auto;
-		margin: 0;
 		min-width: 22px;
 		height: 22px;
 		padding: 0 5px;
@@ -402,10 +401,8 @@
 		color: #fff;
 		font-weight: bold;
 		font-size: 13px;
-		line-height: 1;
-	}
-	.number:hover:not(:disabled) {
-		background: var(--c);
+		line-height: 18px;
+		text-align: center;
 	}
 	.number.placed {
 		border-color: var(--c);
@@ -415,7 +412,6 @@
 	.number.chosen,
 	.number.hi {
 		outline: 3px solid #000;
-		z-index: 1;
 	}
 	.number.faded {
 		opacity: 0.45;
@@ -472,10 +468,6 @@
 		}
 		.touch {
 			display: inline;
-		}
-		.camera button {
-			min-width: 44px;
-			min-height: 40px;
 		}
 	}
 	.failure {

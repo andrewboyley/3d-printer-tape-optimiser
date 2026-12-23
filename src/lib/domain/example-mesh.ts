@@ -13,6 +13,20 @@ const height = (u: number, v: number): number =>
 	0.1 * Math.exp(-((u / 0.15) ** 2)) +
 	0.003 * Math.sin(37 * u + 53 * v);
 
+const STEPS = Array.from({ length: SIZE }, (_, i) => i / (SIZE - 1));
+/** Front row first, as written into the text. */
+const rows = (): string[][] => STEPS.map((v) => STEPS.map((u) => height(u, v).toFixed(6)));
+
+/**
+ * @param heights - A measurement, front row first.
+ * @returns Whether it is the made-up mesh. Told by the heights: a printer's profile may also be
+ * called "example".
+ */
+export function isExampleMesh(heights: readonly number[]): boolean {
+	const made = rows().flat();
+	return heights.length === made.length && made.every((z, i) => Number(z) === heights[i]);
+}
+
 /**
  * @param bed - Size and position of the bed the example should fit.
  * @returns The mesh as Klipper saves it in `printer.cfg`.
@@ -23,12 +37,10 @@ export function exampleMeshText({
 	originX,
 	originY
 }: Pick<BedGeometry, 'bedWidth' | 'bedDepth' | 'originX' | 'originY'>): string {
-	const steps = Array.from({ length: SIZE }, (_, i) => i / (SIZE - 1));
-	const rows = steps.map((v) => `\t${steps.map((u) => height(u, v).toFixed(6)).join(', ')}`);
 	return [
 		'[bed_mesh example]',
 		'points =',
-		...rows,
+		...rows().map((row) => `\t${row.join(', ')}`),
 		`min_x = ${originX + MARGIN}`,
 		`max_x = ${originX + bedWidth - MARGIN}`,
 		`min_y = ${originY + MARGIN}`,

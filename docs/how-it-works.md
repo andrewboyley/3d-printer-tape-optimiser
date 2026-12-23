@@ -13,7 +13,7 @@ simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. Th
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Calibrate: line scan across strip 1]
+  P --> C[Calibrate: line scan across the next strip]
   C --> T[Place the tape]
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, re-plan| D
@@ -200,3 +200,9 @@ otherwise.
 - Klipper [Bed Mesh](https://www.klipper3d.org/Bed_Mesh.html) and [G-Codes](https://www.klipper3d.org/G-Codes.html)
 - [Mint shimming guide](https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide): level first, heat soak, layer in pyramids
 - [k2-improvements](https://github.com/jamincollins/k2-improvements/tree/main/bed_leveling) and the [Alex2Lab K2 tape tool](https://forum.creality.com/t/one-month-with-the-k2-pro-combo-tuning-bed-leveling-and-first-impressions/46770): tape maps from a mesh
+
+## Beginning again
+
+The model compares a measurement with the one before it, so it must know what is on the bed. If tape
+that was measured comes off, start over and measure again. Marks that no measurement has included can
+simply be taken back.

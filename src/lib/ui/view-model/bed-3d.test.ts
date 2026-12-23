@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Grid } from '../../domain/sampling.ts';
 import {
+	badgeAt,
 	exaggeration,
 	extremesOf,
 	spreadLabels,
@@ -32,8 +33,9 @@ const map: HeightMap = { grid, values: [-0.1, 0, 0, 0.1], what: 'height', scale:
 
 const vertices = (positions: number[]) =>
 	Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(3 * i, 3 * i + 3));
-const piece = (id: number, x0: number, x1: number, y0: number, y1: number) => ({
+const piece = (id: number, x0: number, x1: number, y0: number, y1: number, number = id) => ({
 	id,
+	number,
 	x0,
 	x1,
 	y0,
@@ -101,7 +103,7 @@ describe('surface', () => {
 describe('strip patches', () => {
 	const groups = groupStrips(
 		[{ ...piece(1, 0, 50, 0, 48), pending: false }],
-		[piece(2, 20, 120, 20, 68), piece(3, 20, 120, 20, 68), piece(4, 100, 148, 20, 80)]
+		[piece(2, 20, 120, 20, 68), piece(3, 20, 120, 20, 68, 2), piece(4, 100, 148, 20, 80, 3)]
 	);
 	const patches = stripPatches(groups, map, bed, 100);
 	const byLabel = (label: string) => patches.find((patch) => patch.text.startsWith(label))!;
@@ -194,5 +196,18 @@ describe('strip numbers', () => {
 
 	it('keep clear of labels that stay put', () => {
 		expect(spreadLabels([[100, 100]], [[100, 100]])).toEqual([[100, 78]]);
+	});
+});
+
+describe('tapping a number', () => {
+	const badges = [
+		{ key: 'under', at: [100, 100] as const },
+		{ key: 'over', at: [110, 100] as const }
+	];
+
+	it('finds the one on top, else nothing', () => {
+		expect(badgeAt(badges, [105, 100])).toBe('over');
+		expect(badgeAt(badges, [88, 100])).toBe('under');
+		expect(badgeAt(badges, [200, 100])).toBeUndefined();
 	});
 });

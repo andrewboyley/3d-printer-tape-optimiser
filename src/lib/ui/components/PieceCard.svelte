@@ -8,11 +8,13 @@
 	import {
 		describeStrip,
 		isPending,
+		pieceName,
 		placeButtonText,
 		type StripGroup
 	} from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import PositionEditor from './PositionEditor.svelte';
+	import StripNote from './StripNote.svelte';
 
 	let { group }: { group: StripGroup } = $props();
 	const { app, map } = useUi();
@@ -33,17 +35,17 @@
 	style:--c={group.colour}
 	data-hi={group.key}
 	onclick={click}
-	onpointerenter={(event) => event.pointerType === 'mouse' && (map.hovered = group.key)}
-	onpointerleave={() => (map.hovered = null)}
+	{@attach map.highlight(() => group.key)}
 >
 	<button
 		class="num"
 		aria-label="Select strip {group.label}"
 		aria-pressed={selected}
+		{@attach map.highlight(() => group.key)}
 		title={group.placed ? 'Placed; click to show it on the map' : 'Show this strip on the map'}
 		onclick={() => map.toggle(group.key)}
 	>
-		{group.placed ? '✓' : group.label}
+		{group.label}
 	</button>
 	<div class="body">
 		<div class="dim" title="Length × width in mm, and the direction the strip runs">
@@ -52,17 +54,27 @@
 		<div class="where" title="Strip's left and front sides, from the bed's left and front edges">
 			left <b>{text.left}</b> · front <b>{text.front}</b> <span class="muted">mm</span>
 		</div>
-		{#if text.notes.length}<div class="note">{text.notes.join(' · ')}</div>{/if}
+		{#if text.notes.length}
+			<div class="note">
+				{#each text.notes as note, i (i)}{i ? ' · ' : ''}<StripNote {note} />{/each}
+			</div>
+		{/if}
 		{#if group.placed}
 			{#if isPending(group)}
 				<div class="note">
 					{printerControl
-						? 'not measured yet: re-measure in step 1 (or step 3 for piece #1)'
+						? 'not measured yet: re-measure in step 1 (or step 3 for the calibration strip)'
 						: 'not measured yet: paste a new mesh in step 1'}
 				</div>
 			{/if}
+			{#if group.items.some((piece) => 'pending' in piece && !piece.pending)}
+				<div class="muted">Measured. Peeled off? Start over and measure again.</div>
+			{/if}
 			{#each group.items as piece (piece.id)}
-				<PositionEditor {piece} layered={group.items.length > 1} />
+				<PositionEditor
+					{piece}
+					name={group.items.length > 1 ? pieceName(group, piece) : undefined}
+				/>
 			{/each}
 		{/if}
 	</div>
@@ -75,13 +87,14 @@
 						disabled={app.busy}
 						onclick={() => app.run((context) => removeStrip(context, piece.id))}
 					>
-						Remove ✓{piece.id}
+						Remove {pieceName(group, piece)}
 					</button>
 				{/if}
 			{/each}
 		</div>
 	{:else}
 		<button
+			class={[next && 'primary']}
 			disabled={app.busy}
 			title="Records that you have stuck this strip on"
 			onclick={() => map.place(group)}

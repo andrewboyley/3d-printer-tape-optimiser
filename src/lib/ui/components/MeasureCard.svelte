@@ -5,7 +5,8 @@
 <script lang="ts">
 	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
 	import { measureGrid } from '../../application/measure-grid.ts';
-	import { gridEstimate, gridSummary } from '../view-model/summaries.ts';
+	import { switchLosesData } from '../../domain/session/state.ts';
+	import { exampleSwitchQuestion, gridEstimate, gridSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -18,6 +19,8 @@
 	const { app } = useUi();
 	const { printerControl } = app.capabilities;
 	const estimate = $derived(gridEstimate(app.gridPoints, app.session.settings));
+	const mayReplace = () =>
+		!switchLosesData(app.session, false) || confirm(exampleSwitchQuestion(app.session, false));
 	// `MeshInput` draws this button itself.
 	const meshFile = $derived<[string, string, string][]>([
 		['bMeshFile', 'Open a mesh file', app.blockers.meshFile]
@@ -43,9 +46,10 @@
 		<CommandGroup others={meshFile}>
 			<CommandButton
 				id="bGrid"
+				primary
 				why={app.blockers.grid}
 				hint="Probes the bed at every grid point and records the heights"
-				onclick={() => app.measure(measureGrid)}
+				onclick={() => mayReplace() && app.measure(measureGrid)}
 				caption="Measure grid"
 			/>
 			<span
@@ -59,14 +63,14 @@
 				id="bMesh"
 				why={app.blockers.mesh}
 				hint="Records the mesh Klipper already has as a measurement, without probing"
-				onclick={() => app.run(importKlipperMesh)}
+				onclick={() => mayReplace() && app.run(importKlipperMesh)}
 				caption="Use Klipper's current bed mesh"
 			/>
 			<InfoTip label="About mesh import">
 				No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
 				re-run it with the same settings after taping and import again.
 			</InfoTip>
-			<MeshInput />
+			{#key app.restarts}<MeshInput />{/key}
 		</CommandGroup>
 		<details class="sub">
 			<summary title="Where and how the grid is probed">
@@ -132,7 +136,7 @@
 		</details>
 	{:else}
 		<CommandGroup others={meshFile}>
-			<MeshInput />
+			{#key app.restarts}<MeshInput />{/key}
 		</CommandGroup>
 	{/if}
 	<GridHistory />

@@ -6,7 +6,7 @@
 		['Measure', 'probe a grid, or paste a mesh'],
 		['Remove the reference plane', 'keep only what tape must fix'],
 		['Plan strips', 'best strip first, then swap'],
-		['Calibrate', 'line scan across strip 1'],
+		['Calibrate', 'line scan across one strip'],
 		['Place the tape', 'largest strip first'],
 		['Verify', 'measure the same points again']
 	];

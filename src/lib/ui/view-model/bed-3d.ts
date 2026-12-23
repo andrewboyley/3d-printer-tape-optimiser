@@ -286,3 +286,16 @@ export function spreadLabels(middles: readonly Point[], fixed: readonly Point[] 
 	}
 	return taken.slice(fixed.length);
 }
+
+/**
+ * @param badges - The strips' numbers where they are on the screen, in paint order.
+ * @param at - Pointer position in px.
+ * @returns The strip whose number is there, the one on top first.
+ */
+export const badgeAt = (
+	badges: readonly { key: string; at: Point }[],
+	[x, y]: Point
+): string | undefined =>
+	badges.findLast(
+		({ at }) => Math.abs(at[0] - x) <= LABEL_WIDTH / 2 && Math.abs(at[1] - y) <= LABEL_HEIGHT / 2
+	)?.key;

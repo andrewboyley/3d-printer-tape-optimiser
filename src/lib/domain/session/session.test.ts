@@ -128,7 +128,7 @@ describe('removing a piece', () => {
 });
 
 describe('session predicates', () => {
-	const piece = { id: 1, x0: 0, x1: 100, y0: 0, y1: 48 };
+	const piece = { id: 1, number: 1, x0: 0, x1: 100, y0: 0, y1: 48 };
 	const scan = { points: [], before: [], after: null, placedIdsBefore: [] };
 
 	it('tells an open line scan from a finished one', () => {

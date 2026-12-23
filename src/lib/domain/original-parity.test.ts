@@ -143,9 +143,13 @@ describe('session', () => {
 			for (const measurement of file.grids) measurement.t = 0;
 			delete file.settings.tapeCost; // the original has no such setting
 			delete file.planStats?.inputs; // nor this record of what the plan was made with
+			for (const piece of [...file.placed, ...file.planned]) delete piece.num; // nor numbers
 			return file;
 		};
 		expect(comparable(encodeSession(state))).toEqual(comparable(original.export()));
+		const back = Session(null);
+		back.import(encodeSession(state)); // the original still opens our files
+		expect(comparable(back.export())).toEqual(comparable(original.export()));
 		const reloaded = decodeSessionFile(original.export()).state;
 		expect(comparable(encodeSession(reloaded))).toEqual(comparable(original.export()));
 		expect(screwPlan(state)!.map(({ name, rise, turns }) => ({ name, d: rise, turns }))).toEqual(

@@ -10,7 +10,12 @@ import {
 	type Box,
 	type MapLayout
 } from '../view-model/map-geometry.ts';
-import { stackingOrder, type StripGroup, type StripGroups } from '../view-model/strips.ts';
+import {
+	paintOrder,
+	stackingOrder,
+	type StripGroup,
+	type StripGroups
+} from '../view-model/strips.ts';
 
 /** Everything on the map. */
 export interface BedScene {
@@ -37,7 +42,8 @@ const LABEL_HEIGHT = 22;
 
 /** Where the labels went, in canvas px; a canvas cannot be queried for them. */
 export interface PaintedLabels {
-	strips: Box[];
+	/** In paint order: the last one is on top. */
+	strips: (Box & { key: string })[];
 	guides: (Box & { text: string })[];
 }
 
@@ -49,8 +55,8 @@ export interface PaintedLabels {
 export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels {
 	drawHeatMap(context, scene);
 	drawFrame(context, scene);
-	drawStrips(context, scene);
-	const labels = drawGuides(context, scene);
+	const strips = drawStrips(context, scene);
+	const labels = { strips, guides: drawGuides(context, scene, strips) };
 	drawMarkers(context, scene);
 	return labels;
 }
@@ -122,26 +128,32 @@ function drawCaption(context: CanvasRenderingContext2D, { width, height }: MapLa
 	);
 	context.textAlign = 'left';
 }
-function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): void {
+function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels['strips'] {
 	const { groups, selected, hovered } = scene;
 	const order = stackingOrder(groups);
 	const chosen = order.find((group) => group.key === selected);
-	const others = order.filter((group) => group !== chosen);
+	const pointed = order.find((group) => group.key === hovered);
 	// Stepping through: every strip except the selected one fades.
-	context.globalAlpha = chosen ? FADED_STRIP : 1;
-	for (const group of others) drawStrip(context, scene, group);
-	const under = others.find((group) => group.key === hovered);
-	if (under) outline(context, scene, under, 4, 1);
-	// Labels last, so that overlaps never hide them.
-	for (const group of others) drawLabel(context, scene, group);
+	const faded = chosen ? FADED_STRIP : 1;
+	context.globalAlpha = faded;
+	for (const group of order) if (group !== chosen) drawStrip(context, scene, group);
+	if (chosen) {
+		context.globalAlpha = 1;
+		drawStrip(context, scene, chosen);
+		context.lineWidth = 3;
+		context.strokeStyle = '#000';
+		const [x, y, w, h] = canvasRect(scene.layout, chosen.rect);
+		context.strokeRect(x - 2, y - 2, w + 4, h + 4);
+	}
 	context.globalAlpha = 1;
-	if (!chosen) return;
-	drawStrip(context, scene, chosen);
-	context.lineWidth = 3;
-	context.strokeStyle = '#000';
-	const [x, y, w, h] = canvasRect(scene.layout, chosen.rect);
-	context.strokeRect(x - 2, y - 2, w + 4, h + 4);
-	drawLabel(context, scene, chosen);
+	if (pointed) outline(context, scene, pointed, 4, 1);
+	// Numbers last, so that rectangles never hide them.
+	const boxes = paintOrder(order, selected, hovered).map((group) => {
+		context.globalAlpha = group === chosen || group === pointed ? 1 : faded;
+		return { key: group.key, ...drawLabel(context, scene, group) };
+	});
+	context.globalAlpha = 1;
+	return boxes;
 }
 
 function drawStrip(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): void {
@@ -187,8 +199,9 @@ function labelBox(context: CanvasRenderingContext2D, { layout }: BedScene, group
 	};
 }
 
-function drawLabel(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): void {
-	const { left, top, width, height } = labelBox(context, scene, group);
+function drawLabel(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): Box {
+	const box = labelBox(context, scene, group);
+	const { left, top, width, height } = box;
 	const { placed, colour } = group;
 	context.fillStyle = placed ? '#fff' : colour;
 	context.strokeStyle = placed ? colour : '#fff';
@@ -201,18 +214,22 @@ function drawLabel(context: CanvasRenderingContext2D, scene: BedScene, group: St
 	context.textAlign = 'center';
 	context.fillText(labelText(group), left + width / 2, top + height / 2 + 5);
 	context.textAlign = 'left';
+	return box;
 }
 
 /**
  * How far the focused strip's left and front sides are from the bed's LEFT and FRONT edges. A distance
  * that would cover a strip number is left out; the strip panel shows it.
  */
-function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels {
-	const strips = scene.groups.all.map((group) => labelBox(context, scene, group));
+function drawGuides(
+	context: CanvasRenderingContext2D,
+	scene: BedScene,
+	strips: readonly Box[]
+): PaintedLabels['guides'] {
 	const guides: PaintedLabels['guides'] = [];
 	const key = scene.hovered ?? scene.selected;
 	const focus = scene.groups.all.find((group) => group.key === key);
-	if (!focus) return { strips, guides };
+	if (!focus) return guides;
 	const taken = [...strips];
 	context.strokeStyle = '#000';
 	context.lineWidth = 1.5;
@@ -227,7 +244,7 @@ function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): Painted
 	}
 	context.textAlign = 'left';
 	context.setLineDash([]);
-	return { strips, guides };
+	return guides;
 }
 
 /** @returns Where the distance was written, or nothing if it had no free place. */

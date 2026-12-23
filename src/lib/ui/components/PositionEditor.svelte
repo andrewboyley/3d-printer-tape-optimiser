@@ -1,13 +1,13 @@
 <!--
 	@component Corrects the recorded position of one placed layer.
-	Props: `piece`, and `layered` when it is one of several stacked layers.
+	Props: `piece`, and its `name` when it is one of several stacked layers.
 -->
 <script lang="ts">
 	import { correctStripPosition } from '../../application/pieces.ts';
 	import type { Piece, Rect } from '../../domain/types.ts';
 	import { useUi } from '../state/ui.ts';
 
-	let { piece, layered }: { piece: Piece; layered: boolean } = $props();
+	let { piece, name }: { piece: Piece; name?: string } = $props();
 	const { app } = useUi();
 	const SIDES: [keyof Rect, string][] = [
 		['x0', 'left'],
@@ -30,7 +30,7 @@
 
 <details>
 	<summary title="Enter where the tape really ended up, if not where planned">
-		Correct the position{layered ? ` of layer ✓${piece.id}` : ''}
+		Correct the position{name ? ` of ${name}` : ''}
 	</summary>
 	{#each SIDES as [side, label] (side)}
 		<label title={hintOf(side, label)}>

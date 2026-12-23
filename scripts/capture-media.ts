@@ -78,7 +78,7 @@ try {
 
 	const toPlace = page.locator('#plannedList .piece');
 	for (let left = await toPlace.count(); left; left--) {
-		await toPlace.first().getByRole('button', { name: 'Placed' }).click();
+		await toPlace.first().getByRole('button', { name: 'Mark placed' }).click();
 		await toPlace.nth(left - 1).waitFor({ state: 'detached' });
 	}
 	await page.keyboard.press('Escape');

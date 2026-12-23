@@ -1,7 +1,10 @@
 /** @module Strips as the user sees them: stacked layers grouped, numbered, coloured and described. */
 import { formatPosition } from '../../domain/format.ts';
-import type { PlacedPiece } from '../../domain/session/state.ts';
+import { rectKey } from '../../domain/session/numbering.ts';
+import { unmarkablePieces } from '../../domain/session/pieces.ts';
+import type { PlacedPiece, SessionState } from '../../domain/session/state.ts';
 import type { Piece, Point, Rect } from '../../domain/types.ts';
+import type { Box } from './map-geometry.ts';
 
 const PALETTE = [
 	'#1f77b4',
@@ -22,12 +25,12 @@ const HALF_WIDTH_SLACK = 1;
 
 /** Identical rectangles, which are one stack of layers. */
 export interface StripGroup {
-	/** Identifies the rectangle, so a selection survives placing it. */
+	/** Identifies the rectangle and whether it is stuck on. */
 	key: string;
 	rect: Rect;
 	items: (Piece | PlacedPiece)[];
 	placed: boolean;
-	/** `1`, `2`, … for planned strips, `✓3,4` for placed ones. */
+	/** The strip's number, `✓` once placed; `✓1,5` where a later plan added a layer. */
 	label: string;
 	colour: string;
 }
@@ -36,18 +39,36 @@ export interface StripGroup {
 export interface StripGroups {
 	/** In the order to stick them. */
 	planned: StripGroup[];
+	/** In the order they were stuck: bottom first. */
 	placed: StripGroup[];
-	/** Planned then placed: the stepping order. */
+	/** Planned, then placed by number: the stepping and listing order. */
 	all: StripGroup[];
 }
 
-function stack(pieces: readonly Piece[]): Map<string, Piece[]> {
-	const stacks = new Map<string, Piece[]>();
+function stack<T extends Piece>(pieces: readonly T[]): Map<string, T[]> {
+	const stacks = new Map<string, T[]>();
 	for (const piece of pieces) {
-		const key = [piece.x0, piece.x1, piece.y0, piece.y1].join();
+		const key = rectKey(piece);
 		stacks.set(key, [...(stacks.get(key) ?? []), piece]);
 	}
 	return stacks;
+}
+
+const numbersOf = (pieces: readonly Piece[]): number[] =>
+	[...new Set(pieces.map((piece) => piece.number))].sort((a, b) => a - b);
+
+/** @returns `3`, or `1,5` for layers from different plans. */
+export const numberText = (pieces: readonly Piece[]): string => numbersOf(pieces).join(',');
+
+/**
+ * @param group - A placed strip.
+ * @param piece - One of its layers.
+ * @returns `✓3`, saying which layer where several share that number.
+ */
+export function pieceName({ items }: StripGroup, piece: Piece): string {
+	const layers = items.filter((item) => item.number === piece.number);
+	const layer = layers.length > 1 ? `, layer ${layers.indexOf(piece) + 1}` : '';
+	return `✓${piece.number}${layer}`;
 }
 
 /**
@@ -59,26 +80,27 @@ export function groupStrips(
 	placed: readonly PlacedPiece[],
 	planned: readonly Piece[]
 ): StripGroups {
-	const plannedGroups = [...stack(planned)].map(([key, items], i) => ({
+	const plannedGroups = [...stack(planned)].map(([key, items]) => ({
 		key,
 		items,
 		rect: items[0],
 		placed: false,
-		label: String(i + 1),
-		colour: PALETTE[i % PALETTE.length]
+		label: numberText(items),
+		colour: PALETTE[(numbersOf(items)[0] - 1) % PALETTE.length]
 	}));
 	const placedGroups = [...stack(placed)].map(([key, items]) => ({
-		key,
+		key: '✓' + key,
 		items,
 		rect: items[0],
 		placed: true,
-		label: '✓' + items.map((piece) => piece.id).join(','),
+		label: '✓' + numberText(items),
 		colour: PLACED_COLOUR
 	}));
+	const listed = placedGroups.toSorted((a, b) => numbersOf(a.items)[0] - numbersOf(b.items)[0]);
 	return {
 		planned: plannedGroups,
 		placed: placedGroups,
-		all: [...plannedGroups, ...placedGroups]
+		all: [...plannedGroups, ...listed]
 	};
 }
 
@@ -88,6 +110,23 @@ export function groupStrips(
  */
 export const isPending = ({ items }: StripGroup): boolean =>
 	items.some((piece) => 'pending' in piece && piece.pending);
+
+/**
+ * @param state - Session; its placed pieces are in the order they were placed.
+ * @param selected - The selected strip, if any.
+ * @returns The ids that "Undo" takes back: those of the selected placed strip, else of the strip
+ * placed last. Measured pieces are never among them.
+ */
+export function undoIds(state: SessionState, selected?: StripGroup): number[] {
+	const { placed } = state;
+	const last = placed.at(-1);
+	const rect = selected?.placed ? selected.rect : last;
+	if (!rect) return [];
+	const stuck = unmarkablePieces(state).filter((piece) => rectKey(piece) === rectKey(rect));
+	// One strip at a time: the newest of those stacked here.
+	const number = selected?.placed ? Math.max(...stuck.map((piece) => piece.number)) : last!.number;
+	return stuck.filter((piece) => piece.number === number).map((piece) => piece.id);
+}
 
 /**
  * The z-order of the real bed, shared by drawing and hit testing: placed strips at the bottom, then
@@ -112,6 +151,41 @@ export const stripAt = (groups: StripGroups, [x, y]: Point): StripGroup | undefi
 	);
 
 /**
+ * @param order - Strips bottom first.
+ * @param selected - The selected key, if any.
+ * @param hovered - The highlighted key, if any.
+ * @returns The order their numbers are painted in: the selected and then the highlighted one last.
+ */
+export function paintOrder(
+	order: readonly StripGroup[],
+	selected: string | null,
+	hovered: string | null
+): StripGroup[] {
+	const rank = ({ key }: StripGroup) => (key === hovered ? 2 : key === selected ? 1 : 0);
+	return order.toSorted((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * @param groups - All strips.
+ * @param badges - The strips' painted numbers in paint order, in canvas px.
+ * @param at - Pointer position in canvas px.
+ * @param point - The same position on the bed.
+ * @returns The strip whose number is there, the one painted on top first; else the topmost strip.
+ */
+export function stripUnder(
+	groups: StripGroups,
+	badges: readonly (Box & { key: string })[],
+	[x, y]: Point,
+	point: Point
+): StripGroup | undefined {
+	const badge = badges.findLast(
+		({ left, top, width, height }) =>
+			x >= left && x <= left + width && y >= top && y <= top + height
+	);
+	return badge ? groups.all.find((group) => group.key === badge.key) : stripAt(groups, point);
+}
+
+/**
  * @param groups - In stepping order.
  * @param selected - Currently selected key.
  * @param direction - Forwards or backwards.
@@ -134,23 +208,30 @@ export function steppedKey(
 }
 
 /**
+ * @param group - A strip.
+ * @param toPlace - How many strips are still to be stuck on.
+ * @returns Its name in the stepper and the tooltip.
+ */
+export const stripTitle = ({ placed, label }: StripGroup, toPlace: number): string =>
+	placed ? `Placed ${label}` : `Strip ${label} · ${toPlace} left to place`;
+
+/**
  * @param groups - All strips.
  * @param selected - The selected one, if any.
  * @returns The text between the stepping arrows.
  */
 export function stepperText(groups: StripGroups, selected: StripGroup | undefined): string {
 	const toPlace = groups.planned.length;
-	if (selected)
-		return selected.placed ? `Placed ${selected.label}` : `Strip ${selected.label} of ${toPlace}`;
+	if (selected) return stripTitle(selected, toPlace);
 	return toPlace ? `${toPlace} strip(s) to place` : `${groups.all.length} placed`;
 }
 
 /**
  * @param group - A planned strip.
- * @returns The caption of its "Placed" button.
+ * @returns The caption of its "Mark placed" button.
  */
 export const placeButtonText = ({ items }: StripGroup): string =>
-	items.length > 1 ? `Placed all ${items.length}` : 'Placed';
+	items.length > 1 ? `Mark all ${items.length} placed` : 'Mark placed';
 
 /** Size and direction of a strip. */
 export interface StripShape {
@@ -183,29 +264,36 @@ export interface StripDescription {
 	left: string;
 	/** Front side from the FRONT edge. */
 	front: string;
-	notes: string[];
+	notes: Note[];
 }
 
 const overlaps = (a: Rect, b: Rect): boolean =>
 	a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+/** A remark about a strip: text, and the other strips it names in the middle of it. */
+export interface Note {
+	before: string;
+	strips: StripGroup[];
+	after: string;
+}
 
 /**
  * @param group - A strip.
  * @param groups - All strips.
  * @returns What it sticks on top of, and what goes on top of it later.
  */
-export function stackingNotes(group: StripGroup, groups: StripGroups): string[] {
+export function stackingNotes(group: StripGroup, groups: StripGroups): Note[] {
 	const order = stackingOrder(groups);
 	const at = order.findIndex((other) => other.key === group.key);
 	const overlapping = (others: StripGroup[]) =>
-		others
-			.filter((other) => other.key !== group.key && overlaps(group.rect, other.rect))
-			.map((other) => other.label);
+		others.filter((other) => other.key !== group.key && overlaps(group.rect, other.rect));
 	const under = overlapping(order.slice(0, at));
 	const over = overlapping(order.slice(at + 1));
 	return [
-		...(under.length ? [`sticks on top of ${under.join(', ')}`] : []),
-		...(over.length ? [`${over.join(', ')} ${over.length > 1 ? 'go' : 'goes'} on top later`] : [])
+		...(under.length ? [{ before: 'sticks on top of ', strips: under, after: '' }] : []),
+		...(over.length
+			? [{ before: '', strips: over, after: ` ${over.length > 1 ? 'go' : 'goes'} on top later` }]
+			: [])
 	];
 }
 
@@ -221,15 +309,17 @@ export function describeStrip(
 	rollWidth: number
 ): StripDescription {
 	const shape = stripShape(group.rect, rollWidth);
-	const notes = [
+	const remarks = [
 		shape.halfWidth && 'half width: cut the roll lengthwise',
-		group.items.length > 1 && `${group.items.length} layers stacked exactly on top of each other`,
-		...stackingNotes(group, groups)
+		group.items.length > 1 && `${group.items.length} layers stacked exactly on top of each other`
 	];
+	const notes = remarks
+		.filter((text) => text !== false)
+		.map((before): Note => ({ before, strips: [], after: '' }));
 	return {
 		size: `${shape.length} × ${shape.width} mm, runs ${shape.direction}`,
 		left: formatPosition(group.rect.x0),
 		front: formatPosition(group.rect.y0),
-		notes: notes.filter((note) => note !== false)
+		notes: [...notes, ...stackingNotes(group, groups)]
 	};
 }
