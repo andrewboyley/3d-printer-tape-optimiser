@@ -19,15 +19,16 @@
 		style:--c={selected?.colour}
 	>
 		{#if selected}
-			<StripFigures figures={map.figures(selected)} />
-			{#each stackingNotes(selected, app.groups) as note (note)}<div class="note">
-					{note}
-				</div>{/each}
+			<!-- First, so that it floats beside the figures. -->
 			{#if !selected.placed}
 				<button id="bSelPlaced" disabled={app.busy} onclick={() => map.place(selected)}>
 					{placeButtonText(selected)}
 				</button>
 			{/if}
+			<StripFigures figures={map.figures(selected)} />
+			{#each stackingNotes(selected, app.groups) as note (note)}<div class="note">
+					{note}
+				</div>{/each}
 		{:else}
 			<span class="muted">Tap a strip or step with ◀ ▶ to see its details.</span>
 		{/if}

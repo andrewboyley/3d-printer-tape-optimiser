@@ -62,6 +62,8 @@ export class MapState {
 		await this.app.run((context) => {
 			for (const { id } of group.items) placeStrip(context, id);
 		});
+		// The hovered card is gone, so it never reports the pointer leaving.
+		this.hovered = null;
 		if (wasSelected) this.select(this.app.groups.planned[0]?.key ?? null);
 	}
 }

@@ -13,7 +13,7 @@ const MARKER_HIT_RADIUS = 12;
 const SCREW_SNAP = 0.5;
 const LABEL_SLIDE = 2;
 // Room for the header, stepper and strip panel above the map.
-const HEIGHT_USED_ELSEWHERE = 430;
+const HEIGHT_USED_ELSEWHERE = 380;
 
 /** How bed mm map to canvas px. */
 export interface MapLayout {

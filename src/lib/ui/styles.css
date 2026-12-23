@@ -509,13 +509,31 @@ details.i.r > div {
 
 /* Selected strip: a fixed minimum height keeps the map still when selecting. */
 #stripPanel {
-	min-height: 13.5rem;
+	min-height: 7.5rem;
 	border: 1px solid #ddd;
 	border-left: 6px solid var(--c, #ddd);
 	border-radius: 6px;
 	padding: 6px 9px;
 	margin: 4px 0;
 	font-size: 13px;
+}
+#stripPanel button {
+	float: right;
+	margin: 0 0 4px 8px;
+}
+#stripPanel .t {
+	display: inline;
+	margin-right: 8px;
+}
+#stripPanel tbody {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+#stripPanel tr {
+	display: flex;
+}
+#stripPanel td:first-child {
+	flex: 0 0 6.5rem;
 }
 #stripPanel .t,
 #stripPanel .note {
@@ -622,6 +640,12 @@ details.i.r > div {
 		padding: 7px 8px;
 		font-size: 13px;
 		white-space: nowrap;
+	}
+	#stripPanel {
+		min-height: 11.5rem;
+	}
+	#stepper .muted {
+		display: none;
 	}
 	#steps .name {
 		display: none;
