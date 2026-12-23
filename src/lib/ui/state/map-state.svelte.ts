@@ -1,0 +1,67 @@
+/** @module What the user looks at on the map: view mode, hovered and selected strip. */
+import { placeStrip } from '../../application/pieces.ts';
+import { heightMapOf, type MapMode } from '../view-model/height-map.ts';
+import { steppedKey, type StripGroup } from '../view-model/strips.ts';
+import { tapeModelOf } from '../../domain/session/state.ts';
+import { stripTooltip, type StripTooltip } from '../view-model/tooltip.ts';
+import type { AppState } from './app-state.svelte.ts';
+
+/** Selection never moves the page: the user stays where they are looking. */
+export class MapState {
+	mode = $state<MapMode>('measured');
+	hovered = $state<string | null>(null);
+	private selectedKey = $state<string | null>(null);
+
+	/** The height map as shown, `null` before the first measurement. */
+	heights = $derived.by(() => heightMapOf(this.app.session, this.mode));
+
+	/** @param app - Source of the strips. */
+	constructor(private readonly app: AppState) {}
+
+	/**
+	 * @param group - A strip.
+	 * @returns Its figures on the shown map, for the tooltip and the panel.
+	 */
+	figures(group: StripGroup): StripTooltip {
+		const { session, groups } = this.app;
+		return stripTooltip(group, {
+			plannedCount: groups.planned.length,
+			map: this.heights,
+			rollWidth: session.settings.tapeWidth,
+			layerHeight: tapeModelOf(session).height
+		});
+	}
+
+	/** The selected strip, if it still exists. */
+	get selected(): StripGroup | undefined {
+		return this.app.groups.all.find((group) => group.key === this.selectedKey);
+	}
+
+	/** @param key - Strip to select, `null` for none. */
+	select(key: string | null): void {
+		this.selectedKey = key;
+	}
+
+	/** @param key - Selects the strip, or clears the selection if it is selected already. */
+	toggle(key: string | null): void {
+		this.select(key === this.selectedKey ? null : key);
+	}
+
+	/** @param direction - Next or previous strip. */
+	step(direction: 1 | -1): void {
+		this.select(steppedKey(this.app.groups.all, this.selected?.key ?? null, direction));
+	}
+
+	/**
+	 * Marks every layer of a planned strip placed. When stepping through, moves on to the next one.
+	 *
+	 * @param group - Planned strip.
+	 */
+	async place(group: StripGroup): Promise<void> {
+		const wasSelected = this.selected?.key === group.key;
+		await this.app.run((context) => {
+			for (const { id } of group.items) placeStrip(context, id);
+		});
+		if (wasSelected) this.select(this.app.groups.planned[0]?.key ?? null);
+	}
+}

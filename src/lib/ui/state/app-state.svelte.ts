@@ -1,0 +1,128 @@
+/** @module Reactive mirror of the application, and how the views run commands. */
+import { currentReach } from '../../application/bed-reach.ts';
+import type { AppContext } from '../../application/context.ts';
+import type { MeasurementControl } from '../../application/probe-points.ts';
+import { groupStrips } from '../view-model/strips.ts';
+import { commandBlockers } from '../view-model/blockers.ts';
+import type { LogBook } from './log-book.svelte.ts';
+
+const PAINT_DELAY_MS = 20;
+
+/** What the views read. Every property is reactive. */
+export class AppState {
+	session = $state.raw() as AppContext['store']['state'];
+	connection = $state.raw() as AppContext['printer']['connectionState'];
+	status = $state.raw() as ReturnType<AppContext['printer']['status']>;
+	busy = $state(false);
+	blockers = $state.raw() as ReturnType<typeof commandBlockers>;
+	/** What the probe can reach; only replaced when it changes. */
+	reach = $state.raw() as ReturnType<typeof currentReach>;
+	groups = $derived.by(() => groupStrips(this.session.placed, this.session.planned));
+	/** Status line of a running command, `''` when idle. */
+	progress = $state('');
+	/** Present while a measurement can be stopped. */
+	private stopper = $state.raw<AbortController | null>(null);
+	private revision = $state(0);
+
+	/**
+	 * @param context - The application.
+	 * @param log - Where notices go.
+	 */
+	constructor(
+		private readonly context: AppContext,
+		readonly log: LogBook
+	) {
+		this.refresh();
+		const refresh = () => this.refresh();
+		context.store.subscribe(refresh);
+		context.printer.onStatusChange(refresh);
+		context.activity.onChange(refresh);
+	}
+
+	/**
+	 * The application, for use cases and for queries that have to follow every change: reading this
+	 * inside `$derived` re-runs it when anything changes.
+	 */
+	get live(): AppContext {
+		void this.revision;
+		return this.context;
+	}
+
+	get measuring(): boolean {
+		return this.stopper !== null;
+	}
+
+	/**
+	 * Runs a command and tells the user if it fails.
+	 *
+	 * @param command - A use case call.
+	 */
+	async run(command: (context: AppContext) => unknown): Promise<void> {
+		try {
+			await command(this.context);
+		} catch (error) {
+			const { message } = error as Error;
+			this.log.notify(`ERROR: ${message}`);
+			alert(message);
+		}
+	}
+
+	/**
+	 * Runs a measurement that shows progress and can be stopped.
+	 *
+	 * @param measurement - A measuring use case call.
+	 */
+	async measure(
+		measurement: (context: AppContext, control: MeasurementControl) => Promise<void>
+	): Promise<void> {
+		const stopper = new AbortController();
+		await this.run(async (context) => {
+			this.stopper = stopper;
+			this.log.open = true;
+			try {
+				await measurement(context, {
+					signal: stopper.signal,
+					onProgress: (message) => (this.progress = message)
+				});
+			} finally {
+				this.stopper = null;
+			}
+		});
+	}
+
+	/** Ends the running measurement after the current point. */
+	stopMeasuring(): void {
+		this.stopper?.abort();
+		this.log.notify('will stop after the current point');
+	}
+
+	/**
+	 * Shows a message while a long computation blocks the page.
+	 *
+	 * @param message - What is being done.
+	 * @param work - The computation.
+	 */
+	async compute(message: string, work: (context: AppContext) => void): Promise<void> {
+		await this.run(async (context) => {
+			this.progress = message;
+			await new Promise((resolve) => setTimeout(resolve, PAINT_DELAY_MS));
+			try {
+				work(context);
+			} finally {
+				this.progress = '';
+			}
+		});
+	}
+
+	private refresh(): void {
+		const { store, printer, activity } = this.context;
+		this.session = store.state;
+		this.connection = printer.connectionState;
+		this.status = printer.status();
+		this.busy = activity.isBusy;
+		this.blockers = commandBlockers(this.context);
+		const reach = currentReach(this.context);
+		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
+		this.revision++;
+	}
+}
