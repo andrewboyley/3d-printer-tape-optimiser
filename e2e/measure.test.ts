@@ -141,6 +141,7 @@ test('a Klipper mesh is imported without probing', async ({ page, printer }) => 
 	};
 	await page.goto('/');
 	await connect(page, printer);
+	await page.locator('#klipperTemp').fill('60');
 	await page.locator('#bMesh').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
 	await expect(page.locator('#log')).toContainText('imported mesh "t": 3×3 points');
@@ -150,6 +151,7 @@ test('a Klipper mesh is imported without probing', async ({ page, printer }) => 
 test('a missing mesh is reported', async ({ page, printer, dialogs }) => {
 	await page.goto('/');
 	await connect(page, printer);
+	await page.locator('#klipperTemp').fill('60');
 	await page.locator('#bMesh').click();
 	await expect(page.locator('#log')).toContainText('ERROR: No bed mesh loaded in Klipper');
 	expect(dialogs).toEqual(['No bed mesh loaded in Klipper']);

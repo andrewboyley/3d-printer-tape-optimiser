@@ -48,7 +48,8 @@ HTTP, and Moonraker only accepts origins it trusts.
 
 ### Getting the mesh
 
-Probe with the plate on and nothing on the bed, then paste the printer's answer into step 1, or open
+Heat the bed to printing temperature and let it soak, the same way every time. Probe with the plate on
+and nothing on the bed, then paste the printer's answer into step 1, or open
 it as a file. No mesh at hand? Press **try an example** for a made-up one.
 
 | Firmware       | Probe                | Then copy                                                                                                                                 |
@@ -62,6 +63,9 @@ it as a file. No mesh at hand? Press **try an example** for a made-up one.
 Marlin bilinear, Marlin mesh bed leveling and Prusa output do not say where the points are, so the
 app asks for the probed area in printer coordinates. Check what it prefills. Use the same area and
 mesh size before and after taping.
+
+A mesh does not say how hot the bed was, so the app asks (0 means cold, heater off). Meshes taken at
+different temperatures are not compared.
 
 ### Stick four strips first
 

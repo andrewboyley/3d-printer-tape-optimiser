@@ -1,6 +1,9 @@
 /** @module Validating and recording a mesh, whether read from the printer or from text. */
+import { isExampleMesh } from '../domain/example-mesh.ts';
 import { toBedPoint } from '../domain/geometry.ts';
 import { latticeGrid } from '../domain/sampling.ts';
+import type { SessionState } from '../domain/session/state.ts';
+import { LIMITS, limitMessage } from '../domain/settings.ts';
 import type { Point } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { MeasurementError } from './errors.ts';
@@ -16,6 +19,30 @@ export interface MeshReading {
 	matrix: number[][] | undefined;
 	bedTemperature: number;
 	source: string;
+}
+
+/**
+ * A mesh does not say how hot the bed was, so the user does.
+ *
+ * @param bedTemperature - What was entered, if anything; 0 is a cold bed.
+ * @returns Why it cannot be recorded, or `''`.
+ */
+export function temperatureBlocker(bedTemperature: number | undefined): string {
+	if (bedTemperature === undefined) return 'say how hot the bed was';
+	const limit = LIMITS.measureTemperature;
+	const within = bedTemperature >= limit.min && bedTemperature <= limit.max;
+	return within ? '' : limitMessage(limit);
+}
+
+/**
+ * @param state - Session.
+ * @returns The temperature to prefill: that of the last real measurement. Never a mesh's 0, which
+ * older versions recorded without asking; only a grid (no source) is known to have been cold.
+ */
+export function suggestedBedTemperature({ measurements }: SessionState): number | undefined {
+	const last = measurements.at(-1);
+	if (!last || isExampleMesh(last.heights)) return undefined;
+	return last.source ? last.bedTemperature || undefined : last.bedTemperature;
 }
 
 /**

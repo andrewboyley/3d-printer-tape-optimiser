@@ -16,6 +16,7 @@
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
+	import ProbedTemperature from './ProbedTemperature.svelte';
 
 	const { app } = useUi();
 	const FIELDS = ['Min X', 'Min Y', 'Max X', 'Max Y'];
@@ -24,6 +25,8 @@
 	let fileName = $state<string>();
 	let frontRowFirst = $state<boolean>();
 	let typed = $state<Record<number, number | null>>({});
+	/** `undefined` while untouched, so that the suggestion shows. */
+	let typedTemperature = $state<number | null>();
 	let file: HTMLInputElement;
 
 	const read = $derived.by((): { preview?: MeshPreview; error?: string } => {
@@ -40,9 +43,20 @@
 		return found ? [...found.meshMin, ...found.meshMax] : [];
 	});
 	const area = $derived(FIELDS.map((_, i) => (i in typed ? typed[i] : defaults[i])));
+	const temperature = $derived(
+		typedTemperature === undefined
+			? read.preview?.defaultBedTemperature
+			: (typedTemperature ?? undefined)
+	);
 	const answers = $derived.by((): MeshAnswers => {
 		const [x0, y0, x1, y1] = area.map((value) => value ?? NaN);
-		return { meshMin: [x0, y0], meshMax: [x1, y1], frontRowFirst, source: fileName };
+		return {
+			meshMin: [x0, y0],
+			meshMax: [x1, y1],
+			frontRowFirst,
+			bedTemperature: temperature,
+			source: fileName
+		};
 	});
 	const why = $derived.by(() => {
 		if (app.blockers.meshFile) return app.blockers.meshFile;
@@ -54,6 +68,7 @@
 		fileName = undefined;
 		frontRowFirst = undefined;
 		typed = {};
+		typedTemperature = undefined;
 	}
 
 	async function openFile() {
@@ -151,6 +166,13 @@
 				</label>
 			{/each}
 		</fieldset>
+	{/if}
+	{#if read.preview?.missing.includes('bedTemperature')}
+		<ProbedTemperature
+			id="meshTemp"
+			value={temperature}
+			oninput={(value) => (typedTemperature = value)}
+		/>
 	{/if}
 	<CommandButton id="bMeshRead" {why} primary={!app.capabilities.printerControl} onclick={record}>
 		Read mesh

@@ -96,7 +96,7 @@ describe('startOver', () => {
 
 describe('the example mesh', () => {
 	const read = ({ context }: Harness, text: string) =>
-		importMesh(context, previewMesh(context, text));
+		importMesh(context, previewMesh(context, text), { bedTemperature: 60 });
 	const example = ({ context }: Harness) => exampleMeshText(context.store.state.settings);
 	/** As large as the example and at the same points, but not it. */
 	const real = (harness: Harness) =>

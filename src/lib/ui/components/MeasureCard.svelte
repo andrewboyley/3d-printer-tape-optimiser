@@ -5,8 +5,10 @@
 <script lang="ts">
 	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
 	import { measureGrid } from '../../application/measure-grid.ts';
+	import { suggestedBedTemperature, temperatureBlocker } from '../../application/record-mesh.ts';
 	import { switchLosesData } from '../../domain/session/state.ts';
 	import { exampleSwitchQuestion, gridEstimate, gridSummary } from '../view-model/summaries.ts';
+	import { temperatureWarning } from '../view-model/reports.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -14,6 +16,7 @@
 	import InfoTip from './InfoTip.svelte';
 	import MeshInput from './MeshInput.svelte';
 	import NumberSetting from './NumberSetting.svelte';
+	import ProbedTemperature from './ProbedTemperature.svelte';
 	import StepCard from './StepCard.svelte';
 
 	const { app } = useUi();
@@ -21,6 +24,28 @@
 	const estimate = $derived(gridEstimate(app.gridPoints, app.session.settings));
 	const mayReplace = () =>
 		!switchLosesData(app.session, false) || confirm(exampleSwitchQuestion(app.session, false));
+	/** For Klipper's mesh; `undefined` while untouched, so that the suggestion shows. */
+	let typedTemperature = $state<number | null>();
+	const temperature = $derived(
+		typedTemperature === undefined
+			? (suggestedBedTemperature(app.session) ?? (app.status.bedTarget || undefined))
+			: (typedTemperature ?? undefined)
+	);
+	// After a mesh, a grid starts a new baseline whatever its temperature.
+	$effect(() => {
+		void app.restarts;
+		typedTemperature = undefined;
+	});
+	const gridWarning = $derived(
+		app.session.measurements.at(-1)?.source
+			? ''
+			: temperatureWarning(app.session, app.session.settings.measureTemperature)
+	);
+	const importMesh = () =>
+		app.run(async (context) => {
+			await importKlipperMesh(context, temperature!);
+			typedTemperature = undefined;
+		});
 	// `MeshInput` draws this button itself.
 	const meshFile = $derived<[string, string, string][]>([
 		['bMeshFile', 'Open a mesh file', app.blockers.meshFile]
@@ -32,15 +57,19 @@
 		{#if printerControl}
 			Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot
 			reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are
-			not measured or planned.
+			not measured or planned. Heat the bed to printing temperature and let it soak, the same way
+			every time: heights taken hot and cold cannot be compared.
 		{:else}
 			With the build plate on and nothing on the bed, probe a mesh over the full bed with your
 			printer. Check the values under Printer &amp; bed first: the mesh is in printer coordinates.
-			Areas outside the mesh are not planned.
+			Areas outside the mesh are not planned. Heights taken hot and cold cannot be compared, so say
+			how hot the bed was.
 		{/if}
 	{/snippet}
 	<div class="muted">
-		{printerControl ? 'Plate on, nothing on the bed.' : 'Paste the bed mesh your printer probed.'}
+		{printerControl
+			? 'Plate on, nothing on the bed.'
+			: 'Heat the bed to printing temperature and let it soak, the same way every time. Then probe and paste the mesh.'}
 	</div>
 	{#if printerControl}
 		<CommandGroup others={meshFile}>
@@ -58,17 +87,35 @@
 				title="Size of the grid and roughly how long probing it takes"
 			>
 				{estimate}
-			</span><br />
+			</span>
+			{#if app.session.settings.measureTemperature === 0}
+				<div id="coldHint" class="muted">
+					Heating is off. Under Grid settings, set your printing temperature and a soak, and probe
+					the same way every time.
+				</div>
+			{/if}
+			<div class="warn" role="status">
+				{gridWarning && `Bed temperature setting: ${gridWarning}`}
+			</div>
+			{#if !app.blockers.mesh}
+				<ProbedTemperature
+					id="klipperTemp"
+					label="Bed temperature when Klipper probed its mesh (°C)"
+					value={temperature}
+					oninput={(value) => (typedTemperature = value)}
+				/>
+			{/if}
 			<CommandButton
 				id="bMesh"
-				why={app.blockers.mesh}
+				why={app.blockers.mesh || temperatureBlocker(temperature)}
 				hint="Records the mesh Klipper already has as a measurement, without probing"
-				onclick={() => mayReplace() && app.run(importKlipperMesh)}
+				onclick={() => mayReplace() && importMesh()}
 				caption="Use Klipper's current bed mesh"
 			/>
 			<InfoTip label="About mesh import">
 				No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
-				re-run it with the same settings after taping and import again.
+				re-run it with the same settings after taping and import again. Heat and soak the bed first, and
+				enter the temperature it had while probing.
 			</InfoTip>
 			{#key app.restarts}<MeshInput />{/key}
 		</CommandGroup>

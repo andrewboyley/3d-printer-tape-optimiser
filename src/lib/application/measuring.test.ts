@@ -37,7 +37,7 @@ describe('guards', () => {
 		const { context, printer } = createHarness();
 		printer.disconnect();
 		await expect(measureGrid(context)).rejects.toThrow('Not connected');
-		await expect(importKlipperMesh(context)).rejects.toThrow(NotReadyError);
+		await expect(importKlipperMesh(context, 60)).rejects.toThrow(NotReadyError);
 	});
 
 	it('allows only one command at a time and no edits meanwhile', async () => {
@@ -167,7 +167,7 @@ describe('importKlipperMesh', () => {
 	it('records the mesh like a grid, without needing homing', async () => {
 		const { context, printer } = meshHarness();
 		printer.currentStatus.homedAxes = '';
-		await importKlipperMesh(context);
+		await importKlipperMesh(context, 60);
 		const [measurement] = context.store.state.measurements;
 		expect(measurement).toMatchObject({ columns: 3, rows: 3, source: 'mesh t', x0: 10, x1: 200 });
 		expect(measurement.points[4]).toEqual([105, 105]);
@@ -176,14 +176,22 @@ describe('importKlipperMesh', () => {
 	});
 
 	it('shares the temperature rule with the probed grid', async () => {
-		const { context, printer, log } = meshHarness();
-		await importKlipperMesh(context);
+		const { context, log } = meshHarness();
+		await importKlipperMesh(context, 0);
 		placeStrip(context, context.store.state.planned[0].id);
-		printer.currentStatus.bedTarget = 60;
-		await importKlipperMesh(context);
+		await importKlipperMesh(context, 60);
 		expect(context.store.state.rounds).toEqual([]);
 		expect(log.join()).toContain('Temperature differs');
 		expect(context.store.state.placed[0].pending).toBe(false);
+	});
+
+	it('records the temperature entered, not the heater target now', async () => {
+		const { context, printer } = meshHarness();
+		printer.currentStatus.bedTarget = 100;
+		await importKlipperMesh(context, 55);
+		expect(context.store.state.measurements[0].bedTemperature).toBe(55);
+		await expect(importKlipperMesh(context, NaN)).rejects.toThrow('from 0 to 150');
+		expect(context.store.state.measurements).toHaveLength(1);
 	});
 
 	it.each([
@@ -204,7 +212,7 @@ describe('importKlipperMesh', () => {
 	])('rejects %o', async (mesh, message) => {
 		const { context, printer } = createHarness();
 		printer.objects = { bed_mesh: mesh };
-		await expect(importKlipperMesh(context)).rejects.toThrow(message);
+		await expect(importKlipperMesh(context, 60)).rejects.toThrow(message);
 		expect(context.store.state.measurements).toEqual([]);
 	});
 });

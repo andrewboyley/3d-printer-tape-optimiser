@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { exampleMeshText } from '../domain/example-mesh.ts';
 import type { AppContext } from './context.ts';
 import { importMesh, missingAnswers, previewMesh, type MeshAnswers } from './import-mesh-text.ts';
+import { placeStrip } from './pieces.ts';
 import { createHarness } from './testing/harness.ts';
 
 const file = (matrix: number[][]) =>
@@ -18,7 +20,7 @@ const MESH = file([
 ]);
 
 const importText = (context: AppContext, text: string, answers?: MeshAnswers) =>
-	importMesh(context, previewMesh(context, text), answers);
+	importMesh(context, previewMesh(context, text), { bedTemperature: 60, ...answers });
 
 const rows = (size: number) => Array(size).fill(Array(size).fill('0.1').join(' '));
 const bilinear = (size: number) =>
@@ -32,7 +34,10 @@ describe('previewMesh', () => {
 	it('asks nothing of a mesh with positions', () => {
 		const { context } = createHarness();
 		const preview = previewMesh(context, MESH);
-		expect(preview).toMatchObject({ detected: 'Klipper bed mesh "t", 3×3 points', missing: [] });
+		expect(preview).toMatchObject({
+			detected: 'Klipper bed mesh "t", 3×3 points',
+			missing: ['bedTemperature']
+		});
 		expect(preview.defaultArea).toBeUndefined();
 		expect(context.store.state.measurements).toEqual([]);
 	});
@@ -42,7 +47,7 @@ describe('previewMesh', () => {
 		const { originX, originY, bedWidth, bedDepth } = context.store.state.settings;
 		expect(previewMesh(context, bilinear(5))).toMatchObject({
 			detected: 'Marlin bilinear grid, 5×5 points',
-			missing: ['area'],
+			missing: ['area', 'bedTemperature'],
 			defaultArea: {
 				meshMin: [originX, originY],
 				meshMax: [originX + bedWidth, originY + bedDepth]
@@ -73,20 +78,23 @@ describe('previewMesh', () => {
 });
 
 describe('missingAnswers', () => {
-	it('wants the row order of a plain grid and nothing else', () => {
+	it('wants the row order of a plain grid and the temperature', () => {
 		const { context } = createHarness();
 		const preview = previewMesh(context, PLAIN);
-		expect(preview.missing).toEqual(['area', 'rowOrder']);
+		expect(preview.missing).toEqual(['area', 'rowOrder', 'bedTemperature']);
 		expect(missingAnswers(preview, {})).toBe('say which row is the front');
-		expect(missingAnswers(preview, { frontRowFirst: false })).toBe('');
-		expect(missingAnswers(previewMesh(context, MESH), {})).toBe('');
+		expect(missingAnswers(preview, { frontRowFirst: false })).toBe('say how hot the bed was');
+		expect(missingAnswers(preview, { frontRowFirst: false, bedTemperature: 0 })).toBe('');
+		for (const bedTemperature of [-1, 151, NaN])
+			expect(missingAnswers(previewMesh(context, MESH), { bedTemperature })).toBe(
+				'Bed temperature must be a number from 0 to 150 °C'
+			);
 	});
 });
 
 describe('importMesh', () => {
 	it('records and plans without a printer', () => {
 		const { context, printer, log } = createHarness();
-		printer.currentStatus.bedTarget = 60;
 		printer.disconnect();
 		importText(context, MESH, { source: 'printer.cfg' });
 		const [measurement] = context.store.state.measurements;
@@ -95,21 +103,57 @@ describe('importMesh', () => {
 			rows: 3,
 			x0: 10,
 			x1: 200,
-			bedTemperature: 0,
+			bedTemperature: 60,
 			source: 'mesh t (file printer.cfg)'
 		});
 		expect(context.store.state.planSummary).not.toBeNull();
 		expect(log[0]).toContain('imported mesh "t": 3×3 points');
 	});
 
-	it('takes the bed target from a connected printer', () => {
+	it('records the temperature entered, not what the printer is set to now', () => {
 		const { context, printer } = createHarness();
-		printer.currentStatus.bedTarget = 60;
+		printer.currentStatus.bedTarget = 100;
+		importText(context, MESH, { bedTemperature: 0 });
+		expect(context.store.state.measurements[0].bedTemperature).toBe(0);
+	});
+
+	it('refuses a mesh whose temperature is unknown or impossible', () => {
+		const { context } = createHarness();
+		const preview = previewMesh(context, MESH);
+		expect(() => importMesh(context, preview)).toThrow('how hot the bed was');
+		expect(() => importMesh(context, preview, { bedTemperature: 200 })).toThrow('from 0 to 150');
+		expect(context.store.state.measurements).toEqual([]);
+	});
+
+	it('suggests the temperature of the last measurement, but never a 0', () => {
+		const { context } = createHarness();
+		expect(previewMesh(context, MESH).defaultBedTemperature).toBeUndefined();
+		importText(context, MESH, { bedTemperature: 65 });
+		expect(previewMesh(context, MESH).defaultBedTemperature).toBe(65);
+		// Older versions recorded 0 for every pasted mesh without asking.
+		importText(context, MESH, { bedTemperature: 0 });
+		const preview = previewMesh(context, MESH);
+		expect(preview.defaultBedTemperature).toBeUndefined();
+		expect(preview.missing).toContain('bedTemperature');
+	});
+
+	it('asks nothing about the example and suggests nothing from it', () => {
+		const { context } = createHarness();
+		const example = exampleMeshText(context.store.state.settings);
+		const preview = previewMesh(context, example);
+		expect(preview.missing).toEqual([]);
+		importMesh(context, preview);
+		expect(context.store.state.measurements[0].bedTemperature).toBe(0);
+		expect(previewMesh(context, MESH).defaultBedTemperature).toBeUndefined();
+	});
+
+	it('does not learn from tape between meshes at different temperatures', () => {
+		const { context, log } = createHarness();
 		importText(context, MESH);
-		expect(context.store.state.measurements[0]).toMatchObject({
-			bedTemperature: 60,
-			source: 'mesh t'
-		});
+		placeStrip(context, context.store.state.planned[0].id);
+		importText(context, MESH, { bedTemperature: 61 });
+		expect(context.store.state.rounds).toEqual([]);
+		expect(log.join()).toContain('Temperature differs');
 	});
 
 	it('rejects a mesh that is too small and records nothing', () => {

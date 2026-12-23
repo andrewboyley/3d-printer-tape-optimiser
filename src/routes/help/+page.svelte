@@ -167,6 +167,7 @@
 				the bed is higher. It must be complete and at least 3 × 3. If the text does not say where
 				the points are, or which row is the front, the app asks.
 			</p>
+			<p>A mesh does not say how hot the bed was, so the app asks; 0 means cold, heater off.</p>
 			<p>
 				No mesh at hand? <b>Try an example</b> in step 1 fills in a made-up one. Your own mesh replaces
 				it without being compared with it.
@@ -470,8 +471,8 @@
 				is left.
 			</p>
 			<p class="tip">
-				<b>Heat soak.</b> A bed changes shape as it warms. Measure at your printing temperature, after
-				it has had time to settle, and use the same temperature every time.
+				<b>Heat soak.</b> A bed changes shape as it warms. Heat it to your printing temperature, let it
+				soak and probe the same way every time. Measurements at different temperatures are not compared.
 			</p>
 			<p class="tip">
 				<b>Watch probe noise.</b> Differences of a few microns are noise. If two measurements of an untouched

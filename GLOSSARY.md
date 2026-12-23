@@ -2,34 +2,35 @@
 
 All lengths are millimetres.
 
-| Term                 | Meaning                                                                        |
-| -------------------- | ------------------------------------------------------------------------------ |
-| Strip                | A rectangle of tape, one layer, cut from the roll (full or half width)         |
-| Piece                | One layer of a strip. **Planned** until stuck on, then **placed**              |
-| Strip number         | What the UI calls a strip; given when planned and never changed                |
-| Pending              | A placed piece that no measurement has included yet; only these can be removed |
-| Layer                | Identical or overlapping strips stack; `maxLayers` limits each 10 mm cell      |
-| Grid                 | Regular set of probe points over the bed, in bed coordinates                   |
-| Mesh                 | Heights the printer probed itself, read from it or pasted, instead of a grid   |
-| Measurement          | Heights on a grid at a bed temperature                                         |
-| Baseline             | First measurement of a set of points; later ones are compared with it          |
-| Start over           | Delete measurements, strips and fit, keep settings: a new or cleared bed       |
-| Round                | One before/after comparison and the pieces added in between; input to the fit  |
-| Line scan            | Points every 5 mm across one strip, before and after sticking it               |
-| Reach                | The box the probe can touch: travel limits shifted by the probe offset         |
-| Bed frame            | Origin at the plate's left front corner (`[x, y]`)                             |
-| Nozzle frame         | Printer coordinates, what G-code moves                                         |
-| Probe frame          | Nozzle position plus the probe offset                                          |
-| Origin (`originX/Y`) | Printer coordinates of the plate's left and front edges                        |
-| Effective height h   | How much one layer really raises the surface under a wide strip                |
-| Bridging length ℓ    | How far the plate spreads a step; larger means narrow strips do less           |
-| Tape model           | h and ℓ, guessed at first and then fitted                                      |
-| Residual             | Heights with the best plane removed                                            |
-| Plane freedom        | Offset only, or offset and tilt when the screws may be turned                  |
-| RMS, peak to valley  | Flatness figures of a residual                                                 |
-| Probe noise          | Improvement per point below which a strip is not worth placing                 |
-| Tape cost            | Extra improvement a strip must bring for its tape; "Tape saving" in the UI     |
-| Stale plan           | A plan made before a setting it uses changed                                   |
-| Reference screw      | First screw; never turned, the others are adjusted to it                       |
-| Effective heights    | Latest measurement plus the predicted rise of pending pieces                   |
-| Capability           | What a build of the app can do; only the hosted one cannot reach a printer     |
+| Term                 | Meaning                                                                           |
+| -------------------- | --------------------------------------------------------------------------------- |
+| Strip                | A rectangle of tape, one layer, cut from the roll (full or half width)            |
+| Piece                | One layer of a strip. **Planned** until stuck on, then **placed**                 |
+| Strip number         | What the UI calls a strip; given when planned and never changed                   |
+| Pending              | A placed piece that no measurement has included yet; only these can be removed    |
+| Layer                | Identical or overlapping strips stack; `maxLayers` limits each 10 mm cell         |
+| Grid                 | Regular set of probe points over the bed, in bed coordinates                      |
+| Mesh                 | Heights the printer probed itself, read from it or pasted, instead of a grid      |
+| Measurement          | Heights on a grid at a bed temperature                                            |
+| Bed temperature      | How hot the bed was while probing, 0 for cold; asked for meshes, which do not say |
+| Baseline             | First measurement of a set of points; later ones are compared with it             |
+| Start over           | Delete measurements, strips and fit, keep settings: a new or cleared bed          |
+| Round                | One before/after comparison and the pieces added in between; input to the fit     |
+| Line scan            | Points every 5 mm across one strip, before and after sticking it                  |
+| Reach                | The box the probe can touch: travel limits shifted by the probe offset            |
+| Bed frame            | Origin at the plate's left front corner (`[x, y]`)                                |
+| Nozzle frame         | Printer coordinates, what G-code moves                                            |
+| Probe frame          | Nozzle position plus the probe offset                                             |
+| Origin (`originX/Y`) | Printer coordinates of the plate's left and front edges                           |
+| Effective height h   | How much one layer really raises the surface under a wide strip                   |
+| Bridging length ℓ    | How far the plate spreads a step; larger means narrow strips do less              |
+| Tape model           | h and ℓ, guessed at first and then fitted                                         |
+| Residual             | Heights with the best plane removed                                               |
+| Plane freedom        | Offset only, or offset and tilt when the screws may be turned                     |
+| RMS, peak to valley  | Flatness figures of a residual                                                    |
+| Probe noise          | Improvement per point below which a strip is not worth placing                    |
+| Tape cost            | Extra improvement a strip must bring for its tape; "Tape saving" in the UI        |
+| Stale plan           | A plan made before a setting it uses changed                                      |
+| Reference screw      | First screw; never turned, the others are adjusted to it                          |
+| Effective heights    | Latest measurement plus the predicted rise of pending pieces                      |
+| Capability           | What a build of the app can do; only the hosted one cannot reach a printer        |
