@@ -35,16 +35,24 @@ const PLACED_DASH = [6, 3];
 const FONT = 'system-ui,sans-serif';
 const LABEL_HEIGHT = 22;
 
+/** Where the labels went, in canvas px; a canvas cannot be queried for them. */
+export interface PaintedLabels {
+	strips: Box[];
+	guides: (Box & { text: string })[];
+}
+
 /**
  * @param context - Canvas sized to the layout.
  * @param scene - What to paint.
+ * @returns The boxes of the strip numbers and ruler distances.
  */
-export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): void {
+export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels {
 	drawHeatMap(context, scene);
 	drawFrame(context, scene);
 	drawStrips(context, scene);
-	drawGuides(context, scene);
+	const labels = drawGuides(context, scene);
 	drawMarkers(context, scene);
+	return labels;
 }
 
 function drawHeatMap(context: CanvasRenderingContext2D, { layout, map, mode }: BedScene): void {
@@ -183,11 +191,13 @@ function drawLabel(context: CanvasRenderingContext2D, scene: BedScene, group: St
  * How far the focused strip's left and front sides are from the bed's LEFT and FRONT edges. A distance
  * that would cover a strip number is left out; the strip panel shows it.
  */
-function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): void {
+function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels {
+	const strips = scene.groups.all.map((group) => labelBox(context, scene, group));
+	const guides: PaintedLabels['guides'] = [];
 	const key = scene.hovered ?? scene.selected;
 	const focus = scene.groups.all.find((group) => group.key === key);
-	if (!focus) return;
-	const taken = scene.groups.all.map((group) => labelBox(context, scene, group));
+	if (!focus) return { strips, guides };
+	const taken = [...strips];
 	context.strokeStyle = '#000';
 	context.lineWidth = 1.5;
 	context.setLineDash([4, 3]);
@@ -204,6 +214,7 @@ function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): void {
 		const box = placeGuideLabel(start, end, size, taken);
 		if (!box) continue;
 		taken.push(box);
+		guides.push({ ...box, text });
 		context.fillStyle = '#fff';
 		context.fillRect(box.left, box.top, box.width, box.height);
 		context.fillStyle = '#000';
@@ -211,6 +222,7 @@ function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): void {
 	}
 	context.textAlign = 'left';
 	context.setLineDash([]);
+	return { strips, guides };
 }
 
 function drawMarkers(context: CanvasRenderingContext2D, { layout, markers }: BedScene): void {

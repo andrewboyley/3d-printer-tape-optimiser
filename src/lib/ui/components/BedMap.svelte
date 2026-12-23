@@ -53,7 +53,7 @@
 	});
 
 	$effect(() => {
-		drawBed(sizeCanvas(canvas, layout.width, layout.height), {
+		const labels = drawBed(sizeCanvas(canvas, layout.width, layout.height), {
 			layout,
 			mode: map.mode,
 			map: heights,
@@ -63,6 +63,7 @@
 			hovered: map.hovered,
 			markers
 		});
+		canvas.dataset.labels = JSON.stringify(labels);
 	});
 
 	const position = (event: { clientX: number; clientY: number }): Point => {
