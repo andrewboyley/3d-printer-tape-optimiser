@@ -5,13 +5,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Changed
-
-- The line scan (step 3) is optional and no longer the suggested next step.
-- A fitted tape model stays close to your starting guesses when measurements are noisy, and a
-  comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
-- "How it works and sources" moved from a card in the app to its own page, `/help`.
-
 ### Added
 
 - A 3D view of the bed beside the 2D map, with heights drawn many times taller, the strips on top
@@ -36,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The top levelling screw is the reference, marked ★; ▲ and ▼ choose it instead of a radio button.
+- The line scan (step 3) is optional and no longer the suggested next step.
+- A fitted tape model stays close to your starting guesses when measurements are noisy, and a
+  comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
+- "How it works and sources" moved from a card in the app to its own page, `/help`.
 - New sessions leave tilt to the bed screws instead of taping it ("Let screws remove tilt"), and the
   plan says how much tilt that is. Saved sessions keep their setting.
 - While the tape figures are guesses and the plan has more than four strips, the app advises
