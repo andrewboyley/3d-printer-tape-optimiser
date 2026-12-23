@@ -13,9 +13,10 @@ infrastructure ────┘  (implements application/ports)
 | `src/lib/domain`         | only itself         | Pure maths and session transitions |
 | `src/lib/application`    | domain              | Use cases and the ports they need  |
 | `src/lib/infrastructure` | application, domain | Adapters                           |
-| `src/lib/ui`, `routes`   | everything          | Views and the composition root     |
+| `src/lib/ui`, `routes`   | application, domain | Views and the composition root     |
 
-ESLint (`no-restricted-imports` in `eslint.config.js`) enforces the two inner rows. Tests and
+ESLint (`no-restricted-imports` in `eslint.config.js`) enforces these rows; `ui/composition.ts` is
+the one view module that may import infrastructure. Tests and
 `testing/` folders are exempt so that they can wire in fakes.
 
 ## Module map
@@ -69,30 +70,47 @@ ESLint (`no-restricted-imports` in `eslint.config.js`) enforces the two inner ro
 | `machine-actions`     | Home, park, idle timer, edge check, emergency stop              |
 | `session-files`       | Settings changes, export, import, reset                         |
 
-### infrastructure (so far)
+### infrastructure
+
+| Module                  | Responsibility                                             |
+| ----------------------- | ---------------------------------------------------------- |
+| `moonraker-printer`     | `PrinterPort` over Moonraker: status, G-code, reconnection |
+| `json-rpc-socket`       | One websocket: request matching, timeouts, notifications   |
+| `moonraker-status`      | Klipper status objects to `PrinterStatus`                  |
+| `local-storage-adapter` | `StoragePort`, under the original planner's key            |
+| `system-clock`          | `ClockPort`                                                |
 
 `fake-printer`, `memory-storage`, `fixed-clock`: in-memory adapters for tests.
+
+### ui
+
+| Module         | Responsibility                                                        |
+| -------------- | --------------------------------------------------------------------- |
+| `composition`  | Composition root: the only importer of adapters                       |
+| `view-model/*` | Pure functions from session and printer status to what is shown       |
+| `state/*`      | Reactive mirror of the application and of what the user is looking at |
+| `canvas/*`     | Painting the bed map and line plot                                    |
+| `components/*` | Svelte components                                                     |
+
+View logic lives in `ui/view-model`, not in `domain` or `application`: it decides labels, colours,
+pixel positions and wording, which only this view needs. It may import `domain` and `application`,
+never Svelte state, so it is tested without a browser.
+
+Components get the view state from Svelte context (`state/ui`), call use cases for every change and
+never see an adapter; ESLint enforces that.
 
 ## Adding an adapter
 
 1. Implement the port from `application/ports` in `infrastructure/`. Translate protocol details there;
    no Moonraker or browser type may appear in a port.
 2. Test it against the port's documented contract.
-3. Construct it in the composition root (the route) and pass it to `createAppContext`.
+3. Construct it in `ui/composition.ts` and pass it to `createAppContext`.
 
-Contract points that are easy to miss for `MoonrakerPrinter`:
+Contract points that are easy to miss:
 
-- `connect` resolves only after the status subscription has answered.
+- `connect` resolves only after the status subscription has answered. While Klipper itself is down
+  there is nothing to subscribe to; the adapter connects anyway and subscribes on `notify_klippy_ready`.
 - G-code output lines are delivered before `sendGcode` resolves.
-- A dropped connection rejects every pending request.
+- A dropped connection rejects every pending request, then reconnects until `disconnect`.
 - `sendGcode` honours `timeoutMs`; heating and soaking take many minutes.
-- The original logs every G-code response except temperature reports
-  (`/^\s*(ok\s*)?[BT]\d*:/`), and logs `notify_klippy*` events.
-
-`LocalStorageAdapter` should keep the key `tapeSession`, the one the original planner uses.
-
-## What the UI still has to provide
-
-Confirmation dialogs (home, reset), the bed map and line plot, strip grouping, stepping and tooltips,
-the step tracker, per-button reasons (use `printerBlocker`), and the screw editor's half-typed rows
-(use `screwEntryErrors`, save only when every row is usable).
+- Every G-code response except temperature reports is logged, as are `notify_klippy*` events.

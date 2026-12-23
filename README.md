@@ -4,8 +4,7 @@ Plans where to stick tape under the build plate to flatten a 3D printer bed. It 
 printer that has a Z probe and Moonraker: it probes (or imports) a height map, proposes strips,
 calibrates how tape really behaves from before/after measurements, and suggests screw turns.
 
-It is a port of a single-file web app. **The user interface is not ported yet**: this repository
-currently holds the domain, the use cases and in-memory adapters.
+It is a port of a single-file web app, kept in `test-fixtures/` as the reference.
 
 ## Development
 
@@ -57,4 +56,4 @@ To deal with mixed content, pick one:
 - **Allow insecure content** for the site in the browser (Chromium: site settings → Insecure content →
   Allow). Per browser and per device; not every browser offers it.
 - **Put TLS on Moonraker** (reverse proxy with a certificate the browser trusts) so the app can use
-  `wss://`. The Moonraker adapter must then be given that scheme.
+  `wss://`. Enter the address with its scheme, e.g. `wss://printer.local`.
