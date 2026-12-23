@@ -77,8 +77,10 @@ try {
 	await phone.context().close();
 
 	const toPlace = page.locator('#plannedList .piece');
+	await page.keyboard.press('Escape');
+	await page.locator('#bSelStart').click();
 	for (let left = await toPlace.count(); left; left--) {
-		await toPlace.first().getByRole('button', { name: 'Mark placed' }).click();
+		await page.locator('#bSelPlaced').click();
 		await toPlace.nth(left - 1).waitFor({ state: 'detached' });
 	}
 	await page.keyboard.press('Escape');

@@ -29,13 +29,10 @@ test.describe('phone', () => {
 		const advice = '4 strips are on: put the sheet back';
 		const short = 'measure again before adding more';
 		await expect(panel).toContainText(short);
-		await expect(page.locator('#step4 > .next').last()).toContainText(advice);
-		await expect(page.locator('#step5 > .next')).toContainText(advice);
+		await expect(page.locator('#step4 > details > .next').last()).toContainText(advice);
+		await expect(page.locator('#step5 > details > .next')).toContainText(advice);
 		await expect(page.locator('#steps li.current')).toContainText('Verify');
-		await expect(mark).toHaveClass(/primary/);
-		const buttons = page.locator('#plannedList .piece > button:last-child');
-		await expect(buttons.first()).toHaveClass(/primary/);
-		await expect(page.locator('#plannedList .primary')).toHaveCount(1);
+		await expect(panel.locator('.primary')).toHaveCount(0);
 		await expect(page.locator('#bed')).toBeInViewport({ ratio: 1 });
 		await expect(mark).toBeInViewport({ ratio: 1 });
 
@@ -45,7 +42,7 @@ test.describe('phone', () => {
 		await mark.tap();
 		// Advice, not a lock.
 		await mark.tap();
-		await expect(page.locator('#step5 > .next')).toContainText('5 strips are on');
+		await expect(page.locator('#step5 > details > .next')).toContainText('5 strips are on');
 		await expect(page.locator('#placedList .piece')).toHaveCount(5);
 	});
 

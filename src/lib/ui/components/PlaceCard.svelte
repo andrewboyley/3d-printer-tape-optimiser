@@ -31,23 +31,32 @@
 	{#if app.tracker.measureNow}
 		<div class="next">Next: {app.tracker.next}</div>
 	{/if}
-	<h3><span title="Planned pieces: stick them on from the top down">To place, in order</span></h3>
-	<div id="plannedList">
-		{#each app.groups.planned as group (group.items[0].id)}
-			<PieceCard {group} />
-		{:else}
-			<span class="muted">{app.planning ? 'Planning…' : 'Nothing planned.'}</span>
-		{/each}
-	</div>
-	<div class="head">
-		<h3><span title="Pieces you have marked as stuck on (✓ and their number)">Placed</span></h3>
+	<details class="sub" open>
+		<summary title="Planned pieces: stick them on from the top down">
+			To place, in order<span class="sum">{app.groups.planned.length} strip(s)</span>
+		</summary>
+		{#if app.groups.planned.length}
+			<div class="muted">Stuck one on? Press “Mark placed” by the bed map.</div>
+		{/if}
+		<div id="plannedList">
+			{#each app.groups.planned as group (group.items[0].id)}
+				<PieceCard {group} />
+			{:else}
+				<span class="muted">{app.planning ? 'Planning…' : 'Nothing planned.'}</span>
+			{/each}
+		</div>
+	</details>
+	<details class="sub" open>
+		<summary title="Pieces you have marked as stuck on (✓ and their number)">
+			Placed<span class="sum">{app.groups.placed.length} strip(s)</span>
+		</summary>
 		<UnmarkAllButton id="bUnmarkAll" />
-	</div>
-	<div id="placedList">
-		{#each app.groups.all.filter((strip) => strip.placed) as group (group.items[0].id)}
-			<PieceCard {group} />
-		{:else}
-			<span class="muted">None yet.</span>
-		{/each}
-	</div>
+		<div id="placedList">
+			{#each app.groups.all.filter((strip) => strip.placed) as group (group.items[0].id)}
+				<PieceCard {group} />
+			{:else}
+				<span class="muted">None yet.</span>
+			{/each}
+		</div>
+	</details>
 </StepCard>

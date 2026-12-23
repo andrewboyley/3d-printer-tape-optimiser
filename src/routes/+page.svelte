@@ -57,5 +57,5 @@
 			<LogCard />
 		</div>
 	</main>
-	<Footer helpInNewTab={!!ui.app.progress} />
+	<Footer />
 </div>

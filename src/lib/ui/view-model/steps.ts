@@ -141,7 +141,7 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 			3,
 			stuck
 				? 'put the sheet back, then press "2. … measure after".'
-				: `stick strip ${lineStripNumber(state)} as listed in step 4, click "Mark placed", put the sheet back, then measure after.`
+				: `stick strip ${lineStripNumber(state)} as listed in step 4, press "Mark placed" by the bed map, put the sheet back, then measure after.`
 		];
 	}
 	if (!state.planSummary) return [2, 'wait while the tape is planned.'];

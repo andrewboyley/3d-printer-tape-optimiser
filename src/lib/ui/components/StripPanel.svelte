@@ -39,7 +39,7 @@
 			{#if selected && !selected.placed}
 				<button
 					id="bSelPlaced"
-					class={[selected.key === next?.key && 'primary']}
+					class={[selected.key === next?.key && !app.tracker.measureNow && 'primary']}
 					disabled={app.busy}
 					title="Records that you have stuck this strip on"
 					onclick={() => map.place(selected)}
@@ -49,7 +49,7 @@
 			{:else if !selected && next}
 				<button
 					id="bSelStart"
-					class="primary"
+					class={[!app.tracker.measureNow && 'primary']}
 					title="Selects the first strip to stick on"
 					onclick={() => map.select(next.key)}
 				>

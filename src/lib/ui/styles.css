@@ -368,6 +368,20 @@ summary {
 	font-weight: bold;
 	font-size: 15px;
 }
+.card > details > summary h2 {
+	display: inline;
+}
+.card:has(> .cardInfo) {
+	position: relative;
+}
+.card:has(> .cardInfo) > details > summary {
+	margin-right: 44px;
+}
+.cardInfo {
+	position: absolute;
+	top: 10px;
+	right: 8px;
+}
 .sum {
 	font-weight: normal;
 	font-size: 12px;

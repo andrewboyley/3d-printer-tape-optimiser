@@ -1,5 +1,5 @@
 <!--
-	@component The card of one of the five steps, highlighted with the next instruction when current.
+	@component The collapsible card of one of the five steps, highlighted with the next instruction when current.
 	Props: `step` (1–5), `title`, optional `info` snippet with its `infoLabel`, `children`.
 -->
 <script lang="ts">
@@ -25,10 +25,13 @@
 </script>
 
 <section class={['card', current && 'current']} id="step{step}" tabindex="-1">
-	<h2>
-		{step}. {title}
-		{#if info}<InfoTip label={infoLabel}>{@render info()}</InfoTip>{/if}
-	</h2>
-	<div class="next">{current ? `Next: ${app.tracker.next}` : ''}</div>
-	{@render children()}
+	<details open>
+		<summary title="Show or hide this step"><h2>{step}. {title}</h2></summary>
+		<div class="next">{current ? `Next: ${app.tracker.next}` : ''}</div>
+		{@render children()}
+	</details>
+	<!-- Beside the summary, not in it: a control inside another cannot be reached by screen readers. -->
+	{#if info}
+		<div class="cardInfo"><InfoTip label={infoLabel} right>{@render info()}</InfoTip></div>
+	{/if}
 </section>

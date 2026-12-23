@@ -9,7 +9,7 @@
 		describeStrip,
 		isPending,
 		pieceName,
-		placeButtonText,
+		peelable,
 		type StripGroup
 	} from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
@@ -21,10 +21,15 @@
 	const { printerControl } = app.capabilities;
 	const text = $derived(describeStrip(group, app.groups, app.session.settings.tapeWidth));
 	const selected = $derived(map.selected?.key === group.key);
-	const next = $derived(app.groups.planned[0]?.key === group.key && !group.placed);
+	const next = $derived(
+		app.groups.planned[0]?.key === group.key && !group.placed && !app.tracker.measureNow
+	);
+	const loose = $derived(peelable(app.session, group));
 
 	function click(event: MouseEvent) {
-		if (!(event.target as Element).closest('button,input,summary,details')) map.toggle(group.key);
+		const control = (event.target as Element).closest('button,input,summary,details');
+		// The card itself sits in a collapsible list.
+		if (!control || control.contains(event.currentTarget as Element)) map.toggle(group.key);
 	}
 </script>
 
@@ -66,6 +71,9 @@
 						? 'not measured yet: re-measure in step 1 (or finish an open line scan in step 3)'
 						: 'not measured yet: paste a new mesh in step 1'}
 				</div>
+				{#if !loose.length}
+					<div class="muted">To peel it off, first peel off the strips on top.</div>
+				{/if}
 			{/if}
 			{#if group.items.some((piece) => 'pending' in piece && !piece.pending)}
 				<div class="muted">Measured. Peeled off? Start over and measure again.</div>
@@ -78,28 +86,17 @@
 			{/each}
 		{/if}
 	</div>
-	{#if group.placed}
+	{#if loose.length}
 		<div class="actions">
-			{#each group.items as piece (piece.id)}
-				{#if 'pending' in piece && piece.pending}
-					<button
-						title="You peeled this layer off: puts it back in the plan (only possible before the next measurement)"
-						disabled={app.busy}
-						onclick={() => app.run((context) => unplaceStrip(context, piece.id))}
-					>
-						Peeled off {pieceName(group, piece)}
-					</button>
-				{/if}
+			{#each loose as piece (piece.id)}
+				<button
+					title="You peeled this layer off: puts it back in the plan (only possible before the next measurement)"
+					disabled={app.busy}
+					onclick={() => app.run((context) => unplaceStrip(context, piece.id))}
+				>
+					Peeled off {pieceName(group, piece)}
+				</button>
 			{/each}
 		</div>
-	{:else}
-		<button
-			class={[next && 'primary']}
-			disabled={app.busy}
-			title="Records that you have stuck this strip on"
-			onclick={() => map.place(group)}
-		>
-			{placeButtonText(group)}
-		</button>
 	{/if}
 </div>

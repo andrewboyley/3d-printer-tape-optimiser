@@ -173,9 +173,11 @@
 				it without being compared with it.
 			</p>
 			<p>
-				Marked strips by mistake? <b>Unmark all</b> puts those not yet measured back into the plan.
-				New bed, or tape peeled off? <b>Start over</b> by the bed map deletes measurements and strips
-				and keeps your settings.
+				A strip can be taken back once nothing lies on top of it. Marked several by mistake? <b>
+					Unmark all
+				</b>
+				puts those not yet measured back into the plan. New bed, or tape peeled off?
+				<b>Start over</b> by the bed map deletes measurements and strips and keeps your settings.
 			</p>
 			<p class="tip">
 				<b>Online or local?</b> The

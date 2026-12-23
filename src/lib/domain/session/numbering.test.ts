@@ -56,8 +56,8 @@ describe('strip numbers', () => {
 		const state = place(place(place(fresh, 1), 2), 5);
 		expect(numbers(state.placed)).toEqual([1, 2, 5]);
 		expect(numbers(state.planned)).toEqual([3, 4, ...upTo(count, 6)]);
-		const undone = unplacePiece(state, idOf(state, 2)).state;
-		expect(numbers(undone.planned)).toEqual([2, 3, 4, ...upTo(count, 6)]);
+		const undone = unplacePiece(state, idOf(state, 5)).state;
+		expect(numbers(undone.planned)).toEqual(upTo(count, 3));
 		const removed = state.placed
 			.filter((piece) => piece.number === 2)
 			.reduce((next, { id }) => removePiece(next, id).state, state);
