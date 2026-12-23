@@ -94,6 +94,24 @@ describe('measureGrid', () => {
 		]);
 	});
 
+	it('counts heating time in the estimate, as the original does', async () => {
+		const { context, printer, clock } = createHarness();
+		updateSettings(context, { measureTemperature: 60 });
+		const probe = printer.respond;
+		printer.respond = (script) => {
+			if (script.startsWith('M190')) clock.advance(3 * 60_000);
+			if (script.includes('PROBE')) clock.advance(60_000);
+			return probe(script);
+		};
+		const progress: string[] = [];
+		const points = [
+			[100, 100],
+			[110, 100]
+		] as const;
+		await probePoints(context, points, 'x', { onProgress: (message) => progress.push(message) });
+		expect(progress).toContain('x: 1/2, about 4 min left');
+	});
+
 	it('heats and soaks first and switches the bed off afterwards', async () => {
 		const { context, printer } = createHarness();
 		updateSettings(context, { measureTemperature: 60, soakSeconds: 2 });
