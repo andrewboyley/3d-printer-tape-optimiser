@@ -1,6 +1,6 @@
 /** @module Transitions on the pieces of tape. */
 import { ValidationError } from '../errors.ts';
-import type { Rect } from '../types.ts';
+import type { Piece, Rect } from '../types.ts';
 import { dropStaleRounds, refit } from './fitting.ts';
 import type { SessionState, Transition } from './state.ts';
 
@@ -36,6 +36,23 @@ export function removePiece(state: SessionState, id: number): Transition {
 		placed: state.placed.filter((piece) => piece.id !== id),
 		lineScan: underBeforeScan ? null : lineScan
 	});
+}
+
+/**
+ * Takes back a "placed" mark: the piece returns to the front of the plan, under its old id.
+ *
+ * @param state - Session.
+ * @param id - A placed piece that has not been measured yet; others are ignored.
+ * @returns The session with the piece planned again.
+ */
+export function unplacePiece(state: SessionState, id: number): Transition {
+	const piece = state.placed.find((placed) => placed.id === id && placed.pending);
+	const removed = removePiece(state, id);
+	if (!piece) return removed;
+	const strip: Piece & { pending?: boolean } = { ...piece };
+	delete strip.pending;
+	const planned = [strip, ...removed.state.planned];
+	return { ...removed, state: { ...removed.state, planned } };
 }
 
 /**
