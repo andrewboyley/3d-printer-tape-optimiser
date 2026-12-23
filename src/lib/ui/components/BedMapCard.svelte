@@ -19,6 +19,9 @@
 		['tape', 'Tape only', 'Colour the map by how much the tape alone raises the surface']
 	] as const;
 	let width = $state(0);
+	let wants3d = $state(false);
+	// Screws are added on the flat map.
+	const show3d = $derived(wants3d && !screws.adding);
 </script>
 
 <section class="card" bind:clientWidth={width}>
@@ -27,9 +30,19 @@
 			class="muted"
 			title="Rulers on the map are mm from the bed's left and front edges"
 		>
-			top view, front edge toward you
+			{show3d ? '3D view' : 'top view, front edge toward you'}
 		</span>
 	</h2>
+	<div role="radiogroup" aria-label="Map or 3D view">
+		<label title="Flat map with rulers, for precise work">
+			<input type="radio" name="dimension" checked={!show3d} onchange={() => (wants3d = false)} />
+			2D
+		</label>
+		<label title="Turn the bed around and see its shape, heights exaggerated">
+			<input type="radio" name="dimension" checked={show3d} onchange={() => (wants3d = true)} />
+			3D
+		</label>
+	</div>
 	{#each VIEWS as [value, label, hint] (value)}
 		<label title={hint}>
 			<input type="radio" name="view" {value} title={hint} bind:group={map.mode} />
@@ -43,7 +56,17 @@
 	</div>
 	<Stepper />
 	<StripPanel />
-	<BedMap />
+	{#if show3d}
+		{#await import('./Bed3D.svelte')}
+			<p class="muted">Loading the 3D view…</p>
+		{:then { default: Bed3D }}
+			<Bed3D onback={() => (wants3d = false)} />
+		{:catch}
+			<p role="alert">The 3D view could not be loaded. Reload the page to try again.</p>
+		{/await}
+	{:else}
+		<BedMap />
+	{/if}
 	<!-- The card's padding and border are not available to the plot. -->
 	<LinePlot width={Math.max(0, width - 24)} />
 </section>
