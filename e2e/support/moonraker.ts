@@ -16,6 +16,8 @@ export class FakeMoonraker {
 	/** Every request received, in order. */
 	readonly calls: { method: string; params: Record<string, unknown> }[] = [];
 	surface = warped;
+	/** How long a probe takes; zero for the tests. */
+	probeDelayMs = 0;
 	/** Klipper's parsed configuration. */
 	config: Objects = { bltouch: { x_offset: 0, y_offset: 0 } };
 	mesh: Record<string, unknown> = { profile_name: '', probed_matrix: [[]] };
@@ -42,9 +44,9 @@ export class FakeMoonraker {
 		);
 	}
 
-	static async start(): Promise<FakeMoonraker> {
-		const server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
-		await new Promise((resolve) => server.on('listening', resolve));
+	static async start(port = 0): Promise<FakeMoonraker> {
+		const server = new WebSocketServer({ port, host: '127.0.0.1' });
+		await new Promise((resolve, reject) => server.once('listening', resolve).once('error', reject));
 		return new FakeMoonraker(server);
 	}
 
@@ -116,6 +118,8 @@ export class FakeMoonraker {
 		if (method === 'server.info' && this.heldGreetings) this.heldGreetings.push(answer);
 		else if (this.heldProbes && String(params.script).includes('PROBE'))
 			this.heldProbes.push(answer);
+		else if (this.probeDelayMs && String(params.script).includes('PROBE'))
+			setTimeout(answer, this.probeDelayMs);
 		else answer();
 	}
 

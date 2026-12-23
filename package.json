@@ -2,12 +2,36 @@
 	"name": "3d-printer-tape-optimiser",
 	"version": "0.1.0",
 	"private": true,
+	"description": "Measure a 3D printer bed with its own probe and plan the tape strips that flatten it (Klipper and Moonraker)",
+	"license": "MIT",
+	"author": "Andrew Boyley",
+	"homepage": "https://github.com/andrewboyley/3d-printer-tape-optimiser#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/andrewboyley/3d-printer-tape-optimiser.git"
+	},
+	"bugs": "https://github.com/andrewboyley/3d-printer-tape-optimiser/issues",
+	"keywords": [
+		"klipper",
+		"moonraker",
+		"3d-printing",
+		"3d-printer",
+		"bed-leveling",
+		"bed-mesh",
+		"svelte",
+		"sveltekit",
+		"typescript"
+	],
 	"type": "module",
 	"engines": {
 		"node": ">=24"
 	},
 	"scripts": {
 		"dev": "vite dev",
+		"demo": "vite build && node scripts/run.ts demo/serve",
+		"media": "vite build && node scripts/run.ts capture-media",
+		"figures": "node scripts/run.ts figures/make && prettier --write docs/assets/figures",
+		"demo:video": "vite build && node scripts/run.ts demo/record && node scripts/demo/render.ts",
 		"build": "vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",

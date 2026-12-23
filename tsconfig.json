@@ -1,5 +1,5 @@
 {
 	"extends": "$app/tsconfig",
 	"compilerOptions": { "strict": true },
-	"include": ["src", "e2e", "*.ts"]
+	"include": ["src", "e2e", "scripts", "*.ts"]
 }
