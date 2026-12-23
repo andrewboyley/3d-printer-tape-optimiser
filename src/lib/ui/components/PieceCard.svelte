@@ -85,11 +85,11 @@
 			{#each group.items as piece (piece.id)}
 				{#if 'pending' in piece && piece.pending}
 					<button
-						title="I peeled it off: forget this layer (only possible before the next measurement)"
+						title="Deletes this layer because you peeled it off (only possible before the next measurement)"
 						disabled={app.busy}
 						onclick={() => app.run((context) => removeStrip(context, piece.id))}
 					>
-						Remove {pieceName(group, piece)}
+						Peeled off {pieceName(group, piece)}
 					</button>
 				{/if}
 			{/each}
