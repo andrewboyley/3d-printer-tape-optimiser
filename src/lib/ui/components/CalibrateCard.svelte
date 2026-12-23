@@ -4,6 +4,7 @@
 <script lang="ts">
 	import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 	import { lineScanPoints } from '../../domain/sampling.ts';
+	import { lineScanOpen } from '../../domain/session/state.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -30,6 +31,7 @@
 		<CommandGroup>
 			<CommandButton
 				id="bLineBefore"
+				primary={!app.session.lineScan}
 				why={app.blockers.lineBefore}
 				hint="Probes a line across piece #1 before you stick it on"
 				onclick={() => app.measure(measureLineBefore)}
@@ -37,6 +39,7 @@
 			/>
 			<CommandButton
 				id="bLineAfter"
+				primary={lineScanOpen(app.session)}
 				why={app.blockers.lineAfter}
 				hint="Probes the same line again to see how much the tape raised it"
 				onclick={() => app.measure(measureLineAfter)}

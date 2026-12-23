@@ -82,20 +82,6 @@
 			hint="Width of your tape roll; strips are cut at full or half this width, in mm"
 		/>
 		<NumberSetting
-			id="s_h"
-			setting="tapeHeight"
-			label="Tape thickness (mm, starting guess)"
-			hint="Thickness of one layer in mm, used until a fit replaces it"
-			step={0.005}
-		/><br />
-		<NumberSetting
-			id="s_l"
-			setting="bridgingLength"
-			label="Sheet bridging ℓ (mm, starting guess)"
-			hint="How far the plate spreads a step in mm, used until a fit replaces it"
-			step={1}
-		/>
-		<NumberSetting
 			id="s_maxLayers"
 			setting="maxLayers"
 			label="Max layers"
@@ -131,6 +117,29 @@
 				}}
 			/> Let screws remove tilt (tape only the non-flat part)
 		</label>
+		<details class="sub">
+			<summary title="Values used until your measurements fit the real ones">
+				Advanced: starting guesses
+			</summary>
+			<div class="muted">
+				Used until measurements replace them. Thickness: one layer of tape. Bridging ℓ: how far the
+				plate spreads a step.
+			</div>
+			<NumberSetting
+				id="s_h"
+				setting="tapeHeight"
+				label="Tape thickness (mm)"
+				hint="Thickness of one layer in mm, used until a fit replaces it"
+				step={0.005}
+			/><br />
+			<NumberSetting
+				id="s_l"
+				setting="bridgingLength"
+				label="Sheet bridging ℓ (mm)"
+				hint="How far the plate spreads a step in mm, used until a fit replaces it"
+				step={1}
+			/>
+		</details>
 	</details>
 	<div id="planStats">
 		{#if summary}

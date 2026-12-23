@@ -280,7 +280,8 @@ Connect the repository to a Netlify site; [`netlify.toml`](netlify.toml) sets th
 Probing from the app needs Klipper with a Z probe and Moonraker.
 
 **What tape?** Any thin, even, heat-resistant tape; aluminium or Kapton are common. Enter its width and
-thickness under _Tape settings_. The thickness is only the first guess.
+thickness under _Tape settings_ (the thickness is in _Advanced: starting guesses_). The thickness is
+only the first guess.
 
 **Where does the tape go?** Under the printing surface, never on it. With a removable sheet, tape the
 base the sheet sits on; otherwise tape under the plate.

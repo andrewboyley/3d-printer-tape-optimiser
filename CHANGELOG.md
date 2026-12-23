@@ -18,11 +18,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `printer.cfg`, Moonraker JSON), Marlin (bilinear, UBL, mesh bed leveling), Prusa `G81`,
   RepRapFirmware `heightmap.csv` or a plain grid of heights.
 - An example mesh, to try the app without a printer.
+- Walk through the plan from the panel by the map: start, mark placed, undo a mistake, and see what
+  comes next after the last strip.
 - The plan shows how much tape it uses, and a "Tape saving" setting sets how much that matters.
 
 ### Changed
 
 - Plans use less tape: a strip has to earn the tape it takes, not only beat probe noise.
+- "Placed" is now "Mark placed", and the main action of each step is a filled button.
+- Tape thickness and sheet bridging ℓ moved to "Advanced: starting guesses" under "Tape settings".
+- Bigger controls on touch screens, and the phone step tracker names the current step.
+- On phones the map's view choice is below the map.
 
 ## [0.1.0] - 2026-12-23
 

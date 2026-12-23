@@ -116,14 +116,22 @@ test('calibrate, place the rest and verify', async ({ page, printer }) => {
 	await page.locator('#bLineBefore').click();
 	await expect(page.locator('#lineInfo')).toHaveText('"Before" line measured.');
 	await expect(page.locator('#bLineAfter')).toBeDisabled();
-	await page.locator('#plannedList .piece button:has-text("Placed")').first().click();
+	await page
+		.locator('#plannedList')
+		.getByRole('button', { name: /^Mark .*placed$/ })
+		.first()
+		.click();
 	const flat = printer.surface;
 	printer.surface = (x, y) => flat(x, y) + 0.03;
 	await page.locator('#bLineAfter').click();
 	await expect(page.locator('#lineInfo')).toContainText('Calibrated');
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(1);
 
-	await page.locator('#plannedList .piece button:has-text("Placed")').first().click();
+	await page
+		.locator('#plannedList')
+		.getByRole('button', { name: /^Mark .*placed$/ })
+		.first()
+		.click();
 	await expect(page.locator('#placedList .piece')).toHaveCount(2);
 	await measureGrid(page);
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(2);

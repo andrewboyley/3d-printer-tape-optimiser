@@ -144,7 +144,9 @@
 			{/each}
 		</fieldset>
 	{/if}
-	<CommandButton id="bMeshRead" {why} onclick={record}>Read mesh</CommandButton>
+	<CommandButton id="bMeshRead" {why} primary={!app.capabilities.printerControl} onclick={record}>
+		Read mesh
+	</CommandButton>
 	<span class="muted">or</span>
 	<button
 		id="bMeshFile"
@@ -194,6 +196,12 @@
 			12px/1.4 ui-monospace,
 			monospace;
 		resize: vertical;
+	}
+	@media (pointer: coarse) {
+		textarea {
+			margin-top: 12px;
+			font-size: 16px;
+		}
 	}
 	textarea::placeholder {
 		white-space: pre-wrap;

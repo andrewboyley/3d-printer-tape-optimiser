@@ -1,6 +1,6 @@
 /** @module Strips as the user sees them: stacked layers grouped, numbered, coloured and described. */
 import { formatPosition } from '../../domain/format.ts';
-import type { PlacedPiece } from '../../domain/session/state.ts';
+import type { PlacedPiece, Round } from '../../domain/session/state.ts';
 import type { Piece, Point, Rect } from '../../domain/types.ts';
 
 const PALETTE = [
@@ -90,6 +90,29 @@ export const isPending = ({ items }: StripGroup): boolean =>
 	items.some((piece) => 'pending' in piece && piece.pending);
 
 /**
+ * @param placed - Pieces on the bed, in the order they were placed.
+ * @param selected - The selected strip, if any.
+ * @param rounds - Fit rounds; a piece in one (a line scan included) has been measured.
+ * @returns The ids that "Undo" takes back: the selected placed strip, else the strip placed last.
+ * Measured pieces are never among them.
+ */
+export function undoIds(
+	placed: readonly PlacedPiece[],
+	rounds: readonly Round[],
+	selected?: StripGroup
+): number[] {
+	const last = placed.at(-1);
+	const rect = selected?.placed ? selected.rect : last;
+	if (!rect) return [];
+	const same = (piece: PlacedPiece) =>
+		piece.x0 === rect.x0 && piece.x1 === rect.x1 && piece.y0 === rect.y0 && piece.y1 === rect.y1;
+	const measured = new Set(rounds.flatMap((round) => round.addedIds));
+	return placed
+		.filter((piece) => piece.pending && !measured.has(piece.id) && same(piece))
+		.map((piece) => piece.id);
+}
+
+/**
  * The z-order of the real bed, shared by drawing and hit testing: placed strips at the bottom, then
  * planned strips in plan order, each later one stuck on top of the earlier ones.
  *
@@ -147,10 +170,10 @@ export function stepperText(groups: StripGroups, selected: StripGroup | undefine
 
 /**
  * @param group - A planned strip.
- * @returns The caption of its "Placed" button.
+ * @returns The caption of its "Mark placed" button.
  */
 export const placeButtonText = ({ items }: StripGroup): string =>
-	items.length > 1 ? `Placed all ${items.length}` : 'Placed';
+	items.length > 1 ? `Mark all ${items.length} placed` : 'Mark placed';
 
 /** Size and direction of a strip. */
 export interface StripShape {

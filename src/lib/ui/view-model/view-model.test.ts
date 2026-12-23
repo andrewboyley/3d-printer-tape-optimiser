@@ -30,6 +30,7 @@ import {
 	stackingOrder,
 	steppedKey,
 	stepperText,
+	undoIds,
 	stripAt,
 	stackingNotes
 } from './strips.ts';
@@ -72,6 +73,13 @@ describe('strips', () => {
 		expect(stepperText(groups, undefined)).toBe('2 strip(s) to place');
 		expect(stepperText(groups, first)).toBe('Strip 1 of 2');
 		expect(stepperText(groups, last)).toBe('Placed ✓1');
+	});
+
+	it('offers to undo only what has not been measured', () => {
+		const placed = [{ ...piece(1, 0, 0), pending: true }];
+		expect(undoIds(placed, [])).toEqual([1]);
+		expect(undoIds(placed, [{ kind: 'line', points: [], rise: [], addedIds: [1] }])).toEqual([]);
+		expect(undoIds([{ ...piece(1, 0, 0), pending: false }], [])).toEqual([]);
 	});
 
 	it('describes size, layers, half width and overlaps', () => {

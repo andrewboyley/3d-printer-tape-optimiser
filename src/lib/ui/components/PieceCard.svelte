@@ -82,6 +82,7 @@
 		</div>
 	{:else}
 		<button
+			class={[next && 'primary']}
 			disabled={app.busy}
 			title="Records that you have stuck this strip on"
 			onclick={() => map.place(group)}

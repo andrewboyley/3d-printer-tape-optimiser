@@ -26,14 +26,16 @@
 
 <tr>
 	<td>
-		<input
-			type="radio"
-			name="ref"
-			aria-label="Screw {index + 1} is the reference"
-			title="Make this the reference screw, which is never turned"
-			checked={!index}
-			onchange={() => screws.move(index, 0)}
-		/>
+		<label>
+			<input
+				type="radio"
+				name="ref"
+				aria-label="Screw {index + 1} is the reference"
+				title="Make this the reference screw, which is never turned"
+				checked={!index}
+				onchange={() => screws.move(index, 0)}
+			/>
+		</label>
 	</td>
 	<td title="Number of the screw on the map">{index + 1}</td>
 	{#each FIELDS as [field, label, hint] (field)}

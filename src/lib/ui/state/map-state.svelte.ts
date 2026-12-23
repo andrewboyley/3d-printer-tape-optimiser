@@ -1,5 +1,5 @@
 /** @module What the user looks at on the map: view mode, hovered and selected strip. */
-import { placeStrip } from '../../application/pieces.ts';
+import { placeStrip, unplaceStrip } from '../../application/pieces.ts';
 import { heightMapOf, type MapMode } from '../view-model/height-map.ts';
 import { steppedKey, type StripGroup } from '../view-model/strips.ts';
 import { tapeModelOf } from '../../domain/session/state.ts';
@@ -65,5 +65,17 @@ export class MapState {
 		// The hovered card is gone, so it never reports the pointer leaving.
 		this.hovered = null;
 		if (wasSelected) this.select(this.app.groups.planned[0]?.key ?? null);
+	}
+
+	/**
+	 * Takes back "placed" marks and selects the strip, which is next again.
+	 *
+	 * @param ids - Not yet measured pieces of one strip.
+	 */
+	async unplace(ids: readonly number[]): Promise<void> {
+		await this.app.run((context) => {
+			for (const id of ids.toReversed()) unplaceStrip(context, id);
+		});
+		this.select(this.app.groups.planned[0]?.key ?? null);
 	}
 }

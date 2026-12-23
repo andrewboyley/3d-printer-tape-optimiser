@@ -43,6 +43,7 @@
 		<CommandGroup others={meshFile}>
 			<CommandButton
 				id="bGrid"
+				primary
 				why={app.blockers.grid}
 				hint="Probes the bed at every grid point and records the heights"
 				onclick={() => app.measure(measureGrid)}

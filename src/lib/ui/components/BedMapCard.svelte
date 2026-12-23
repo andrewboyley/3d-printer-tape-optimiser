@@ -21,7 +21,7 @@
 	let width = $state(0);
 </script>
 
-<section class="card" bind:clientWidth={width}>
+<section id="mapCard" class="card" bind:clientWidth={width}>
 	<h2>
 		Bed map <span
 			class="muted"
@@ -30,12 +30,14 @@
 			top view, front edge toward you
 		</span>
 	</h2>
-	{#each VIEWS as [value, label, hint] (value)}
-		<label title={hint}>
-			<input type="radio" name="view" {value} title={hint} bind:group={map.mode} />
-			{label}
-		</label>
-	{/each}
+	<div class="views">
+		{#each VIEWS as [value, label, hint] (value)}
+			<label title={hint}>
+				<input type="radio" name="view" {value} title={hint} bind:group={map.mode} />
+				{label}
+			</label>
+		{/each}
+	</div>
 	<div id="mapHint" class="next">
 		{screws.adding
 			? 'Click the map to add a screw. Press "Add on map" again or Esc to finish.'

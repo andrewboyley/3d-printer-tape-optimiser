@@ -73,9 +73,11 @@ test('click selects, arrows step from anywhere, Escape clears', async ({ page })
 	await expect(stepText(page)).toHaveText('Placed ✓1');
 });
 
-test('the panel describes the selection, its overlaps, and Placed moves on', async ({ page }) => {
+test('the panel describes the selection, its overlaps, and Mark placed moves on', async ({
+	page
+}) => {
 	const panel = page.locator('#stripPanel');
-	await expect(panel).toContainText('Tap a strip');
+	await expect(panel).toContainText('tap a strip');
 	await clickMap(page, 70, 90);
 	await expect(panel).toContainText('Strip 1 of 3');
 	await expect(panel).toContainText('100 × 48 mm, runs left ↔ right');
@@ -120,7 +122,7 @@ test('selecting never scrolls the page', async ({ page }) => {
 test('place cards: notes, correcting and removing a placed strip', async ({ page }) => {
 	const planned = page.locator('#plannedList .piece');
 	await expect(planned.first()).toContainText('sticks on top of ✓1 · 2 goes on top later');
-	await planned.first().getByRole('button', { name: 'Placed' }).click();
+	await planned.first().getByRole('button', { name: 'Mark placed' }).click();
 	await expect(planned).toHaveCount(2);
 
 	const card = page.locator('#placedList .piece').last();
