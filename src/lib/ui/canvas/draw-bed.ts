@@ -74,8 +74,17 @@ function drawHeatMap(context: CanvasRenderingContext2D, { layout, map, mode }: B
 	context.globalAlpha = 1;
 }
 
-function drawFrame(context: CanvasRenderingContext2D, { layout, reach }: BedScene): void {
-	const { bedWidth, bedDepth, width, height } = layout;
+function drawFrame(context: CanvasRenderingContext2D, scene: BedScene): void {
+	drawOutlines(context, scene);
+	context.fillStyle = '#000';
+	context.font = `11px ${FONT}`;
+	drawFrontRuler(context, scene.layout);
+	drawLeftRuler(context, scene.layout);
+	drawCaption(context, scene.layout);
+}
+
+function drawOutlines(context: CanvasRenderingContext2D, { layout, reach }: BedScene): void {
+	const { bedWidth, bedDepth } = layout;
 	context.strokeStyle = '#000';
 	context.lineWidth = 2;
 	context.strokeRect(...canvasRect(layout, { x0: 0, x1: bedWidth, y0: 0, y1: bedDepth }));
@@ -84,19 +93,27 @@ function drawFrame(context: CanvasRenderingContext2D, { layout, reach }: BedScen
 	context.strokeStyle = '#666';
 	context.strokeRect(...canvasRect(layout, reach));
 	context.setLineDash([]);
-	context.fillStyle = '#000';
-	context.font = `11px ${FONT}`;
-	const tick = (value: number) => (value % 50 ? 3 : 7);
-	for (let x = 0; x <= bedWidth; x += 10) {
+}
+
+const tickLength = (value: number) => (value % 50 ? 3 : 7);
+
+function drawFrontRuler(context: CanvasRenderingContext2D, layout: MapLayout): void {
+	for (let x = 0; x <= layout.bedWidth; x += 10) {
 		const [px, py] = toCanvas(layout, [x, 0]);
-		context.fillRect(px, py, 1, tick(x));
+		context.fillRect(px, py, 1, tickLength(x));
 		if (x % 50 === 0) context.fillText(String(x), px - 6, py + 18);
 	}
-	for (let y = 0; y <= bedDepth; y += 10) {
+}
+
+function drawLeftRuler(context: CanvasRenderingContext2D, layout: MapLayout): void {
+	for (let y = 0; y <= layout.bedDepth; y += 10) {
 		const [px, py] = toCanvas(layout, [0, y]);
-		context.fillRect(px - tick(y), py, tick(y), 1);
+		context.fillRect(px - tickLength(y), py, tickLength(y), 1);
 		if (y % 50 === 0) context.fillText(String(y), 4, py + 4);
 	}
+}
+
+function drawCaption(context: CanvasRenderingContext2D, { width, height }: MapLayout): void {
 	context.textAlign = 'center';
 	context.fillText(
 		'FRONT (you) · mm from the LEFT and FRONT edges',
@@ -105,7 +122,6 @@ function drawFrame(context: CanvasRenderingContext2D, { layout, reach }: BedScen
 	);
 	context.textAlign = 'left';
 }
-
 function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): void {
 	const { groups, selected, hovered } = scene;
 	const order = stackingOrder(groups);
@@ -203,26 +219,38 @@ function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): Painted
 	context.setLineDash([4, 3]);
 	context.font = `bold 12px ${FONT}`;
 	context.textAlign = 'center';
-	for (const { from, to, text } of rulerGuides(focus.rect)) {
-		const start = toCanvas(scene.layout, from);
-		const end = toCanvas(scene.layout, to);
-		context.beginPath();
-		context.moveTo(...start);
-		context.lineTo(...end);
-		context.stroke();
-		const size = { width: context.measureText(text).width + 6, height: 16 };
-		const box = placeGuideLabel(start, end, size, taken);
+	for (const guide of rulerGuides(focus.rect)) {
+		const box = drawGuide(context, scene.layout, guide, taken);
 		if (!box) continue;
 		taken.push(box);
-		guides.push({ ...box, text });
-		context.fillStyle = '#fff';
-		context.fillRect(box.left, box.top, box.width, box.height);
-		context.fillStyle = '#000';
-		context.fillText(text, box.left + box.width / 2, box.top + 12);
+		guides.push({ ...box, text: guide.text });
 	}
 	context.textAlign = 'left';
 	context.setLineDash([]);
 	return { strips, guides };
+}
+
+/** @returns Where the distance was written, or nothing if it had no free place. */
+function drawGuide(
+	context: CanvasRenderingContext2D,
+	layout: MapLayout,
+	{ from, to, text }: ReturnType<typeof rulerGuides>[number],
+	taken: Box[]
+) {
+	const start = toCanvas(layout, from);
+	const end = toCanvas(layout, to);
+	context.beginPath();
+	context.moveTo(...start);
+	context.lineTo(...end);
+	context.stroke();
+	const size = { width: context.measureText(text).width + 6, height: 16 };
+	const box = placeGuideLabel(start, end, size, taken);
+	if (!box) return null;
+	context.fillStyle = '#fff';
+	context.fillRect(box.left, box.top, box.width, box.height);
+	context.fillStyle = '#000';
+	context.fillText(text, box.left + box.width / 2, box.top + 12);
+	return box;
 }
 
 function drawMarkers(context: CanvasRenderingContext2D, { layout, markers }: BedScene): void {

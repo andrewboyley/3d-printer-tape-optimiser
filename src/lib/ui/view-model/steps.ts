@@ -34,27 +34,9 @@ const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
  * @returns Every step's state and the next instruction.
  */
 export function progressOf(state: SessionState, printer: PrinterHint): Progress {
-	const measured = state.measurements.length > 0;
-	const planned = state.planned.length;
-	const placed = state.placed.length;
-	const pending = state.placed.some((piece) => piece.pending);
-	const scanOpen = !!state.lineScan && !state.lineScan.after;
-	const calibrated = !!(state.fitted || state.lineScan?.after);
-	const done = [
-		measured,
-		measured && !!state.planSummary,
-		calibrated,
-		!!state.planSummary && !planned && placed > 0 && !scanOpen,
-		state.rounds.length > 0 && !pending && !planned
-	];
-	const locked = [
-		false,
-		!measured,
-		!calibrated && !state.lineScan && !planned,
-		!planned && !placed,
-		!placed
-	];
-	const [current, next] = nextAction(state, printer, calibrated);
+	const done = stepsDone(state);
+	const locked = stepsLocked(state);
+	const [current, next] = nextAction(state, printer);
 	const steps = NAMES.map((name, i): Step => {
 		const resting = done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
 		return {
@@ -67,11 +49,35 @@ export function progressOf(state: SessionState, printer: PrinterHint): Progress 
 	return { steps, current, next };
 }
 
-function nextAction(
-	state: SessionState,
-	{ connected, homed }: PrinterHint,
-	calibrated: boolean
-): [number, string] {
+const isCalibrated = (state: SessionState) => !!(state.fitted || state.lineScan?.after);
+
+function stepsDone(state: SessionState): boolean[] {
+	const measured = state.measurements.length > 0;
+	const planned = state.planned.length;
+	const pending = state.placed.some((piece) => piece.pending);
+	const scanOpen = !!state.lineScan && !state.lineScan.after;
+	return [
+		measured,
+		measured && !!state.planSummary,
+		isCalibrated(state),
+		!!state.planSummary && !planned && state.placed.length > 0 && !scanOpen,
+		state.rounds.length > 0 && !pending && !planned
+	];
+}
+
+function stepsLocked(state: SessionState): boolean[] {
+	const planned = state.planned.length;
+	const placed = state.placed.length;
+	return [
+		false,
+		!state.measurements.length,
+		!isCalibrated(state) && !state.lineScan && !planned,
+		!planned && !placed,
+		!placed
+	];
+}
+
+function nextAction(state: SessionState, { connected, homed }: PrinterHint): [number, string] {
 	const { lineScan, planned, placed } = state;
 	if (!state.measurements.length) {
 		if (!connected) return [1, 'connect to the printer (top bar).'];
@@ -87,7 +93,7 @@ function nextAction(
 		];
 	}
 	if (!state.planSummary) return [2, 'press Re-plan.'];
-	if (planned.length && !placed.length && !calibrated)
+	if (planned.length && !placed.length && !isCalibrated(state))
 		return [3, 'press "1. Measure before" (or skip: place the tape in step 4).'];
 	if (planned.length) return [4, 'stick the planned pieces and mark each one placed.'];
 	if (placed.some((piece) => piece.pending))

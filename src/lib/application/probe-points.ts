@@ -16,6 +16,12 @@ export interface MeasurementControl {
 	onProgress?: (message: string) => void;
 }
 
+interface ProbeRun extends Required<Pick<MeasurementControl, 'onProgress'>> {
+	label: string;
+	startedAt: number;
+	signal?: AbortSignal;
+}
+
 const HEATING_TIMEOUT_MS = 20 * 60_000;
 const SOAK_TIMEOUT_MARGIN_MS = 60_000;
 const PROBE_TIMEOUT_MS = 2 * 60_000;
@@ -48,24 +54,39 @@ export async function probePoints(
 	const targets = points.map((point) => nozzlePositionFor(settings, limits, point));
 	return context.activity.run(async () => {
 		const startedAt = context.clock.now();
-		const heights: number[] = [];
 		const heats = settings.measureTemperature > 0;
 		onProgress(`${label}: starting`);
 		try {
 			if (heats) await heatAndSoak(context, settings, onProgress);
-			for (const [i, target] of targets.entries()) {
-				if (signal?.aborted) throw new MeasurementError('Stopped by user');
-				heights.push(await probeAt(context, settings, target, i));
-				const perPoint = (context.clock.now() - startedAt) / (i + 1);
-				const minutesLeft = Math.ceil((perPoint * (targets.length - i - 1)) / 60_000);
-				onProgress(`${label}: ${i + 1}/${targets.length}, about ${minutesLeft} min left`);
-			}
+			return await probeTargets(context, settings, targets, {
+				label,
+				startedAt,
+				signal,
+				onProgress
+			});
 		} finally {
-			await park(context, settings, heats);
+			await liftNozzle(context, settings);
+			if (heats) await switchBedOff(context);
 			onProgress('');
 		}
-		return heights;
 	});
+}
+
+async function probeTargets(
+	context: AppContext,
+	settings: Settings,
+	targets: readonly Point[],
+	{ label, startedAt, signal, onProgress }: ProbeRun
+): Promise<number[]> {
+	const heights: number[] = [];
+	for (const [i, target] of targets.entries()) {
+		if (signal?.aborted) throw new MeasurementError('Stopped by user');
+		heights.push(await probeAt(context, settings, target, i));
+		const perPoint = (context.clock.now() - startedAt) / (i + 1);
+		const minutesLeft = Math.ceil((perPoint * (targets.length - i - 1)) / 60_000);
+		onProgress(`${label}: ${i + 1}/${targets.length}, about ${minutesLeft} min left`);
+	}
+	return heights;
 }
 
 async function heatAndSoak(
@@ -97,12 +118,14 @@ async function probeAt(
 	return Number(result[1] ?? result[2]);
 }
 
+const liftNozzle = (context: AppContext, { safeHeight }: Settings) =>
+	runCleanup(context, `G1 Z${safeHeight + LIFT_AFTER_MEASURING} F900`);
+
+const switchBedOff = (context: AppContext) => runCleanup(context, 'M140 S0');
+
 /** Best effort: a failure here must not hide the error that ended the measurement. */
-async function park(context: AppContext, { safeHeight }: Settings, heated: boolean): Promise<void> {
-	const scripts = [`G1 Z${safeHeight + LIFT_AFTER_MEASURING} F900`];
-	if (heated) scripts.push('M140 S0');
-	for (const script of scripts)
-		await runGcode(context, script).catch((error: Error) =>
-			context.notices.notify(`ERROR: ${script} failed: ${error.message}`)
-		);
+async function runCleanup(context: AppContext, script: string): Promise<void> {
+	await runGcode(context, script).catch((error: Error) =>
+		context.notices.notify(`ERROR: ${script} failed: ${error.message}`)
+	);
 }
