@@ -1,40 +1,267 @@
-# Bed tape planner
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+    <img alt="Bed tape planner: measure your 3D printer bed with its own probe, then get a step-by-step plan of tape strips that flattens it" src="docs/assets/banner-light.svg" width="100%">
+  </picture>
+</p>
 
-Plans where to stick tape under the build plate to flatten a 3D printer bed. It works with any Klipper
-printer that has a Z probe and Moonraker: it probes (or imports) a height map, proposes strips,
-calibrates how tape really behaves from before/after measurements, and suggests screw turns.
+<p align="center">
+  <a href="https://github.com/andrewboyley/3d-printer-tape-optimiser/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/andrewboyley/3d-printer-tape-optimiser/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ed?logo=docker&logoColor=white">
+  <img alt="Klipper and Moonraker" src="https://img.shields.io/badge/Klipper-Moonraker-b12f36">
+</p>
 
-It is a port of a single-file web app, kept in `test-fixtures/` as the reference.
+<p align="center">
+  <a href="docs/assets/demo.mp4"><img alt="Demo: connect, measure the bed, read the plan, place the strips and measure again" src="docs/assets/demo.gif" width="900"></a>
+  <br>
+  <sub><a href="docs/assets/demo.mp4">Watch the full-quality video</a> · recorded against a simulated printer</sub>
+</p>
 
-## Development
+## Why
 
-Needs Node 24 and pnpm. End-to-end tests use the system Chromium at `/usr/bin/chromium`; no browser
-download is needed.
+A warped build plate ruins first layers, and bed mesh compensation only bends the print to match it.
+Tape under the plate fixes the shape itself, but finding where to put it by trial and error takes
+evenings. This app probes the bed, tells you which strips to stick where, and checks the result.
 
-| Command         | What it does                                  |
-| --------------- | --------------------------------------------- |
-| `pnpm dev`      | Development server                            |
-| `pnpm check`    | Type check (`svelte-check`)                   |
-| `pnpm lint`     | Prettier and ESLint, including the layer rule |
-| `pnpm format`   | Rewrite files with Prettier                   |
-| `pnpm test`     | Vitest unit and use-case tests                |
-| `pnpm test:e2e` | Build, preview and run Playwright             |
-| `pnpm verify`   | Check, lint, test, then e2e (which builds)    |
-| `pnpm build`    | Static single-page app in `build/`            |
-| `pnpm preview`  | Serve the build locally                       |
+It works with any Klipper printer that has a Z probe and Moonraker, and runs on your own computer.
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/); a husky hook runs
-commitlint.
+## Features
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [GLOSSARY.md](GLOSSARY.md) and [docs/adr](docs/adr).
+|                    |                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| **Measure**        | Probe a grid with heating and soaking, or import Klipper's bed mesh                   |
+| **Plan**           | Real strips of your roll, full or half width, within a layer limit                    |
+| **Place**          | Step through strips one at a time, with ruler distances from the left and front edges |
+| **Calibrate**      | Fits how much your tape and plate really rise from before/after measurements          |
+| **Screws**         | Turns in degrees for each levelling screw                                             |
+| **Keep**           | Saved in the browser; export and import as a file                                     |
+| **Phone friendly** | Follow the steps next to the printer                                                  |
+| **Private**        | No account, no server, no telemetry                                                   |
 
-## Connecting to the printer
+## Quick start
 
-Moonraker only accepts origins it trusts. Add the app's origin to `moonraker.conf` and restart
-Moonraker:
+Pick one.
+
+**pnpm** (Node 24):
+
+```sh
+pnpm install
+pnpm build
+pnpm preview   # http://localhost:4173
+```
+
+**Docker Compose** (for the printer host or a home server):
+
+```sh
+docker compose up -d   # http://localhost:8080, or set TAPE_PORT
+```
+
+**Docker**:
+
+```sh
+docker build -t tape-planner .
+docker run -d --restart unless-stopped -p 8080:8080 tape-planner
+```
+
+No printer at hand? `pnpm demo` starts the app with a simulated one, on your computer only.
+
+## Connecting to your printer
+
+> [!CAUTION]
+> The app moves your printer. Keep the bed clear while measuring and stay nearby. **EMERGENCY STOP** is
+> always visible at the top of the page.
+
+Enter the address you use for Mainsail or Fluidd. Moonraker only accepts origins it trusts, so add the
+address you open the app at to `moonraker.conf`, then restart Moonraker:
 
 ```ini
 [authorization]
 cors_domains:
   http://localhost:4173
+  http://localhost:8080
 ```
+
+If you serve the app from another machine, use that address instead. Serve it over plain HTTP on your
+own network: a page opened over HTTPS may not connect to `ws://`.
+
+## Screenshots
+
+| Height map and strips                                       | Plan                                                                 |
+| ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| ![Selected strip with its distances](docs/assets/strip.png) | ![Predicted height map after the planned tape](docs/assets/plan.png) |
+
+| Before and after                                                     | Phone                                                                   |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Height maps before and after taping](docs/assets/before-after.png) | <img alt="The app on a phone" src="docs/assets/mobile.png" width="260"> |
+
+## How it works: the logic
+
+```mermaid
+flowchart LR
+  M[Measure the grid] --> D[Remove the reference plane]
+  D --> P[Plan strips]
+  P --> C[Calibrate: line scan across strip 1]
+  C --> T[Place the tape]
+  T --> V[Verify: measure again]
+  V -->|fit h and ℓ, re-plan| D
+```
+
+The figures use a simulated bed. The formulas and the fine print are in
+**[docs/how-it-works.md](docs/how-it-works.md)**.
+
+### Measure
+
+The probe samples a grid. It cannot reach everywhere, because it sits beside the nozzle.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/measure-dark.svg">
+  <img alt="Probe reach and the raw height map" src="docs/assets/figures/measure-light.svg" width="760">
+</picture>
+
+### Remove the plane
+
+Tilt and overall height are for homing and the screws. Tape only has to fix what is left.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/plane-dark.svg">
+  <img alt="Height maps before and after removing the reference plane" src="docs/assets/figures/plane-light.svg" width="760">
+</picture>
+
+### Model the tape
+
+The plate bridges over tape, so a strip rises less than its thickness and spreads past its edges.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/tape-model-dark.svg">
+  <img alt="Rise of the plate across a strip for one to three layers" src="docs/assets/figures/tape-model-light.svg" width="760">
+</picture>
+
+### List what can be cut
+
+Every strip your roll allows, in 10 mm steps.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/candidates-dark.svg">
+  <img alt="Some of the candidate strips" src="docs/assets/figures/candidates-light.svg" width="760">
+</picture>
+
+### Plan
+
+Add the strip that helps most, repeat, then try swapping each one for something better.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/plan-steps-dark.svg">
+  <img alt="What is left to flatten as strips are added" src="docs/assets/figures/plan-steps-light.svg" width="760">
+</picture>
+
+It stops when another strip would only be chasing probe noise.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/convergence-dark.svg">
+  <img alt="Flatness against the number of strips" src="docs/assets/figures/convergence-light.svg" width="760">
+</picture>
+
+### Calibrate
+
+Probe a line, stick the first strip, probe it again, and fit the model to the difference.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/calibrate-dark.svg">
+  <img alt="Line scan and fitted model" src="docs/assets/figures/calibrate-light.svg" width="760">
+</picture>
+
+### Verify
+
+Measure again, compare with the prediction, and re-plan.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/verify-dark.svg">
+  <img alt="Predicted against measured" src="docs/assets/figures/verify-light.svg" width="760">
+</picture>
+
+### Screws
+
+If you let it assume the screws will be turned, it says how far.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/screws-dark.svg">
+  <img alt="Screw turns" src="docs/assets/figures/screws-light.svg" width="760">
+</picture>
+
+## Architecture
+
+Dependencies point inward. The domain is pure maths, and ESLint enforces the arrows.
+
+```mermaid
+flowchart LR
+  UI[UI: Svelte components and view models] --> APP[Application: use cases and ports]
+  APP --> DOMAIN[Domain: planner, tape model, session]
+  INFRA[Infrastructure: Moonraker, localStorage, clock] -.implements ports.-> APP
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md), the [glossary](GLOSSARY.md) and the
+[decision records](docs/adr).
+
+## Development
+
+| Command                       | What it does                                    |
+| ----------------------------- | ----------------------------------------------- |
+| `pnpm dev`                    | Development server                              |
+| `pnpm check`                  | Type check                                      |
+| `pnpm lint` / `pnpm format`   | Prettier and ESLint, including the layer rule   |
+| `pnpm test`                   | Vitest tests                                    |
+| `pnpm test:e2e`               | Build, preview and run Playwright               |
+| `pnpm test:e2e:docker`        | The same browser tests against the container    |
+| `pnpm verify`                 | All of the checks above; needs Docker           |
+| `pnpm demo`                   | The app with a simulated printer                |
+| `pnpm media` / `pnpm figures` | Regenerate the screenshots / the figures        |
+| `pnpm demo:video`             | Regenerate the [demo video](docs/demo-video.md) |
+
+Browser tests use `/usr/bin/chromium` if present; otherwise run
+`pnpm exec playwright install chromium` once.
+
+### Testing policy
+
+Tests live at five seams only: application use cases (through ports, with fakes), the domain planner
+and fit (including parity with the original planner), the session file codec and migrations, the
+Moonraker adapter against a fake websocket server, and the built app in a browser with a fake
+Moonraker. No test talks to a real printer.
+
+## FAQ
+
+**Which printers work?** Klipper with a Z probe (BLTouch, inductive, load cell) and Moonraker.
+
+**What tape?** Any thin, even, heat-resistant tape; aluminium or Kapton are common. Enter its width and
+thickness under _Tape settings_. The thickness is only the first guess.
+
+**Where does the tape go?** Under the printing surface, never on it. With a removable sheet, tape the
+base the sheet sits on; otherwise tape under the plate.
+
+**It says it cannot connect.** Check `cors_domains` above, and that you opened the app over `http://`.
+
+**Do I need to calibrate?** No. The plan then rests on guesses, and the verify step corrects them.
+
+**Is my data sent anywhere?** No. The app talks only to the printer address you type.
+
+## Contributing
+
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), the
+[code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+
+## Licence
+
+[MIT](LICENSE)
+
+## Acknowledgements
+
+This is a port of a single-file planner, kept in [`test-fixtures/`](test-fixtures) as the reference.
+The method draws on Hetényi's _Beams on Elastic Foundation_,
+[Winkler and Pasternak plate models](https://www.mdpi.com/2227-7390/8/4/566), [cebess's foil maps](https://cebess.wordpress.com/2025/11/11/fine-tuning-your-3d-printer-bed-using-aluminum-foil-and-fluidd/),
+[k2-improvements](https://github.com/jamincollins/k2-improvements/tree/main/bed_leveling), the [Alex2Lab K2 tape tool](https://forum.creality.com/t/one-month-with-the-k2-pro-combo-tuning-bed-leveling-and-first-impressions/46770), [wejn/prusa-mbl](https://github.com/wejn/prusa-mbl),
+[COBEM 2007](https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf), the Klipper [Bed Mesh](https://www.klipper3d.org/Bed_Mesh.html) and [G-Codes](https://www.klipper3d.org/G-Codes.html) documentation and
+the [Mint shimming guide](https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide).
+
+The demo video is made with [HyperFrames](https://hyperframes.heygen.com/) (Apache-2.0).
