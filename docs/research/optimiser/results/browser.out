@@ -1,0 +1,4 @@
+{"file": "s.full-bowl-12-1.json", "solver": "highs", "status": "Time limit reached", "seconds": 60.188779548, "strips": 16, "pv": 0.0338931558, "rms": 0.0078388074, "maxLayers": 4, "heapMB": 414.015488}
+{"file": "s.full-bowl-12-1.json", "solver": "yalps", "status": "timedout", "seconds": 60.222429924, "strips": 0, "pv": 0.1942382147, "rms": 0.0472559725, "maxLayers": 0, "heapMB": 120.15616}
+{"file": "s.full-demo-12-1.json", "solver": "highs", "status": "Optimal", "seconds": 0.700387616, "strips": 16, "pv": 0.2890961396, "rms": 0.0651668352, "maxLayers": 4, "heapMB": 190.820352}
+{"file": "s.full-demo-12-1.json", "solver": "yalps", "status": "optimal", "seconds": 0.10991796, "strips": 16, "pv": 0.2890961396, "rms": 0.0651668352, "maxLayers": 4, "heapMB": 98.217984}
