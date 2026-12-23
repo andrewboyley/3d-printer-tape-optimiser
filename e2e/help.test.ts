@@ -64,7 +64,7 @@ test('the plot follows its sliders', async ({ page }) => {
 		await expect(curve).not.toHaveAttribute('points', before!);
 	}
 	await page.getByRole('slider', { name: 'Strip width' }).fill('200');
-	await expect(readout).toContainText(/1\d\d %/);
+	await expect(readout).toContainText(/1\d\d\s%/);
 });
 
 test('the header link opens the help and the back link returns', async ({ page }) => {
