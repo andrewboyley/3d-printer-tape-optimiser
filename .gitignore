@@ -1,6 +1,7 @@
 node_modules/
 .svelte-kit/
 build/
+build-hosted/
 test-results/
 playwright-report/
 .env*

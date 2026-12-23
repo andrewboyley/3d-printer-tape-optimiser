@@ -8,6 +8,7 @@
 	import { tapeModelOf } from '../../domain/session/state.ts';
 	import { screwTweaks } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import NumberSetting from './NumberSetting.svelte';
@@ -32,7 +33,11 @@
 				)} mm)
 			</span>
 		{:else}
-			<span class="muted">(starting guesses: calibrate in step 3)</span>
+			<span class="muted">
+				(starting guesses: {HOSTED
+					? 'refined by a mesh taken after taping'
+					: 'calibrate in step 3'})
+			</span>
 		{/if}
 	</div>
 	<CommandButton
@@ -92,7 +97,11 @@
 	</div>
 	<div id="screws">
 		{#if tweaks.length}
-			<h3>Screw tweak assumed by this plan (do it before taping, then re-measure)</h3>
+			<h3>
+				Screw tweak assumed by this plan (do it before taping, then {HOSTED
+					? 'upload a new mesh'
+					: 're-measure'})
+			</h3>
 			{#each tweaks as tweak (tweak)}<div>{tweak}</div>{/each}
 		{/if}
 	</div>

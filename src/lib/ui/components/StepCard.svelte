@@ -5,6 +5,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { progressOf } from '../view-model/steps.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import InfoTip from './InfoTip.svelte';
 
@@ -25,7 +26,8 @@
 	const progress = $derived(
 		progressOf(app.session, {
 			connected: app.connection === 'connected',
-			homed: app.status.homedAxes === 'xyz'
+			homed: app.status.homedAxes === 'xyz',
+			offline: HOSTED
 		})
 	);
 	const current = $derived(progress.current === step);

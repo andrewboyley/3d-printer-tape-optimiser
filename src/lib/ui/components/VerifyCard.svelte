@@ -3,6 +3,7 @@
 -->
 <script lang="ts">
 	import { fitRows } from '../view-model/reports.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import StepCard from './StepCard.svelte';
 
@@ -12,8 +13,11 @@
 
 <StepCard step={5} title="Verify" infoLabel="About verifying">
 	{#snippet info()}
-		Re-measure the same grid (step 1). The difference from the previous grid is used to fit the tape
-		model, then the plan is recomputed from the new measurement.
+		{HOSTED
+			? 'Probe a mesh with the same settings and upload it (step 1).'
+			: 'Re-measure the same grid (step 1).'}
+		The difference from the previous grid is used to fit the tape model, then the plan is recomputed from
+		the new measurement.
 	{/snippet}
 	<div id="fitInfo" class="scroll">
 		{#if rows.length}

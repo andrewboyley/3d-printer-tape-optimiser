@@ -4,13 +4,15 @@
 -->
 <script lang="ts">
 	import { progressOf } from '../view-model/steps.ts';
+	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 
 	const { app } = useUi();
 	const progress = $derived(
 		progressOf(app.session, {
 			connected: app.connection === 'connected',
-			homed: app.status.homedAxes === 'xyz'
+			homed: app.status.homedAxes === 'xyz',
+			offline: HOSTED
 		})
 	);
 </script>

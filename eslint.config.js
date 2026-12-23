@@ -22,6 +22,7 @@ const restrictImports = (...patterns) => ({
 export default defineConfig(
 	globalIgnores([
 		'build/',
+		'build-hosted/',
 		'demo/build/',
 		'.svelte-kit/',
 		'test-fixtures/',
