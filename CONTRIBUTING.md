@@ -1,0 +1,39 @@
+# Contributing
+
+Thanks for helping. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Setup
+
+Node 24, pnpm (`corepack enable`) and, for the full check, Docker.
+
+```sh
+pnpm install
+pnpm exec playwright install chromium   # not needed if /usr/bin/chromium exists
+pnpm demo                               # the app with a simulated printer
+```
+
+Before opening a pull request, run `pnpm verify`.
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/), header at most 100 characters. A husky
+hook runs commitlint. Keep commits small and focused.
+
+## Tests
+
+Write the failing test first. Tests belong at these seams and nowhere else:
+
+1. Application use cases, through ports with fakes.
+2. The domain planner and fit, including parity with the original planner.
+3. The session file codec, schema and migrations.
+4. The Moonraker adapter against a fake websocket server.
+5. The built app in a browser, with the fake Moonraker.
+
+Take expected values from the specification or the original, not from a copy of the code's formula.
+Never point a test or script at a real printer or any host other than this computer.
+
+## Architecture
+
+Dependencies point inward: `ui` and `infrastructure` use `application`, which uses `domain`. ESLint
+enforces it. Read [ARCHITECTURE.md](ARCHITECTURE.md) and use the words in [GLOSSARY.md](GLOSSARY.md).
+Record decisions that are hard to reverse in [docs/adr](docs/adr).

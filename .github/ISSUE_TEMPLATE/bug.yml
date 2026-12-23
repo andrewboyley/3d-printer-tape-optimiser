@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Printer, probe and Klipper / Moonraker versions
+  - type: input
+    attributes:
+      label: Browser, and how you run the app (pnpm, Docker, Compose)
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log from the app
+      description: Copy the Log card. Remove anything private, such as addresses.
+      render: text
