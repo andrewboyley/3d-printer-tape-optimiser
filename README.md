@@ -316,4 +316,5 @@ The method draws on Hetényi's _Beams on Elastic Foundation_,
 [COBEM 2007](https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf), the Klipper [Bed Mesh](https://www.klipper3d.org/Bed_Mesh.html) and [G-Codes](https://www.klipper3d.org/G-Codes.html) documentation and
 the [Mint shimming guide](https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide).
 
+The 3D view is drawn with [three.js](https://threejs.org/) (MIT).
 The demo video is made with [HyperFrames](https://hyperframes.heygen.com/) (Apache-2.0).

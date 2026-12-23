@@ -119,14 +119,16 @@
 		// The names and heights matter most: the strip numbers move out of their way. These labels are
 		// wider than a number, so their ends are kept clear too.
 		const middles = strips.map((strip) => scene!.project(strip.label));
-		const numbers = spreadLabels(
-			middles,
-			[front, left, ...marks.map((mark) => mark.at)].flatMap(([x, y]): Point[] => [
-				[x - WIDE, y],
-				[x, y],
-				[x + WIDE, y]
-			])
-		);
+		const wide = ([x, y]: Point, reach = WIDE): Point[] => [
+			[x - reach, y],
+			[x, y],
+			[x + reach, y]
+		];
+		const numbers = spreadLabels(middles, [
+			// The front edge has the longest name.
+			...wide(front, 2 * WIDE),
+			...[left, ...marks.map((mark) => mark.at)].flatMap((at) => wide(at))
+		]);
 		const placed = new Map(
 			strips.map((strip, i) => [strip.key, { ...strip, at: numbers[i], from: middles[i] }])
 		);
@@ -153,10 +155,16 @@
 		}
 		const lost = () => (failure = 'lost');
 		canvas.addEventListener('webglcontextlost', lost);
-		const made = createBedScene(canvas, context, () => {
-			// Painting happens inside effects, which must not come to depend on the counter.
-			frame = untrack(() => frame) + 1;
-		});
+		let made: ReturnType<typeof createBedScene>;
+		try {
+			made = createBedScene(canvas, context, () => {
+				// Painting happens inside effects, which must not come to depend on the counter.
+				frame = untrack(() => frame) + 1;
+			});
+		} catch {
+			failure = 'missing';
+			return;
+		}
 		scene = made;
 		return () => {
 			canvas.removeEventListener('webglcontextlost', lost);
@@ -348,7 +356,7 @@
 			<span class="touch">Two fingers turn and zoom; one finger scrolls the page.</span>
 		</p>
 		{#if extremes}<p id="extremes">{extremes.text}</p>{/if}
-		{#if app.groups.all.length}
+		{#if app.groups.all.length && showStrips}
 			<p class="hint muted">
 				{#if app.groups.planned.length}
 					{heights?.what === 'predicted'
@@ -400,6 +408,10 @@
 		font-weight: bold;
 		font-size: 12px;
 		letter-spacing: 0.05em;
+		background: #d5dadd;
+		border-radius: 3px;
+		padding: 0 3px;
+		z-index: 2;
 	}
 	.spot {
 		font-size: 12px;

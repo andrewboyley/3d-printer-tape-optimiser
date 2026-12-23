@@ -50,7 +50,6 @@ test('switches to 3D and back, and shows what each mode shows', async ({ page })
 	await expect(page.locator('.bed3d')).toContainText(/Lowest: .+ Highest: /);
 	const surface = canvas(page);
 	await expect(surface).toHaveAttribute('data-surface', /[1-9]\d+/);
-	const factor = (await surface.getAttribute('data-factor'))!;
 	// Planned strips float above what they cross; the placed one lies in the surface.
 	await expect(surface).toHaveAttribute('data-levels', '✓1:0,2:1,3:2,4:1');
 	await option(page, 'Tape only').check();

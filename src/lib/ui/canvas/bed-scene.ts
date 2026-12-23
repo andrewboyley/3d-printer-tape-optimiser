@@ -209,7 +209,8 @@ export function createBedScene(
 			controls.dispose();
 			release(content);
 			renderer.dispose();
-			renderer.forceContextLoss();
+			// Frees the context now; a lost one is gone already, and asking again only warns.
+			if (!context.isContextLost()) renderer.forceContextLoss();
 		}
 	};
 }
