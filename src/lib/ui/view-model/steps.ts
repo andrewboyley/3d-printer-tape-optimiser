@@ -16,7 +16,7 @@ import {
 export const STRIPS_BEFORE_REMEASURE = 4;
 
 /** How a step is shown. */
-export type StepState = 'current' | 'done' | 'locked' | 'todo';
+export type StepState = 'current' | 'done' | 'locked' | 'optional' | 'todo';
 
 /** One entry of the tracker. */
 export interface Step {
@@ -40,6 +40,7 @@ export interface Progress {
 
 const PEELED = 'Tape peeled off? Start over and measure again.';
 const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
+const LINE_SCAN = 3;
 
 /**
  * @param state - Session.
@@ -51,7 +52,8 @@ export function progressOf(state: SessionState, printer: PrinterReadiness): Prog
 	const locked = stepsLocked(state, printer);
 	const [current, next] = nextAction(state, printer);
 	const steps = NAMES.map((name, i): Step => {
-		const resting = done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
+		const open = i + 1 === LINE_SCAN ? 'optional' : 'todo';
+		const resting = done[i] ? 'done' : locked[i] ? 'locked' : open;
 		return {
 			number: i + 1,
 			name,
@@ -103,7 +105,8 @@ function stepsDone(state: SessionState, { offline }: PrinterReadiness): boolean[
 	return [
 		measured,
 		measured && !!state.planSummary,
-		isCalibrated(state),
+		// A scan whose result was not believed leaves the step open.
+		!!state.fitted,
 		!!state.planSummary && !planned && state.placed.length > 0 && !scanOpen,
 		state.rounds.length > 0 && !pending && !planned
 	];
@@ -139,8 +142,6 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		];
 	}
 	if (!state.planSummary) return [2, 'press Re-plan.'];
-	if (!offline && planned.length && !placed.length && !isCalibrated(state))
-		return [3, 'press "1. Measure before" (or skip: place the tape in step 4).'];
 	const first = remeasure(state, printer);
 	if (first?.left === 0)
 		return [

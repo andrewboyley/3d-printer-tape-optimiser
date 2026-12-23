@@ -11,6 +11,7 @@
 		current: 'do this next',
 		done: 'done',
 		locked: 'needs an earlier step first',
+		optional: 'optional, you can skip it',
 		todo: 'not done yet'
 	};
 </script>

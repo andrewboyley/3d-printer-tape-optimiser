@@ -1,3 +1,5 @@
+import { predictedRise } from '../src/lib/domain/tape-model.ts';
+import type { Rect } from '../src/lib/domain/types.ts';
 import {
 	bedCard,
 	connect,
@@ -16,7 +18,9 @@ test('measuring the grid probes every point and plans', async ({ page, printer }
 	await expect(page.locator('#gridInfo')).toContainText('144 points');
 	await measureGrid(page);
 	expect(printer.probeCount).toBe(144);
-	await expect(page.locator('#steps li.current')).toHaveText('3 Calibrate');
+	await expect(page.locator('#steps li.current')).toHaveText('4 Place');
+	await expect(page.locator('#steps li').nth(2)).toHaveClass('optional');
+	await expect(page.locator('#bLineBefore')).not.toHaveClass(/primary/);
 	await expect(page.locator('#bPlan')).toBeEnabled();
 	await expect(page.locator('#planStats')).toContainText('predicted');
 	await expect(page.locator('[data-why="bLineBefore bLineAfter"]')).toContainText(
@@ -158,7 +162,11 @@ test('a missing mesh is reported', async ({ page, printer, dialogs }) => {
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(0);
 });
 
-test('calibrate, place the rest and verify', async ({ page, printer }) => {
+/** What one layer of the entered tape does to the surface, close enough to be believed. */
+const taped = (flat: (x: number, y: number) => number, strip: Rect) => (x: number, y: number) =>
+	flat(x, y) + predictedRise([strip], [x, y], { height: 0.05, bridgingLength: 30 });
+
+test('scan a line, place the rest and verify', async ({ page, printer }) => {
 	await connectAndHome(page, printer);
 	await measureGrid(page);
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(0);
@@ -166,23 +174,40 @@ test('calibrate, place the rest and verify', async ({ page, printer }) => {
 	await page.locator('#bLineBefore').click();
 	await expect(page.locator('#lineInfo')).toHaveText('"Before" line measured.');
 	await expect(page.locator('#bLineAfter')).toBeDisabled();
+	await expect(page.locator('#bLineAfter')).toHaveClass(/primary/);
+	await expect(page.locator('#steps li.current')).toHaveText('3 Calibrate');
 	await page
 		.locator('#plannedList')
 		.getByRole('button', { name: /^Mark .*placed$/ })
 		.first()
 		.click();
-	const flat = printer.surface;
-	printer.surface = (x, y) => flat(x, y) + 0.03;
+	const [strip] = (await exportSession(page)).placed;
+	printer.surface = taped(printer.surface, strip);
 	await page.locator('#bLineAfter').click();
-	await expect(page.locator('#lineInfo')).toContainText('Calibrated');
+	await expect(page.locator('#lineInfo')).toContainText('Line measured. See');
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(1);
+	await expect(page.locator('#fitRejected')).toBeEmpty();
 
 	await page
 		.locator('#plannedList')
 		.getByRole('button', { name: /^Mark .*placed$/ })
 		.first()
 		.click();
-	await expect(page.locator('#placedList .piece')).toHaveCount(2);
+	await expect.poll(async () => (await exportSession(page)).placed.length).toBeGreaterThan(1);
 	await measureGrid(page);
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(2);
+});
+
+test('a result far from the tape figures is explained and not used', async ({ page, printer }) => {
+	await connectAndHome(page, printer);
+	await measureGrid(page);
+	await page
+		.locator('#plannedList')
+		.getByRole('button', { name: /^Mark .*placed$/ })
+		.first()
+		.click();
+	await measureGrid(page);
+	await expect(page.locator('#fitRejected')).toContainText('expected 0.025 to 0.080 mm');
+	await expect(page.locator('#fitInfo tbody tr')).toContainText('(not used)');
+	await expect(page.locator('#params')).toContainText('starting guesses');
 });

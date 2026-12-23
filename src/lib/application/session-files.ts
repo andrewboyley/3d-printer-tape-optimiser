@@ -1,6 +1,6 @@
 /** @module Use cases on the session as a whole: settings, export, import, reset. */
 import { decodeSessionFile, encodeSession } from '../domain/session-codec.ts';
-import { recordPlanInputs } from '../domain/session/fitting.ts';
+import { recordPlanInputs, refit } from '../domain/session/fitting.ts';
 import { createSession, startedOver } from '../domain/session/state.ts';
 import { changeSettings, type Settings } from '../domain/settings.ts';
 import type { AppContext } from './context.ts';
@@ -13,7 +13,10 @@ import { requireIdle } from './guards.ts';
  */
 export function updateSettings({ store }: AppContext, patch: Partial<Settings>): void {
 	const settings = changeSettings(store.state.settings, patch);
-	store.replace({ ...recordPlanInputs(store.state), settings });
+	const next = { ...recordPlanInputs(store.state), settings };
+	// The fit is judged against the entered tape figures, so changing them refits.
+	if ('tapeHeight' in patch || 'bridgingLength' in patch) store.apply(refit(next));
+	else store.replace(next);
 }
 
 /**

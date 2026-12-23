@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { measurementGrid } from '../sampling.ts';
 import { changeSettings } from '../settings.ts';
+import { decodeSessionFile, encodeSession } from '../session-codec.ts';
 import { tapedHeights, TRUE_MODEL } from '../testing/synthetic-bed.ts';
 import { finishLineScan, recordMeasurement, startLineScan } from './measurements.ts';
 import type { MeasurementKind } from './state.ts';
@@ -16,7 +17,7 @@ import {
 	piecesSinceLineScan
 } from './state.ts';
 import { movePieceSide, placePiece, removePiece } from './pieces.ts';
-import { replan } from './fitting.ts';
+import { refit, rejectionText, replan } from './fitting.ts';
 
 const reach = { x0: 10, x1: 225, y0: 10, y1: 225 };
 
@@ -150,5 +151,73 @@ describe('session predicates', () => {
 		expect(piecesSinceLineScan({ ...state, lineScan: scan })).toEqual(state.placed);
 		const under = { ...scan, placedIdsBefore: [1] };
 		expect(piecesSinceLineScan({ ...state, lineScan: under })).toEqual([]);
+	});
+});
+
+describe('a measurement far from the entered tape figures', () => {
+	/** The next strip goes on while the bed bows by 0.1 mm, which looks like very thick tape. */
+	function bowed(state: SessionState): Transition {
+		const taped = placePiece(state, state.planned[0].id);
+		const grid = measurementGrid(taped.settings, reach);
+		const heights = tapedHeights(grid.points, taped.placed).map((z, i) => {
+			const [x, y] = grid.points[i];
+			return z - 0.1 * (((x - 117) / 117) ** 2 + ((y - 117) / 117) ** 2);
+		});
+		return recordMeasurement(taped, 'grid', {
+			...grid,
+			takenAt: 0,
+			heights,
+			bedTemperature: 0
+		});
+	}
+
+	it('keeps the previous model and says why', () => {
+		const { state, notices } = bowed(verified);
+		expect(state.rounds).toHaveLength(2);
+		expect(state.fitted).toEqual(verified.fitted);
+		expect(notices.join()).toMatch(/not used.*expected 0\.025 to 0\.080 mm and 15 to 60 mm/);
+	});
+
+	it('leaves the guesses when there is nothing else', () => {
+		expect(bowed(planned).state.fitted).toBeNull();
+	});
+
+	it('is used once the entered figures allow it', () => {
+		const rounds = [{ ...verified.rounds[0], rise: verified.rounds[0].rise.map((z) => 2 * z) }];
+		const thick = refit({ ...verified, rounds, fitted: null });
+		expect(thick.state.fitted).toBeNull();
+		const settings = changeSettings(thick.state.settings, { tapeHeight: 0.14 });
+		const { fitted } = refit({ ...thick.state, settings }).state;
+		expect(fitted!.height).toBeCloseTo(0.14, 2);
+	});
+
+	it('does not spoil a later good round', () => {
+		const spoiled = bowed(verified).state;
+		const taped = placePiece(spoiled, spoiled.planned[0].id);
+		const before = taped.measurements.at(-1)!;
+		const added = taped.placed.filter((piece) => piece.pending);
+		const heights = tapedHeights(before.points, added).map(
+			(z, i) => before.heights[i] + z - tapedHeights(before.points, [])[i]
+		);
+		const { state } = recordMeasurement(taped, 'grid', { ...before, heights });
+		expect(state.rounds).toHaveLength(3);
+		expect(Math.abs(state.fitted!.height - TRUE_MODEL.height)).toBeLessThan(0.002);
+	});
+
+	it('drops a model an older version believed, on loading', () => {
+		const spoiled = bowed(planned).state;
+		const old = { ...spoiled, fitted: { height: 0.4, bridgingLength: 30, rms: 0, sampleCount: 9 } };
+		expect(decodeSessionFile(encodeSession(old)).state.fitted).toBeNull();
+		expect(decodeSessionFile(encodeSession(verified)).state.fitted).toEqual(verified.fitted);
+	});
+
+	it('does not fail on a round without points', () => {
+		const rounds = [{ kind: 'grid' as const, points: [], rise: [], addedIds: [] }];
+		expect(refit({ ...planned, rounds }).state.fitted).toBeNull();
+	});
+
+	it('names what was measured', () => {
+		const measured = { height: 0.095, bridgingLength: 30, rms: 0, sampleCount: 1 };
+		expect(rejectionText(planned, measured)).toContain('0.095 mm');
 	});
 });

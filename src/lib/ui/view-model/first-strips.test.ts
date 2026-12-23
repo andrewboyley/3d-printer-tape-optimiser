@@ -78,6 +78,13 @@ describe('measuring again after the first strips', () => {
 		);
 	});
 
+	it('sends a printer user from the plan to the tape, not to the line scan', () => {
+		const { current, steps } = progressOf(placing(0, 10), printer);
+		expect(current).toBe(4);
+		expect(steps[2]).toMatchObject({ state: 'optional', done: false });
+		expect(progressOf(placing(0, 3), printer).next).toBe(usual);
+	});
+
 	it('asks a printer user whose mesh was not probed here for a new mesh', () => {
 		const state = placing(4, 10);
 		const measurements = [{ ...state.measurements[0], source: 'mesh t' }];
