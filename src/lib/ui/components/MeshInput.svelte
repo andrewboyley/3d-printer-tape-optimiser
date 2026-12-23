@@ -3,11 +3,15 @@
 	whatever the text does not say (area, row order) before recording it. No props.
 -->
 <script lang="ts">
-	import { importMeshText } from '../../application/import-mesh-text.ts';
-	import { parseMeshText, type ParsedMesh } from '../../domain/mesh-text.ts';
+	import {
+		importMesh,
+		missingAnswers,
+		previewMesh,
+		type MeshAnswers,
+		type MeshPreview
+	} from '../../application/import-mesh-text.ts';
 	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
-	import { areaOf, detectedText } from '../view-model/mesh-input.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
 
@@ -20,23 +24,27 @@
 	let typed = $state<Record<number, number | null>>({});
 	let file: HTMLInputElement;
 
-	const detected = $derived.by((): { mesh?: ParsedMesh; error?: string } => {
+	const read = $derived.by((): { preview?: MeshPreview; error?: string } => {
 		if (!text.trim()) return {};
 		try {
-			return { mesh: parseMeshText(text) };
+			return { preview: previewMesh(app.live, text) };
 		} catch (error) {
 			return { error: (error as Error).message };
 		}
 	});
-	const needsArea = $derived(!!detected.mesh && !detected.mesh.meshMin);
-	const defaults = $derived(detected.mesh ? areaOf(detected.mesh, app.session) : []);
+	const defaults = $derived.by(() => {
+		const found = read.preview?.defaultArea;
+		return found ? [...found.meshMin, ...found.meshMax] : [];
+	});
 	const area = $derived(FIELDS.map((_, i) => (i in typed ? typed[i] : defaults[i])));
+	const answers = $derived.by((): MeshAnswers => {
+		const [x0, y0, x1, y1] = area.map((value) => value ?? NaN);
+		return { meshMin: [x0, y0], meshMax: [x1, y1], frontRowFirst, source: fileName };
+	});
 	const why = $derived.by(() => {
 		if (app.blockers.meshFile) return app.blockers.meshFile;
-		if (!detected.mesh) return detected.error ? 'the text is not readable' : 'paste a mesh first';
-		if (detected.mesh.rowOrderUnknown && frontRowFirst === undefined)
-			return 'say which row is the front';
-		return '';
+		if (!read.preview) return read.error ? 'the text is not readable' : 'paste a mesh first';
+		return missingAnswers(read.preview, answers);
 	});
 
 	function changed() {
@@ -55,15 +63,9 @@
 		fileName = chosen.name;
 	}
 
-	function read() {
-		const [x0, y0, x1, y1] = area.map((value) => value ?? NaN);
+	function record() {
 		return app.run((context) => {
-			importMeshText(context, text, {
-				meshMin: [x0, y0],
-				meshMax: [x1, y1],
-				frontRowFirst,
-				source: fileName
-			});
+			importMesh(context, read.preview!, answers);
 			text = '';
 			changed();
 		});
@@ -98,13 +100,13 @@
 		placeholder="Klipper, Marlin, Prusa or RepRapFirmware mesh, or a grid of numbers"
 		title="Paste the printer's mesh output here; nothing is sent anywhere"
 		aria-describedby="meshDetected"
-		aria-invalid={!!detected.error}
+		aria-invalid={!!read.error}
 		bind:value={text}
 		oninput={changed}></textarea>
-	<div id="meshDetected" role="status" class={detected.error ? 'warn' : 'ok'}>
-		{detected.error ?? (detected.mesh ? detectedText(detected.mesh) : '')}
+	<div id="meshDetected" role="status" class={read.error ? 'warn' : 'ok'}>
+		{read.error ?? read.preview?.detected ?? ''}
 	</div>
-	{#if needsArea}
+	{#if read.preview?.missing.includes('area')}
 		<fieldset>
 			<legend>Where are the first and last points? (printer coordinates, mm)</legend>
 			{#each FIELDS as name, i (name)}
@@ -125,7 +127,7 @@
 			<div class="muted">The text does not say. Check these against your mesh settings.</div>
 		</fieldset>
 	{/if}
-	{#if detected.mesh?.rowOrderUnknown}
+	{#if read.preview?.missing.includes('rowOrder')}
 		<fieldset>
 			<legend>The first row of the grid is the</legend>
 			{#each [[true, 'front of the bed'], [false, 'back of the bed']] as const as [value, name] (name)}
@@ -136,7 +138,7 @@
 			{/each}
 		</fieldset>
 	{/if}
-	<CommandButton id="bMeshRead" {why} onclick={read}>Read mesh</CommandButton>
+	<CommandButton id="bMeshRead" {why} onclick={record}>Read mesh</CommandButton>
 	<span class="muted">or</span>
 	<button
 		id="bMeshFile"
