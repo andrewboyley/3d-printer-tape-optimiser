@@ -2,6 +2,10 @@
 	@component The map canvas: hover readout and tooltip, strip selection by click and arrow keys,
 	screw markers that can be dragged or added. Hovering is for mice only, so that touch devices get no
 	sticky tooltips. No props.
+
+	`data-labels` holds the boxes of the painted strip numbers and ruler distances. A canvas cannot be
+	queried, so this is how the browser test checks that they do not overlap. It is written only when
+	they move.
 -->
 <script lang="ts">
 	import { on } from 'svelte/events';
@@ -53,7 +57,7 @@
 	});
 
 	$effect(() => {
-		const labels = drawBed(sizeCanvas(canvas, layout.width, layout.height), {
+		const painted = drawBed(sizeCanvas(canvas, layout.width, layout.height), {
 			layout,
 			mode: map.mode,
 			map: heights,
@@ -63,7 +67,8 @@
 			hovered: map.hovered,
 			markers
 		});
-		canvas.dataset.labels = JSON.stringify(labels);
+		const labels = JSON.stringify(painted);
+		if (canvas.dataset.labels !== labels) canvas.dataset.labels = labels;
 	});
 
 	const position = (event: { clientX: number; clientY: number }): Point => {
