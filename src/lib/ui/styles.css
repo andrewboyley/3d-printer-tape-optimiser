@@ -658,6 +658,13 @@ details.i > summary.term {
 #stripPanel .next {
 	margin: 0 0 4px;
 }
+/* Takes the place of the title, which the stepper shows too, so the map stays on a phone's screen. */
+#stripPanel .next.now {
+	padding-block: 1px;
+}
+#stripPanel .next.now ~ .t {
+	display: none;
+}
 #stripPanel .t {
 	display: inline;
 	margin-right: 8px;

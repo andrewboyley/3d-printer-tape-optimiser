@@ -23,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - An example mesh, to try the app without a printer.
 - Pointing at a strip's number highlights that strip, on the map even where others lie over it, and
   in the "sticks on top of" notes.
-- "Unmark all placed" puts every strip not yet measured back into the plan.
+- "Unmark all" puts every strip not yet measured back into the plan.
 - "Start over" by the bed map clears measurements and strips and keeps all settings. "Reset session"
   is now "Reset everything".
 - A real mesh and the example mesh replace each other instead of being compared.
@@ -33,6 +33,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- While the tape figures are guesses and the plan has more than four strips, the app advises
+  measuring again after the first four.
+- Pasted and imported meshes ask how hot the bed was when probed, instead of recording the current
+  heater target or 0. A different temperature is pointed out before the mesh is recorded.
 - Plans use less tape: a strip has to earn the tape it takes, not only beat probe noise.
 - "Placed" is now "Mark placed", and the main action of each step is a filled button.
 - Tape thickness and sheet bridging ℓ moved to "Advanced: starting guesses" under "Tape settings".

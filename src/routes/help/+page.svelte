@@ -167,13 +167,14 @@
 				the bed is higher. It must be complete and at least 3 × 3. If the text does not say where
 				the points are, or which row is the front, the app asks.
 			</p>
+			<p>A mesh does not say how hot the bed was, so the app asks; 0 means cold, heater off.</p>
 			<p>
 				No mesh at hand? <b>Try an example</b> in step 1 fills in a made-up one. Your own mesh replaces
 				it without being compared with it.
 			</p>
 			<p>
-				Marked strips by mistake? <b>Unmark all placed</b> puts those not yet measured back into the
-				plan. New bed, or tape peeled off? <b>Start over</b> by the bed map deletes measurements and strips
+				Marked strips by mistake? <b>Unmark all</b> puts those not yet measured back into the plan.
+				New bed, or tape peeled off? <b>Start over</b> by the bed map deletes measurements and strips
 				and keeps your settings.
 			</p>
 			<p class="tip">
@@ -415,6 +416,12 @@
 		<section id="verify">
 			<h2>Verification</h2>
 			<p>
+				The first plan rests on guesses. So stick <b>four strips</b>, put the sheet back, measure
+				again and follow the new plan. In simulation this avoided wasted strips when the guesses
+				were wrong; it has not been tried on a real printer. Plans of four strips or fewer can be
+				stuck in one go.
+			</p>
+			<p>
 				Stick the rest on and measure the same points again, by probing or by pasting a new mesh.
 				The app compares, refits and plans whatever is still worth adding. Tape you have stuck but
 				not yet measured is included in the next plan using the model's prediction.
@@ -468,8 +475,8 @@
 				is left.
 			</p>
 			<p class="tip">
-				<b>Heat soak.</b> A bed changes shape as it warms. Measure at your printing temperature, after
-				it has had time to settle, and use the same temperature every time.
+				<b>Heat soak.</b> A bed changes shape as it warms. Heat it to your printing temperature, let it
+				soak and probe the same way every time. Measurements at different temperatures are not compared.
 			</p>
 			<p class="tip">
 				<b>Watch probe noise.</b> Differences of a few microns are noise. If two measurements of an untouched

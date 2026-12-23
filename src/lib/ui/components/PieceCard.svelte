@@ -21,7 +21,9 @@
 	const { printerControl } = app.capabilities;
 	const text = $derived(describeStrip(group, app.groups, app.session.settings.tapeWidth));
 	const selected = $derived(map.selected?.key === group.key);
-	const next = $derived(app.groups.planned[0]?.key === group.key && !group.placed);
+	const next = $derived(
+		app.groups.planned[0]?.key === group.key && !group.placed && !app.tracker.measureNow
+	);
 
 	function click(event: MouseEvent) {
 		if (!(event.target as Element).closest('button,input,summary,details')) map.toggle(group.key);

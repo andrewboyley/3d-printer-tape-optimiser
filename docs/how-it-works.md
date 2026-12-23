@@ -38,6 +38,9 @@ To touch bed point $(x, y)$ the nozzle goes to $(x + \text{originX} - \text{offs
 The **probe reach** is the travel range shifted by the offset, kept 3 mm inside the bed. Outside it
 nothing is measured. You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing.
 
+A bed changes shape as it warms, so heat it to printing temperature, let it soak and probe the same way
+every time. A pasted or imported mesh does not say how hot the bed was; the app asks (0 means cold).
+
 ## 2. Remove the reference plane
 
 A bed that is flat but tilted needs no tape: homing takes care of its height, and the screws or bed
@@ -174,6 +177,12 @@ One short line gives a rough answer: here h = 0.087 mm, ℓ = 40 mm, with 0.002 
 
 ## 7. Verify
 
+Until the tape figures have been fitted, don't stick a long plan in one go. Stick four strips, put the
+sheet back, measure again and follow the new plan. In simulation this avoided wasted strips when the
+guesses were wrong (a deeper bowl, tape 40% higher and spread 50% shorter than assumed: RMS 0.008 mm
+with 22 strips against 0.022 mm with 38) and cost at most 0.002 mm when they were right. It has not been
+tried on a real printer. If a fit is refused as implausible, the app stops asking.
+
 Stick the rest on and measure the same grid again. The app compares, refits and plans whatever is
 still worth adding.
 
@@ -185,7 +194,7 @@ still worth adding.
 Here the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted over 167 points the model
 is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
 
-Grids are only compared if they have the same points and the same bed temperature.
+Measurements are only compared if they have the same points and exactly the same bed temperature.
 
 ## 8. Screws
 

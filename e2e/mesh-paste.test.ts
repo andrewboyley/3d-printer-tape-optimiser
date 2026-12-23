@@ -6,8 +6,10 @@ import { expect, test } from './support/test.ts';
 
 const rows = (page: Page) => page.locator('#gridHist tbody tr');
 
+/** Pastes, and answers the temperature if nothing suggests it. */
 async function paste(page: Page, fixture: string) {
 	await page.locator('#meshText').fill(await readFile(`e2e/fixtures/${fixture}`, 'utf8'));
+	await page.locator('#meshTemp').fill('60');
 }
 
 for (const [file, detected, area] of [
@@ -38,6 +40,7 @@ test('a file is loaded into the box and read on request', async ({ page }) => {
 	await page.locator('#fMeshFile').setInputFiles('e2e/fixtures/printer.cfg');
 	await expect(page.locator('#meshText')).toHaveValue(/bed_mesh default/);
 	await expect(rows(page)).toHaveCount(0);
+	await page.locator('#meshTemp').fill('60');
 	await page.locator('#bMeshRead').click();
 	await expect(rows(page)).toHaveCount(1);
 	await hoverMap(page, 120, 120);
@@ -65,6 +68,7 @@ test('a plain grid needs to be told which row is the front', async ({ page }) =>
 	await expect(page.locator('#meshDetected')).toHaveText('Plain grid of heights, 3×3 points');
 	await expect(page.locator('#bMeshRead')).toBeDisabled();
 	await page.getByLabel('back of the bed').check();
+	await page.locator('#meshTemp').fill('0');
 	await page.locator('#bMeshRead').click();
 	await expect(rows(page)).toHaveCount(1);
 });

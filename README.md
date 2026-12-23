@@ -48,7 +48,8 @@ HTTP, and Moonraker only accepts origins it trusts.
 
 ### Getting the mesh
 
-Probe with the plate on and nothing on the bed, then paste the printer's answer into step 1, or open
+Heat the bed to printing temperature and let it soak, the same way every time. Probe with the plate on
+and nothing on the bed, then paste the printer's answer into step 1, or open
 it as a file. No mesh at hand? Press **try an example** for a made-up one.
 
 | Firmware       | Probe                | Then copy                                                                                                                                 |
@@ -62,6 +63,15 @@ it as a file. No mesh at hand? Press **try an example** for a made-up one.
 Marlin bilinear, Marlin mesh bed leveling and Prusa output do not say where the points are, so the
 app asks for the probed area in printer coordinates. Check what it prefills. Use the same area and
 mesh size before and after taping.
+
+A mesh does not say how hot the bed was, so the app asks (0 means cold, heater off). Meshes taken at
+different temperatures are not compared.
+
+### Stick four strips first
+
+The first plan rests on guessed tape figures. Stick four strips, put the sheet back, measure again,
+then follow the new plan. In simulation this avoided wasted strips when the guesses were wrong; it has
+not been tried on a real printer. Plans of four strips or fewer can be stuck in one go.
 
 ## Features
 
@@ -285,7 +295,7 @@ thickness under _Tape settings_ (the thickness is in _Advanced: starting guesses
 only the first guess.
 
 **How do I begin again?** _Start over_ by the bed map, after peeling the tape off: it keeps your
-settings. _Unmark all placed_ only takes back marks that no measurement has seen. _Reset everything_ in
+settings. _Unmark all_ only takes back marks that no measurement has seen. _Reset everything_ in
 the Session card deletes the settings too.
 
 **Where does the tape go?** Under the printing surface, never on it. With a removable sheet, tape the
@@ -293,7 +303,8 @@ base the sheet sits on; otherwise tape under the plate.
 
 **It says it cannot connect.** Check `cors_domains` above, and that you opened the app over `http://`.
 
-**Do I need to calibrate?** No. The plan then rests on guesses, and the verify step corrects them.
+**Do I need to calibrate?** No. The plan then rests on guesses, and measuring again after the first four
+strips corrects them.
 
 **Is my data sent anywhere?** No. A copy you run talks only to the printer address you type. The online copy reads your mesh in
 the browser and does not upload it anywhere.

@@ -27,6 +27,7 @@ test('shows no printer controls and asks for a pasted mesh', async ({ page }) =>
 test('a pasted mesh is planned and step 3 is skipped', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('#meshText').fill(await readFile('e2e/fixtures/marlin-bilinear.txt', 'utf8'));
+	await page.locator('#meshTemp').fill('60');
 	await page.locator('#bMeshRead').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
 	await expect(page.locator('#steps li.current')).not.toContainText(/Measure|Calibrate/);
@@ -98,6 +99,7 @@ test.describe('phone', () => {
 test('every button and number input says what it does', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('#meshText').fill(await readFile('e2e/fixtures/printer.cfg', 'utf8'));
+	await page.locator('#meshTemp').fill('60');
 	await page.locator('#bMeshRead').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
 	await openDetails(bedCard(page));

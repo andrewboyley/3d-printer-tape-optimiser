@@ -1,5 +1,5 @@
 <!--
-	@component "Unmark all placed", shown once two or more strips can go back into the plan.
+	@component "Unmark all", shown once two or more strips can go back into the plan.
 	Props: `id`.
 -->
 <script lang="ts">
@@ -31,6 +31,6 @@
 		hint="Puts every strip not yet measured back into the plan, after asking"
 		onclick={unmark}
 	>
-		Unmark all placed
+		Unmark all
 	</CommandButton>
 {/if}

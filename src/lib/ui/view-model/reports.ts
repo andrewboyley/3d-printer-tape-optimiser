@@ -1,4 +1,5 @@
 /** @module Figures of the measurement history, the plan, the screw tweak and the fit rounds. */
+import { isExampleMesh } from '../../domain/example-mesh.ts';
 import { formatHeight } from '../../domain/format.ts';
 import { flatness, planeResidual } from '../../domain/plane.ts';
 import { haveSamePoints } from '../../domain/session/measurements.ts';
@@ -133,4 +134,24 @@ export function planChange(
 	if (Math.abs(rms) > 0.0005)
 		parts.push(`RMS ${formatHeight(Math.abs(rms))} mm ${rms < 0 ? 'better' : 'worse'}`);
 	return parts.length ? `Compared with the plan before: ${parts.join(', ')}.` : '';
+}
+
+/**
+ * @param state - Session.
+ * @param bedTemperature - That of the measurement about to be recorded, if known.
+ * @returns What to say before recording it when the tape stuck on since the last one cannot be
+ * learned from, or `''`.
+ */
+export function temperatureWarning(
+	{ measurements, placed }: SessionState,
+	bedTemperature: number | undefined
+): string {
+	const last = measurements.at(-1);
+	if (bedTemperature === undefined || !last || isExampleMesh(last.heights)) return '';
+	if (last.bedTemperature === bedTemperature || !placed.some((piece) => piece.pending)) return '';
+	const was =
+		last.bedTemperature === 0 && last.source
+			? 'is recorded as 0 °C, cold (older versions put that without asking)'
+			: `was at ${last.bedTemperature} °C`;
+	return `The last measurement ${was}. The two can’t be compared, so the app can’t learn from your new tape.`;
 }

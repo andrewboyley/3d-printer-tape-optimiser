@@ -7,7 +7,7 @@ import type { SessionState } from '../domain/session/state.ts';
 import type { Point } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { requireIdle } from './guards.ts';
-import { recordMesh } from './record-mesh.ts';
+import { recordMesh, suggestedBedTemperature, temperatureBlocker } from './record-mesh.ts';
 
 /** Printer coordinates of the first and last points of a mesh. */
 export interface MeshArea {
@@ -22,8 +22,10 @@ export interface MeshPreview {
 	detected: string;
 	/** Where to start from, only when the text has no positions. */
 	defaultArea?: MeshArea;
+	/** Where the temperature starts from, if an earlier measurement tells. */
+	defaultBedTemperature?: number;
 	/** What has to be answered before importing. */
-	missing: ('area' | 'rowOrder')[];
+	missing: ('area' | 'rowOrder' | 'bedTemperature')[];
 }
 
 /** What the text may not say itself. */
@@ -34,6 +36,8 @@ export interface MeshAnswers {
 	meshMax?: Point;
 	/** Required for a plain grid of numbers. */
 	frontRowFirst?: boolean;
+	/** How hot the bed was while probing, 0 for cold; not asked of the example. */
+	bedTemperature?: number;
 	/** Where the text came from, such as a file name. */
 	source?: string;
 }
@@ -50,10 +54,12 @@ export function previewMesh({ store }: AppContext, text: string): MeshPreview {
 	const missing: MeshPreview['missing'] = [];
 	if (!mesh.meshMin) missing.push('area');
 	if (mesh.rowOrderUnknown) missing.push('rowOrder');
+	if (!isExampleMesh(matrix.flat())) missing.push('bedTemperature');
 	return {
 		mesh,
 		detected: `${format}${profile ? ` "${profile}"` : ''}, ${matrix[0].length}×${matrix.length} points`,
 		defaultArea: mesh.meshMin ? undefined : defaultArea(mesh, store.state),
+		defaultBedTemperature: suggestedBedTemperature(store.state),
 		missing
 	};
 }
@@ -93,17 +99,18 @@ function defaultArea(
  * @returns Why importing cannot be offered yet, or `''`. A wrong area is only refused by
  * {@link importMesh}, which says what is wrong with it.
  */
-export const missingAnswers = ({ missing }: MeshPreview, answers: MeshAnswers): string =>
-	missing.includes('rowOrder') && answers.frontRowFirst === undefined
-		? 'say which row is the front'
-		: '';
+export function missingAnswers({ missing }: MeshPreview, answers: MeshAnswers): string {
+	if (missing.includes('rowOrder') && answers.frontRowFirst === undefined)
+		return 'say which row is the front';
+	return missing.includes('bedTemperature') ? temperatureBlocker(answers.bedTemperature) : '';
+}
 
 /**
  * @param context - Dependencies.
  * @param preview - From {@link previewMesh}.
- * @param answers - Area, row order and source.
+ * @param answers - Area, row order, bed temperature and source.
  * @throws {@link NotReadyError} While busy.
- * @throws {@link MeshFileError} If the area or row order is unknown; nothing changes.
+ * @throws {@link MeshFileError} If the area, row order or temperature is unknown; nothing changes.
  * @throws {@link MeasurementError} For a mesh smaller than 3×3.
  */
 export function importMesh(
@@ -119,9 +126,10 @@ export function importMesh(
 		throw new MeshFileError(
 			'Enter where the mesh points are: each maximum must be above its minimum'
 		);
-	if (missingAnswers(preview, answers))
+	if (preview.missing.includes('rowOrder') && answers.frontRowFirst === undefined)
 		throw new MeshFileError('Choose whether the first row is the front or the back of the bed');
-	const { printer } = context;
+	const unanswered = missingAnswers(preview, answers);
+	if (unanswered) throw new MeshFileError(unanswered[0].toUpperCase() + unanswered.slice(1));
 	const name = mesh.profile ?? mesh.format;
 	recordMesh(context, {
 		profile: name,
@@ -129,7 +137,7 @@ export function importMesh(
 		meshMax,
 		matrix:
 			mesh.rowOrderUnknown && !answers.frontRowFirst ? [...mesh.matrix].reverse() : mesh.matrix,
-		bedTemperature: printer.connectionState === 'connected' ? printer.status().bedTarget || 0 : 0,
+		bedTemperature: preview.missing.includes('bedTemperature') ? answers.bedTemperature! : 0,
 		source: `mesh ${name}${answers.source ? ` (file ${answers.source})` : ''}`
 	});
 }

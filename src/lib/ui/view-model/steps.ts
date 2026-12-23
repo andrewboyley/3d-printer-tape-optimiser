@@ -9,6 +9,12 @@ import {
 	type SessionState
 } from '../../domain/session/state.ts';
 
+/**
+ * While the tape figures are guesses, this many strips go on before measuring again: enough to fit
+ * them, few enough that a wrong guess has not wasted tape.
+ */
+export const STRIPS_BEFORE_REMEASURE = 4;
+
 /** How a step is shown. */
 export type StepState = 'current' | 'done' | 'locked' | 'todo';
 
@@ -28,6 +34,8 @@ export interface Progress {
 	next: string;
 	/** What an empty bed map asks for. */
 	emptyMap: string;
+	/** Enough of a guessed plan is stuck: measuring is advised before more goes on. */
+	measureNow: boolean;
 }
 
 const PEELED = 'Tape peeled off? Start over and measure again.';
@@ -51,12 +59,40 @@ export function progressOf(state: SessionState, printer: PrinterReadiness): Prog
 			state: i + 1 === current ? 'current' : resting
 		};
 	});
-	return { steps, current, next, emptyMap: emptyMapText(printer) };
+	const measureNow = remeasure(state, printer)?.left === 0;
+	return { steps, current, next, emptyMap: emptyMapText(printer), measureNow };
 }
 
 function emptyMapText({ connected, offline }: PrinterReadiness): string {
 	if (offline) return 'Paste your bed mesh in step 1';
 	return connected ? 'Measure grid' : 'Connect to the printer, then Measure grid';
+}
+
+/**
+ * The strips stuck since the last measurement and how many more to stick before the next one, or
+ * `null` when the plan can be stuck in one go. A rejected fit (rounds, but nothing fitted) ends the
+ * advice: asking again would most likely be refused again.
+ */
+function remeasure(
+	state: SessionState,
+	{ offline }: PrinterReadiness
+): { on: number; left: number } | null {
+	const { planned, placed, rounds } = state;
+	if (isCalibrated(state) || rounds.length || !planned.length) return null;
+	if (!offline && lineScanOpen(state)) return null;
+	const pending = placed.filter((piece) => piece.pending);
+	const on = new Set(pending.map((piece) => piece.number)).size;
+	const total = new Set([...pending, ...planned].map((piece) => piece.number)).size;
+	if (total <= STRIPS_BEFORE_REMEASURE) return null;
+	return { on, left: Math.max(0, STRIPS_BEFORE_REMEASURE - on) };
+}
+
+/** How to get the next measurement: the same way as the last, so that the two can be compared. */
+function measureAgain({ measurements }: SessionState, { offline }: PrinterReadiness): string {
+	// Only meshes have a source; a grid probed here does not share their points.
+	if (offline || measurements.at(-1)?.source)
+		return `put the sheet back, probe a new mesh and ${offline ? 'paste' : 'paste or import'} it in step 1`;
+	return 'put the sheet back and press Measure grid in step 1';
 }
 
 function stepsDone(state: SessionState, { offline }: PrinterReadiness): boolean[] {
@@ -105,14 +141,27 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 	if (!state.planSummary) return [2, 'press Re-plan.'];
 	if (!offline && planned.length && !placed.length && !isCalibrated(state))
 		return [3, 'press "1. Measure before" (or skip: place the tape in step 4).'];
-	if (planned.length) return [4, 'stick the planned pieces and mark each one placed.'];
-	if (placed.some((piece) => piece.pending))
+	const first = remeasure(state, printer);
+	if (first?.left === 0)
 		return [
 			5,
-			offline
-				? 'put the sheet back, probe a new mesh and paste it in step 1.'
-				: 'put the sheet back and press Measure grid in step 1 again.'
+			`${first.on} strips are on: ${measureAgain(state, printer)}. Then follow the new plan.`
 		];
+	if (first && placed.length)
+		return [
+			4,
+			`stick ${first.left} more, mark ${first.left > 1 ? 'them' : 'it'} placed, then measure again.`
+		];
+	if (first)
+		return [
+			4,
+			`stick the first ${STRIPS_BEFORE_REMEASURE} strips and mark each placed, then measure again.`
+		];
+	if (planned.length) return [4, 'stick the planned pieces and mark each one placed.'];
+	if (placed.some((piece) => piece.pending)) {
+		const again = measureAgain(state, printer);
+		return [5, `${again}${again.includes('Measure grid') ? ' again' : ''}.`];
+	}
 	if (placed.length) return [5, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];
 }
