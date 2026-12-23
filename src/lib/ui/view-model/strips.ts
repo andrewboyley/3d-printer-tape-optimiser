@@ -1,5 +1,6 @@
 /** @module Strips as the user sees them: stacked layers grouped, numbered, coloured and described. */
 import { formatPosition } from '../../domain/format.ts';
+import { rectKey } from '../../domain/session/numbering.ts';
 import type { PlacedPiece, Round } from '../../domain/session/state.ts';
 import type { Piece, Point, Rect } from '../../domain/types.ts';
 
@@ -22,12 +23,12 @@ const HALF_WIDTH_SLACK = 1;
 
 /** Identical rectangles, which are one stack of layers. */
 export interface StripGroup {
-	/** Identifies the rectangle, so a selection survives placing it. */
+	/** Identifies the rectangle and whether it is stuck on. */
 	key: string;
 	rect: Rect;
 	items: (Piece | PlacedPiece)[];
 	placed: boolean;
-	/** `1`, `2`, … for planned strips, `✓3,4` for placed ones. */
+	/** The strip's number, `✓` once placed; `✓1,5` where a later plan added a layer. */
 	label: string;
 	colour: string;
 }
@@ -36,18 +37,36 @@ export interface StripGroup {
 export interface StripGroups {
 	/** In the order to stick them. */
 	planned: StripGroup[];
+	/** In the order they were stuck: bottom first. */
 	placed: StripGroup[];
-	/** Planned then placed: the stepping order. */
+	/** Planned, then placed by number: the stepping and listing order. */
 	all: StripGroup[];
 }
 
-function stack(pieces: readonly Piece[]): Map<string, Piece[]> {
-	const stacks = new Map<string, Piece[]>();
+function stack<T extends Piece>(pieces: readonly T[]): Map<string, T[]> {
+	const stacks = new Map<string, T[]>();
 	for (const piece of pieces) {
-		const key = [piece.x0, piece.x1, piece.y0, piece.y1].join();
+		const key = rectKey(piece);
 		stacks.set(key, [...(stacks.get(key) ?? []), piece]);
 	}
 	return stacks;
+}
+
+const numbersOf = (pieces: readonly Piece[]): number[] =>
+	[...new Set(pieces.map((piece) => piece.number))].sort((a, b) => a - b);
+
+/** @returns `3`, or `1,5` for layers from different plans. */
+export const numberText = (pieces: readonly Piece[]): string => numbersOf(pieces).join(',');
+
+/**
+ * @param group - A placed strip.
+ * @param piece - One of its layers.
+ * @returns `✓3`, saying which layer where several share that number.
+ */
+export function pieceName({ items }: StripGroup, piece: Piece): string {
+	const layers = items.filter((item) => item.number === piece.number);
+	const layer = layers.length > 1 ? `, layer ${layers.indexOf(piece) + 1}` : '';
+	return `✓${piece.number}${layer}`;
 }
 
 /**
@@ -59,26 +78,27 @@ export function groupStrips(
 	placed: readonly PlacedPiece[],
 	planned: readonly Piece[]
 ): StripGroups {
-	const plannedGroups = [...stack(planned)].map(([key, items], i) => ({
+	const plannedGroups = [...stack(planned)].map(([key, items]) => ({
 		key,
 		items,
 		rect: items[0],
 		placed: false,
-		label: String(i + 1),
-		colour: PALETTE[i % PALETTE.length]
+		label: numberText(items),
+		colour: PALETTE[(numbersOf(items)[0] - 1) % PALETTE.length]
 	}));
 	const placedGroups = [...stack(placed)].map(([key, items]) => ({
-		key,
+		key: '✓' + key,
 		items,
 		rect: items[0],
 		placed: true,
-		label: '✓' + items.map((piece) => piece.id).join(','),
+		label: '✓' + numberText(items),
 		colour: PLACED_COLOUR
 	}));
+	const listed = placedGroups.toSorted((a, b) => numbersOf(a.items)[0] - numbersOf(b.items)[0]);
 	return {
 		planned: plannedGroups,
 		placed: placedGroups,
-		all: [...plannedGroups, ...placedGroups]
+		all: [...plannedGroups, ...listed]
 	};
 }
 
@@ -91,10 +111,10 @@ export const isPending = ({ items }: StripGroup): boolean =>
 
 /**
  * @param placed - Pieces on the bed, in the order they were placed.
- * @param selected - The selected strip, if any.
  * @param rounds - Fit rounds; a piece in one (a line scan included) has been measured.
- * @returns The ids that "Undo" takes back: the selected placed strip, else the strip placed last.
- * Measured pieces are never among them.
+ * @param selected - The selected strip, if any.
+ * @returns The ids that "Undo" takes back: those of the selected placed strip, else of the strip
+ * placed last. Measured pieces are never among them.
  */
 export function undoIds(
 	placed: readonly PlacedPiece[],
@@ -104,12 +124,13 @@ export function undoIds(
 	const last = placed.at(-1);
 	const rect = selected?.placed ? selected.rect : last;
 	if (!rect) return [];
-	const same = (piece: PlacedPiece) =>
-		piece.x0 === rect.x0 && piece.x1 === rect.x1 && piece.y0 === rect.y0 && piece.y1 === rect.y1;
 	const measured = new Set(rounds.flatMap((round) => round.addedIds));
-	return placed
-		.filter((piece) => piece.pending && !measured.has(piece.id) && same(piece))
-		.map((piece) => piece.id);
+	const stuck = placed.filter(
+		(piece) => piece.pending && !measured.has(piece.id) && rectKey(piece) === rectKey(rect)
+	);
+	// One strip at a time: the newest of those stacked here.
+	const number = selected?.placed ? Math.max(...stuck.map((piece) => piece.number)) : last!.number;
+	return stuck.filter((piece) => piece.number === number).map((piece) => piece.id);
 }
 
 /**
@@ -157,14 +178,21 @@ export function steppedKey(
 }
 
 /**
+ * @param group - A strip.
+ * @param toPlace - How many strips are still to be stuck on.
+ * @returns Its name in the stepper and the tooltip.
+ */
+export const stripTitle = ({ placed, label }: StripGroup, toPlace: number): string =>
+	placed ? `Placed ${label}` : `Strip ${label} · ${toPlace} left to place`;
+
+/**
  * @param groups - All strips.
  * @param selected - The selected one, if any.
  * @returns The text between the stepping arrows.
  */
 export function stepperText(groups: StripGroups, selected: StripGroup | undefined): string {
 	const toPlace = groups.planned.length;
-	if (selected)
-		return selected.placed ? `Placed ${selected.label}` : `Strip ${selected.label} of ${toPlace}`;
+	if (selected) return stripTitle(selected, toPlace);
 	return toPlace ? `${toPlace} strip(s) to place` : `${groups.all.length} placed`;
 }
 

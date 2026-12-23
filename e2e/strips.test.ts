@@ -16,12 +16,12 @@ test.beforeEach(async ({ page }) => {
 test('hover shows the figures of the strip on top', async ({ page }) => {
 	const tip = page.locator('#tip');
 	await hoverMap(page, 70, 90);
-	await expect(tip).toContainText('Strip 1 of 3');
+	await expect(tip).toContainText('Strip 2 · 3 left to place');
 	await expect(tip).toContainText('40 mm from LEFT');
 	await hoverMap(page, 120, 90);
-	await expect(tip).toContainText('Strip 2 of 3');
+	await expect(tip).toContainText('Strip 3 · 3 left to place');
 	await hoverMap(page, 50, 90);
-	await expect(tip).toContainText('Strip 1 of 3');
+	await expect(tip).toContainText('Strip 2 · 3 left to place');
 	await hoverMap(page, 20, 90);
 	await expect(tip).toContainText('Placed ✓1');
 	await page.mouse.move(2, 2);
@@ -49,26 +49,26 @@ test('a ruler distance never covers a strip number', async ({ page }) => {
 
 test('click selects, arrows step from anywhere, Escape clears', async ({ page }) => {
 	await clickMap(page, 120, 90);
-	await expect(stepText(page)).toHaveText('Strip 2 of 3');
+	await expect(stepText(page)).toHaveText('Strip 3 · 3 left to place');
 	await page.keyboard.press('ArrowLeft');
-	await expect(stepText(page)).toHaveText('Strip 1 of 3');
+	await expect(stepText(page)).toHaveText('Strip 2 · 3 left to place');
 	await page.keyboard.press('ArrowLeft');
 	await expect(stepText(page)).toHaveText('Placed ✓1');
 	await page.keyboard.press('ArrowDown');
-	await expect(stepText(page)).toHaveText('Strip 1 of 3');
+	await expect(stepText(page)).toHaveText('Strip 2 · 3 left to place');
 	await page.getByRole('heading', { level: 1 }).click();
 	await page.keyboard.press('ArrowRight');
-	await expect(stepText(page)).toHaveText('Strip 2 of 3');
+	await expect(stepText(page)).toHaveText('Strip 3 · 3 left to place');
 
 	await page.locator('#host').click();
 	await page.keyboard.press('ArrowLeft');
 	await page.keyboard.press('ArrowRight');
-	await expect(stepText(page)).toHaveText('Strip 2 of 3');
+	await expect(stepText(page)).toHaveText('Strip 3 · 3 left to place');
 
 	await page.keyboard.press('Escape');
 	await expect(stepText(page)).toHaveText('3 strip(s) to place');
 	await page.locator('#bNext').click();
-	await expect(stepText(page)).toHaveText('Strip 1 of 3');
+	await expect(stepText(page)).toHaveText('Strip 2 · 3 left to place');
 	await page.locator('#bPrev').click();
 	await expect(stepText(page)).toHaveText('Placed ✓1');
 });
@@ -79,21 +79,21 @@ test('the panel describes the selection, its overlaps, and Mark placed moves on'
 	const panel = page.locator('#stripPanel');
 	await expect(panel).toContainText('tap a strip');
 	await clickMap(page, 70, 90);
-	await expect(panel).toContainText('Strip 1 of 3');
+	await expect(panel).toContainText('Strip 2 · 3 left to place');
 	await expect(panel).toContainText('100 × 48 mm, runs left ↔ right');
 	await expect(panel).toContainText('front side');
 	await expect(panel).toContainText('sticks on top of ✓1');
-	await expect(panel).toContainText('2 goes on top later');
+	await expect(panel).toContainText('3 goes on top later');
 	await page.keyboard.press('ArrowLeft');
-	await expect(panel).toContainText('1 goes on top later');
+	await expect(panel).toContainText('2 goes on top later');
 	await expect(panel.locator('#bSelPlaced')).toBeHidden();
 	await page.keyboard.press('ArrowRight');
 	await page.keyboard.press('ArrowRight');
-	await expect(panel).toContainText('sticks on top of 1');
+	await expect(panel).toContainText('sticks on top of 2');
 
 	await page.keyboard.press('ArrowLeft');
 	await panel.locator('#bSelPlaced').click();
-	await expect(stepText(page)).toHaveText('Strip 1 of 2');
+	await expect(stepText(page)).toHaveText('Strip 3 · 2 left to place');
 	await expect(panel).toContainText('left side100 mm');
 	await expect(page.locator('#placedList .piece')).toHaveCount(2);
 });
@@ -104,7 +104,7 @@ test('selecting never scrolls the page', async ({ page }) => {
 	const before = await scroll(page);
 	expect(before[1]).toBeGreaterThan(0);
 	await card.locator('.num').click();
-	await expect(stepText(page)).toHaveText('Strip 3 of 3');
+	await expect(stepText(page)).toHaveText('Strip 4 · 3 left to place');
 	await card.locator('.where').click();
 	await expect(stepText(page)).toHaveText('3 strip(s) to place');
 	await card.locator('.where').click();
@@ -115,13 +115,13 @@ test('selecting never scrolls the page', async ({ page }) => {
 	await page.locator('#bed').scrollIntoViewIfNeeded();
 	const atMap = await scroll(page);
 	await clickMap(page, 180, 50);
-	await expect(stepText(page)).toHaveText('Strip 3 of 3');
+	await expect(stepText(page)).toHaveText('Strip 4 · 3 left to place');
 	expect(await scroll(page)).toEqual(atMap);
 });
 
 test('place cards: notes, correcting and removing a placed strip', async ({ page }) => {
 	const planned = page.locator('#plannedList .piece');
-	await expect(planned.first()).toContainText('sticks on top of ✓1 · 2 goes on top later');
+	await expect(planned.first()).toContainText('sticks on top of ✓1 · 3 goes on top later');
 	await planned.first().getByRole('button', { name: 'Mark placed' }).click();
 	await expect(planned).toHaveCount(2);
 

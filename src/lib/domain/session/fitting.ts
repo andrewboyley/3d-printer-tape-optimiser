@@ -2,6 +2,7 @@
 import { fitTapeModel } from '../fit.ts';
 import { formatHeight } from '../format.ts';
 import { planStrips } from '../planner.ts';
+import { numberStrips } from './numbering.ts';
 import {
 	effectiveHeights,
 	hasMeasurement,
@@ -123,7 +124,10 @@ export function replan(state: SessionState): SessionState {
 		tapeCost: settings.tapeCost,
 		region: latest
 	});
-	const planned = plan.strips.map((strip, i) => ({ ...strip, id: state.nextId + i }));
+	const planned = numberStrips(
+		plan.strips.map((strip, i) => ({ ...strip, id: state.nextId + i })),
+		Math.max(0, ...state.placed.map((piece) => piece.number))
+	);
 	return {
 		...state,
 		planned,

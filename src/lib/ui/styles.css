@@ -822,7 +822,11 @@ details.i > summary.term {
 		min-height: 24px;
 		min-width: 24px;
 	}
-	/* Room for the hit area of an ⓘ above a field. */
+	/* Room for the hit area of an ⓘ above or below a field. */
+	.setting {
+		display: inline-block;
+		margin-block: 8px;
+	}
 	h3 {
 		margin-bottom: 12px;
 	}

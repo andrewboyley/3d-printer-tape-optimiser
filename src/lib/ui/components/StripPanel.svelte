@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { lineScanOpen, piecesSinceLineScan } from '../../domain/session/state.ts';
-	import { describeStrip, placeButtonText, undoIds } from '../view-model/strips.ts';
+	import { describeStrip, numberText, placeButtonText, undoIds } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import StripFigures from './StripFigures.svelte';
 
@@ -14,6 +14,7 @@
 	const selected = $derived(map.selected);
 	const next = $derived(app.groups.planned[0]);
 	const undo = $derived(undoIds(app.session.placed, app.session.rounds, selected));
+	const undone = $derived(app.session.placed.filter((piece) => undo.includes(piece.id)));
 	const pending = $derived(app.session.placed.some((piece) => piece.pending));
 	/** The strip is on: its "after" line has to be measured before more go on. */
 	const scanNow = $derived(
@@ -49,7 +50,7 @@
 					title="Selects the first strip to stick on"
 					onclick={() => map.select(next.key)}
 				>
-					Start with strip 1
+					Start with strip {next.label}
 				</button>
 			{/if}
 			{#if undo.length}
@@ -59,7 +60,7 @@
 					title="Not stuck on after all: puts it back in the plan"
 					onclick={() => map.unplace(undo)}
 				>
-					Undo ✓{undo.join(',')}
+					Undo ✓{numberText(undone)}
 				</button>
 			{/if}
 		</div>

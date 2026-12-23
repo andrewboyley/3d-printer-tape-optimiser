@@ -33,6 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Changing a setting plans again while no tape is stuck on; later the plan says it is out of date.
 - Impossible settings are refused, with the allowed range shown under the field.
 
+### Fixed
+
+- A strip keeps its number when it or another strip is placed, instead of the rest renumbering and
+  placed ones showing internal ids.
+
 ## [0.1.0] - 2026-12-23
 
 First public release.

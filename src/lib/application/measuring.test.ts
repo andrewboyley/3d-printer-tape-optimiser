@@ -210,7 +210,7 @@ describe('importKlipperMesh', () => {
 });
 
 describe('unplaceStrip', () => {
-	it('puts a strip marked by mistake back at the front of the plan', async () => {
+	it('puts a strip marked by mistake back where it was in the plan', async () => {
 		const { context } = createHarness();
 		await measureGrid(context);
 		const before = context.store.state.planned;

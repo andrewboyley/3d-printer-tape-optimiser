@@ -33,9 +33,9 @@
 			<span class="muted">Nothing planned.</span>
 		{/each}
 	</div>
-	<h3><span title="Pieces you have marked as stuck on (✓ and their id)">Placed</span></h3>
+	<h3><span title="Pieces you have marked as stuck on (✓ and their number)">Placed</span></h3>
 	<div id="placedList">
-		{#each app.groups.placed as group (group.items[0].id)}
+		{#each app.groups.all.filter((strip) => strip.placed) as group (group.items[0].id)}
 			<PieceCard {group} />
 		{:else}
 			<span class="muted">None yet.</span>

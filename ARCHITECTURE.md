@@ -55,6 +55,7 @@ the one view module that may import infrastructure. Tests and
 | `session/fitting`      | Refit, replan, dropping stale rounds                      |
 | `session/measurements` | Recording grids, meshes and line scans                    |
 | `session/pieces`       | Place, remove, correct                                    |
+| `session/numbering`    | The strip numbers the user sees                           |
 | `session-codec`        | Session file, compatible with the original planner        |
 | `session-schema`       | Validation of that file                                   |
 | `session-migration`    | Upgrades of older data                                    |

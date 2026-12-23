@@ -13,7 +13,7 @@ simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. Th
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Calibrate: line scan across strip 1]
+  P --> C[Calibrate: line scan across the next strip]
   C --> T[Place the tape]
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, re-plan| D

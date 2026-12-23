@@ -8,6 +8,7 @@
 	import {
 		describeStrip,
 		isPending,
+		pieceName,
 		placeButtonText,
 		type StripGroup
 	} from '../view-model/strips.ts';
@@ -43,7 +44,7 @@
 		title={group.placed ? 'Placed; click to show it on the map' : 'Show this strip on the map'}
 		onclick={() => map.toggle(group.key)}
 	>
-		{group.placed ? '✓' : group.label}
+		{group.label}
 	</button>
 	<div class="body">
 		<div class="dim" title="Length × width in mm, and the direction the strip runs">
@@ -57,12 +58,15 @@
 			{#if isPending(group)}
 				<div class="note">
 					{printerControl
-						? 'not measured yet: re-measure in step 1 (or step 3 for piece #1)'
+						? 'not measured yet: re-measure in step 1 (or step 3 for the calibration strip)'
 						: 'not measured yet: paste a new mesh in step 1'}
 				</div>
 			{/if}
 			{#each group.items as piece (piece.id)}
-				<PositionEditor {piece} layered={group.items.length > 1} />
+				<PositionEditor
+					{piece}
+					name={group.items.length > 1 ? pieceName(group, piece) : undefined}
+				/>
 			{/each}
 		{/if}
 	</div>
@@ -75,7 +79,7 @@
 						disabled={app.busy}
 						onclick={() => app.run((context) => removeStrip(context, piece.id))}
 					>
-						Remove ✓{piece.id}
+						Remove {pieceName(group, piece)}
 					</button>
 				{/if}
 			{/each}

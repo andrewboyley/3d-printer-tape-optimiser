@@ -22,6 +22,8 @@ export interface Strip extends Rect {
 /** A strip with a session-wide identity. */
 export interface Piece extends Strip {
 	id: number;
+	/** What the user calls the strip. Stacked layers of one plan share it. */
+	number: number;
 }
 
 /** The two numbers that describe how tape raises the surface. */

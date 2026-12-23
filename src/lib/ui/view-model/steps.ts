@@ -4,6 +4,7 @@ import {
 	hasMeasurement,
 	isCalibrated,
 	lineScanOpen,
+	lineStripNumber,
 	piecesSinceLineScan,
 	type SessionState
 } from '../../domain/session/state.ts';
@@ -97,7 +98,7 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 			3,
 			stuck
 				? 'put the sheet back, then press "2. … measure after".'
-				: 'stick piece #1 as listed in step 4, click "Mark placed", put the sheet back, then measure after.'
+				: `stick strip ${lineStripNumber(state)} as listed in step 4, click "Mark placed", put the sheet back, then measure after.`
 		];
 	}
 	if (!state.planSummary) return [2, 'press Re-plan.'];

@@ -25,7 +25,9 @@ export async function measureLineBefore(
 	if (!first) throw new MeasurementError('No planned piece yet: measure the grid first');
 	const points = lineScanPoints(first, currentReach(context));
 	if (points.length < MIN_LINE_SCAN_POINTS)
-		throw new MeasurementError('Piece #1 is too close to the unreachable area for a line scan');
+		throw new MeasurementError(
+			`Strip ${first.number} is too close to the unreachable area for a line scan`
+		);
 	const heights = await probePoints(context, points, 'Line before', control);
 	context.store.replace(startLineScan(context.store.state, points, heights, first.id));
 }

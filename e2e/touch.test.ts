@@ -80,8 +80,9 @@ test.describe('phone', () => {
 		await panel.getByRole('button', { name: 'Start with strip 1' }).tap();
 		await expect(panel).toContainText(/\d+ × \d+ mm, runs/);
 		await expect(panel).toContainText('mm from LEFT');
-		for (let left = strips; left; left--) {
-			await expect(page.locator('#stepTxt')).toHaveText(`Strip 1 of ${left}`);
+		const step = page.locator('#stepTxt');
+		for (let number = 1; number <= strips; number++) {
+			await expect(step).toHaveText(`Strip ${number} · ${strips - number + 1} left to place`);
 			await expect(page.locator('#bed')).toBeInViewport({ ratio: 1 });
 			await expect(panel.locator('#bSelPlaced')).toBeInViewport({ ratio: 1 });
 			await panel.locator('#bSelPlaced').tap();
@@ -89,6 +90,16 @@ test.describe('phone', () => {
 		await expect(panel).toContainText('All strips placed. Next: put the sheet back');
 		await expect(panel.locator('#bSelPlaced, #bSelStart')).toHaveCount(0);
 		expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+		const stepBack = async () => {
+			for (let number = strips; number; number--) {
+				await page.locator('#bPrev').tap();
+				await expect(step).toHaveText(new RegExp(`^Placed ✓([0-9]+,)*${number}(,[0-9]+)*$`));
+			}
+		};
+		await stepBack();
+		await page.reload();
+		await stepBack();
 	});
 
 	test('a strip marked by mistake is undone from the panel', async ({ page }) => {
@@ -96,9 +107,9 @@ test.describe('phone', () => {
 		await importText(page, OVERLAPPING);
 		await page.locator('#bSelStart').tap();
 		await page.locator('#bSelPlaced').tap();
-		await expect(page.locator('#stepTxt')).toHaveText('Strip 1 of 2');
+		await expect(page.locator('#stepTxt')).toHaveText('Strip 3 · 2 left to place');
 		await page.getByRole('button', { name: 'Undo ✓2' }).tap();
-		await expect(page.locator('#stepTxt')).toHaveText('Strip 1 of 3');
+		await expect(page.locator('#stepTxt')).toHaveText('Strip 2 · 3 left to place');
 		await expect(page.locator('#stripPanel')).toContainText('40 mm from LEFT');
 		await expect(page.locator('#placedList .piece')).toHaveCount(1);
 		await expect(page.locator('#bSelUndo')).toHaveCount(0);

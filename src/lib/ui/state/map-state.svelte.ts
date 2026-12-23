@@ -68,7 +68,7 @@ export class MapState {
 	}
 
 	/**
-	 * Takes back "placed" marks and selects the strip, which is next again.
+	 * Takes back "placed" marks and selects that strip.
 	 *
 	 * @param ids - Not yet measured pieces of one strip.
 	 */
@@ -76,6 +76,9 @@ export class MapState {
 		await this.app.run((context) => {
 			for (const id of ids.toReversed()) unplaceStrip(context, id);
 		});
-		this.select(this.app.groups.planned[0]?.key ?? null);
+		const undone = this.app.groups.planned.find((group) =>
+			group.items.some((piece) => ids.includes(piece.id))
+		);
+		this.select(undone?.key ?? null);
 	}
 }

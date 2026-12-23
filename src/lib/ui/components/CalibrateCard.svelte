@@ -4,7 +4,7 @@
 <script lang="ts">
 	import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 	import { lineScanPoints } from '../../domain/sampling.ts';
-	import { lineScanOpen } from '../../domain/session/state.ts';
+	import { lineScanOpen, lineStripNumber } from '../../domain/session/state.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -12,20 +12,22 @@
 
 	const { app } = useUi();
 	const { printerControl } = app.capabilities;
+	const number = $derived(lineStripNumber(app.session));
+	const strip = $derived(number ? `strip ${number}` : 'the strip');
 	const lineInfo = $derived.by(() => {
 		const { lineScan, planned } = app.session;
 		if (lineScan) return lineScan.after ? '' : '"Before" line measured.';
 		if (!planned[0]) return '';
 		const points = lineScanPoints(planned[0], app.reach).length;
-		return `The line will scan across piece #1 (${points} points, about 2 min each way).`;
+		return `The line will scan across strip ${planned[0].number} (${points} points, about 2 min each way).`;
 	});
 </script>
 
 <StepCard step={3} title="Calibrate with the first piece" infoLabel="About calibration">
 	{#snippet info()}
 		{printerControl ? 'Recommended once. Measures' : 'With a connected printer, this measures'} a line
-		(5 mm steps) across piece #1 before and after you stick it down, then fits the real tape height and
-		how far the build plate spreads it.
+		(5 mm steps) across the next strip before and after you stick it down, then fits the real tape height
+		and how far the build plate spreads it.
 	{/snippet}
 	{#if printerControl}
 		<CommandGroup>
@@ -33,7 +35,7 @@
 				id="bLineBefore"
 				primary={!app.session.lineScan}
 				why={app.blockers.lineBefore}
-				hint="Probes a line across piece #1 before you stick it on"
+				hint="Probes a line across {strip} before you stick it on"
 				onclick={() => app.measure(measureLineBefore)}
 				caption="1. Measure before"
 			/>
@@ -43,7 +45,7 @@
 				why={app.blockers.lineAfter}
 				hint="Probes the same line again to see how much the tape raised it"
 				onclick={() => app.measure(measureLineAfter)}
-				caption="2. Stick piece #1, then measure after"
+				caption="2. Stick {strip}, then measure after"
 			/>
 		</CommandGroup>
 		<div id="lineInfo" title="Line-scan progress">

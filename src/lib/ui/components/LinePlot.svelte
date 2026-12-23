@@ -22,7 +22,7 @@
 	<canvas
 		id="line"
 		aria-label="Line scan plot"
-		title="Heights along the line across piece #1, showing how much the tape raised the surface"
+		title="Heights along the calibration line, showing how much the tape raised the surface"
 		bind:this={canvas}
 	>
 		Line scan plot

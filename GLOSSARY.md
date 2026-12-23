@@ -5,7 +5,8 @@ All lengths are millimetres.
 | Term                 | Meaning                                                                        |
 | -------------------- | ------------------------------------------------------------------------------ |
 | Strip                | A rectangle of tape, one layer, cut from the roll (full or half width)         |
-| Piece                | A strip with an id. **Planned** until stuck on, then **placed**                |
+| Piece                | One layer of a strip. **Planned** until stuck on, then **placed**              |
+| Strip number         | What the UI calls a strip; given when planned and never changed                |
 | Pending              | A placed piece that no measurement has included yet; only these can be removed |
 | Layer                | Identical or overlapping strips stack; `maxLayers` limits each 10 mm cell      |
 | Grid                 | Regular set of probe points over the bed, in bed coordinates                   |

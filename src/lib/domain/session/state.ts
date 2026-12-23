@@ -115,6 +115,16 @@ export const piecesSinceLineScan = ({ lineScan, placed }: SessionState): PlacedP
 
 /**
  * @param state - Session.
+ * @returns The number of the strip the line scan is about: the one an open scan was started on, else
+ * the next one to place.
+ */
+export function lineStripNumber({ lineScan, placed, planned }: SessionState): number | undefined {
+	const id = lineScan && !lineScan.after ? lineScan.pieceId : undefined;
+	return ([...placed, ...planned].find((piece) => piece.id === id) ?? planned[0])?.number;
+}
+
+/**
+ * @param state - Session.
  * @returns The fitted model, or the starting guesses while nothing has been fitted.
  */
 export const tapeModelOf = ({ fitted, settings }: SessionState): TapeModel =>

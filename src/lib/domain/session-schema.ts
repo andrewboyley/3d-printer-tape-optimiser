@@ -10,6 +10,8 @@ interface StoredPiece {
 	y1: number;
 	w?: number;
 	pending?: boolean;
+	/** Not in the original planner, which keeps it unread. Not validated: unusable ones are replaced. */
+	num?: unknown;
 }
 
 interface StoredStats {

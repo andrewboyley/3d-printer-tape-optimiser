@@ -39,7 +39,7 @@ export function removePiece(state: SessionState, id: number): Transition {
 }
 
 /**
- * Takes back a "placed" mark: the piece returns to the front of the plan, under its old id.
+ * Takes back a "placed" mark: the piece returns to its place in the plan, which is in id order.
  *
  * @param state - Session.
  * @param id - A placed piece that has not been measured yet; others are ignored.
@@ -51,7 +51,7 @@ export function unplacePiece(state: SessionState, id: number): Transition {
 	if (!piece) return removed;
 	const strip: Piece & { pending?: boolean } = { ...piece };
 	delete strip.pending;
-	const planned = [strip, ...removed.state.planned];
+	const planned = [...removed.state.planned, strip].sort((a, b) => a.id - b.id);
 	return { ...removed, state: { ...removed.state, planned } };
 }
 
@@ -83,7 +83,7 @@ export function movePieceSide(
 	return {
 		state: refitted.state,
 		notices: [
-			`✓${id} position corrected: refitting ${affected} earlier round(s) with the new position`,
+			`✓${piece.number} position corrected: refitting ${affected} earlier round(s) with the new position`,
 			...refitted.notices
 		]
 	};

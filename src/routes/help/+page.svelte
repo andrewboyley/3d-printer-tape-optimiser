@@ -487,7 +487,10 @@
 				<dt>Layer</dt>
 				<dd>Strips on top of each other stack, up to the layer limit.</dd>
 				<dt>Piece</dt>
-				<dd>A strip with a number: planned until stuck on, then placed.</dd>
+				<dd>
+					One layer of tape: planned until stuck on, then placed. A strip keeps the number it was
+					planned with.
+				</dd>
 				<dt>Pending</dt>
 				<dd>A placed piece that no measurement has included yet.</dd>
 				<dt>Grid</dt>
