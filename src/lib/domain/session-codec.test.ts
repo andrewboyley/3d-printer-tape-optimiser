@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { SessionFormatError } from './errors.ts';
+import { measurementGrid } from './sampling.ts';
+import { decodeSessionFile, decodeStoredSession, encodeSession } from './session-codec.ts';
+import { recordMeasurement } from './session/measurements.ts';
+import { placePiece } from './session/pieces.ts';
+import { createSession, type SessionState } from './session/state.ts';
+import { DEFAULT_SETTINGS } from './settings.ts';
+import { tapedHeights } from './testing/synthetic-bed.ts';
+
+function sampleSession(): SessionState {
+	const grid = measurementGrid(DEFAULT_SETTINGS, { x0: 10, x1: 225, y0: 10, y1: 225 });
+	const measure = (state: SessionState) =>
+		recordMeasurement(state, 'grid', {
+			...grid,
+			takenAt: 1,
+			heights: tapedHeights(grid.points, state.placed),
+			bedTemperature: 0
+		}).state;
+	const planned = measure(createSession());
+	return measure(placePiece(planned, planned.planned[0].id));
+}
+
+const saved = encodeSession(sampleSession());
+/** The saved session with one thing wrong. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- deliberately writes junk
+const broken = (damage: (file: any) => void): string => {
+	const file = JSON.parse(saved);
+	damage(file);
+	return JSON.stringify(file);
+};
+
+describe('session files', () => {
+	it('round-trips exactly, with the original key names', () => {
+		expect(encodeSession(decodeSessionFile(saved).state)).toBe(saved);
+		expect(Object.keys(JSON.parse(saved))).toEqual([
+			'settings',
+			'grids',
+			'placed',
+			'planned',
+			'rounds',
+			'params',
+			'line',
+			'planStats',
+			'nextId'
+		]);
+	});
+
+	it.each(['nope', 'null', '[]', '{}', '{"settings":{}}'])('rejects %s', (junk) => {
+		expect(() => decodeSessionFile(junk)).toThrow(SessionFormatError);
+	});
+
+	it.each([
+		['a short height list', broken((f) => f.grids[0].z.pop())],
+		['a missing coordinate', broken((f) => (f.placed[0].x1 = null))],
+		['a zero step', broken((f) => (f.settings.step = 0))],
+		[
+			'markup in a screw name',
+			broken((f) => (f.settings.screws = [{ name: '<img>', x: 1, y: 1 }]))
+		],
+		['an unknown round kind', broken((f) => (f.rounds[0].kind = 'x'))]
+	])('rejects %s', (_, text) => {
+		expect(() => decodeSessionFile(text)).toThrow('Not a tape session');
+	});
+
+	it('cleans stale ids left by older versions', () => {
+		const stale = broken((f) => f.rounds.push({ ...f.rounds[0], added: [9999] }));
+		expect(decodeSessionFile(stale).state.rounds).toHaveLength(1);
+	});
+
+	it.each([{ screws: 'A, 1, 2\nbad\nB, x, 4' }, { screwText: 'A, 1, 2\n<b>, 3, 4' }])(
+		'converts screws saved as text: %o',
+		(settings) => {
+			const old = JSON.stringify({ settings, grids: [], placed: [], planned: [], rounds: [] });
+			const { state } = decodeSessionFile(old);
+			expect(state.settings.screws).toEqual([{ name: 'A', x: 1, y: 2 }]);
+			expect(state.settings.screwsKnown).toBe(true);
+		}
+	);
+
+	it('treats a stored session as already configured, unlike an imported file', () => {
+		const partial = '{"settings":{"BW":220}}';
+		expect(decodeStoredSession(partial).state.settings).toMatchObject({
+			bedWidth: 220,
+			geometryKnown: true
+		});
+		expect(() => decodeSessionFile(partial)).toThrow(SessionFormatError);
+	});
+});
