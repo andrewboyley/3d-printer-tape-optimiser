@@ -132,6 +132,6 @@ test('place cards: notes, correcting and removing a placed strip', async ({ page
 	await card.locator('input[data-k="x0"]').press('Tab');
 	await expect(card.locator('.where')).toContainText('left 45');
 
-	await card.getByRole('button', { name: 'Remove ✓2' }).click();
+	await card.getByRole('button', { name: 'Peeled off ✓2' }).click();
 	await expect(page.locator('#placedList .piece')).toHaveCount(1);
 });
