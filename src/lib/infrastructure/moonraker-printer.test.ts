@@ -141,6 +141,13 @@ describe('MoonrakerPrinter', () => {
 		await expect(printer.sendGcode('G28')).rejects.toThrow('not connected');
 	});
 
+	it('abandons an attempt at once when disconnected while opening', async () => {
+		const attempt = printer.connect(host);
+		printer.disconnect();
+		await expect(attempt).rejects.toThrow('disconnected');
+		expect(log).toEqual([]);
+	});
+
 	it('fails a connection that is refused', async () => {
 		await expect(printer.connect('127.0.0.1:1')).rejects.toThrow();
 		expect(printer.connectionState).toBe('disconnected');

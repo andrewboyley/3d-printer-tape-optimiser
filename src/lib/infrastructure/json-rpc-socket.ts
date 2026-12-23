@@ -27,6 +27,7 @@ export class JsonRpcSocket {
 	private socket: WebSocket | null = null;
 	private readonly pending = new Map<number, Pending>();
 	private nextId = 1;
+	private cancelOpening = () => {};
 
 	/**
 	 * @param url - Websocket address.
@@ -53,6 +54,10 @@ export class JsonRpcSocket {
 				reject(new Error(reason));
 			};
 			const timer = setTimeout(() => fail('connection timed out'), timeoutMs);
+			this.cancelOpening = () => {
+				clearTimeout(timer);
+				reject(new Error('disconnected'));
+			};
 			socket.onopen = () => {
 				opened = true;
 				clearTimeout(timer);
@@ -94,6 +99,7 @@ export class JsonRpcSocket {
 
 	/** Closes deliberately: pending requests are rejected, {@link SocketEvents.onDrop} is not called. */
 	close(): void {
+		this.cancelOpening();
 		const socket = this.socket;
 		if (socket) {
 			socket.onopen = socket.onmessage = socket.onclose = null;
