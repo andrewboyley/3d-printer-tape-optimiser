@@ -10,7 +10,6 @@
 		type MeshAnswers,
 		type MeshPreview
 	} from '../../application/import-mesh-text.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
@@ -95,7 +94,7 @@
 	</InfoTip>
 	<textarea
 		id="meshText"
-		rows={HOSTED ? 9 : 4}
+		rows={app.capabilities.printerControl ? 4 : 9}
 		wrap="off"
 		spellcheck="false"
 		placeholder="Klipper, Marlin, Prusa or RepRapFirmware mesh, or a grid of numbers"

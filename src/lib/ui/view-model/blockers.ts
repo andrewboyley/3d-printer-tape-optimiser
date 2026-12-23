@@ -1,8 +1,10 @@
 /** @module Why each command button cannot work now; `''` means it can. */
 import { currentReach } from '../../application/bed-reach.ts';
+import { NO_PRINTER } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
-import { printerBlocker } from '../../application/guards.ts';
+import { measurementBlocker, printerBlocker } from '../../application/guards.ts';
 import { lineScanPoints, MIN_LINE_SCAN_POINTS } from '../../domain/sampling.ts';
+import { piecesSinceLineScan } from '../../domain/session/state.ts';
 
 /** Reasons by command. */
 export interface Blockers {
@@ -30,7 +32,6 @@ export function commandBlockers(context: AppContext): Blockers {
 	const anywhere = printerBlocker(context, 'homing-not-required');
 	const homed = printerBlocker(context);
 	const busy = context.activity.isBusy ? 'busy' : '';
-	const measured = context.store.state.measurements.length > 0;
 	const connected = context.printer.connectionState === 'connected';
 	return {
 		home: anywhere,
@@ -40,18 +41,21 @@ export function commandBlockers(context: AppContext): Blockers {
 		grid: homed,
 		mesh: anywhere,
 		meshFile: busy,
-		plan: busy || (measured ? '' : 'measure the bed first'),
+		plan: busy || measurementBlocker(context.store.state),
 		lineBefore: homed || lineBeforeReason(context),
 		lineAfter: homed || lineAfterReason(context),
 		edgeGo: homed,
-		readScrews: busy || (connected ? '' : 'not connected'),
+		readScrews: context.capabilities.printerControl
+			? busy || (connected ? '' : 'not connected')
+			: NO_PRINTER,
 		session: busy
 	};
 }
 
 function lineBeforeReason(context: AppContext): string {
-	const { measurements, planned } = context.store.state;
-	if (!measurements.length) return 'measure the bed first';
+	const { planned } = context.store.state;
+	const unmeasured = measurementBlocker(context.store.state);
+	if (unmeasured) return unmeasured;
 	if (!planned[0]) return 'nothing planned';
 	return lineScanPoints(planned[0], currentReach(context)).length < MIN_LINE_SCAN_POINTS
 		? 'piece #1 is too close to the unreachable area'
@@ -59,13 +63,12 @@ function lineBeforeReason(context: AppContext): string {
 }
 
 function lineAfterReason(context: AppContext): string {
-	const { measurements, lineScan, placed } = context.store.state;
-	if (!measurements.length) return 'measure the bed first';
+	const { lineScan } = context.store.state;
+	const unmeasured = measurementBlocker(context.store.state);
+	if (unmeasured) return unmeasured;
 	if (!lineScan) return "measure 'before' first";
 	if (lineScan.after) return 'already calibrated';
-	return placed.some((piece) => !lineScan.placedIdsBefore.includes(piece.id))
-		? ''
-		: 'mark piece #1 placed first';
+	return piecesSinceLineScan(context.store.state).length ? '' : 'mark piece #1 placed first';
 }
 
 /**

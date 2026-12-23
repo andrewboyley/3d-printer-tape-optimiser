@@ -4,7 +4,6 @@
 -->
 <script lang="ts">
 	import { bedSummary } from '../view-model/summaries.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import EdgeCheck from './EdgeCheck.svelte';
 	import InfoTip from './InfoTip.svelte';
@@ -12,6 +11,7 @@
 	import ScrewEditor from './ScrewEditor.svelte';
 
 	const { app } = useUi();
+	const { printerControl } = app.capabilities;
 </script>
 
 <section class="card">
@@ -23,18 +23,18 @@
 			Bed size and position
 			<InfoTip label="About bed coordinates">
 				Bed coordinates are mm from the bed's LEFT and FRONT edges.
-				{#if HOSTED}
-					Enter the real plate size and edge positions. The probe offset is <code>x_offset</code>
-					and <code>y_offset</code> of the probe section in <code>printer.cfg</code>.
-				{:else}
+				{#if printerControl}
 					Size is filled from the printer's axis limits on first connect; correct it to the real
 					plate size and edge positions. The area the probe can measure = the printer's travel
 					limits shifted by the probe offset. Travel limits and probe offset are read from Klipper
 					on connect.
+				{:else}
+					Enter the real plate size and edge positions. The probe offset is <code>x_offset</code>
+					and <code>y_offset</code> of the probe section in <code>printer.cfg</code>.
 				{/if}
 			</InfoTip>
 		</h3>
-		{#if HOSTED}
+		{#if !printerControl}
 			<div class="muted">
 				Enter these by hand before pasting a mesh: the mesh is in printer coordinates.
 			</div>

@@ -3,8 +3,7 @@
 	numbers only. No props.
 -->
 <script lang="ts">
-	import { progressOf, type StepState } from '../view-model/steps.ts';
-	import { HOSTED } from '../hosted.ts';
+	import type { StepState } from '../view-model/steps.ts';
 	import { useUi } from '../state/ui.ts';
 
 	const { app } = useUi();
@@ -14,18 +13,11 @@
 		locked: 'needs an earlier step first',
 		todo: 'not done yet'
 	};
-	const progress = $derived(
-		progressOf(app.session, {
-			connected: app.connection === 'connected',
-			homed: app.status.homedAxes === 'xyz',
-			offline: HOSTED
-		})
-	);
 </script>
 
 <nav class="card" aria-label="Progress">
 	<ol id="steps">
-		{#each progress.steps as step (step.number)}
+		{#each app.tracker.steps as step (step.number)}
 			<li class={step.state}>
 				<button
 					data-step={step.number}

@@ -28,3 +28,4 @@ All lengths are millimetres.
 | Probe noise          | Improvement per point below which a strip is not worth placing                 |
 | Reference screw      | First screw; never turned, the others are adjusted to it                       |
 | Effective heights    | Latest measurement plus the predicted rise of pending pieces                   |
+| Capability           | What a build of the app can do; only the hosted one cannot reach a printer     |

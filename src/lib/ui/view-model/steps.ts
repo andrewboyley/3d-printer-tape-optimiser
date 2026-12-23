@@ -1,5 +1,12 @@
 /** @module The five-step progress tracker: which step is next and what to do there. */
-import type { SessionState } from '../../domain/session/state.ts';
+import type { PrinterReadiness } from '../../application/guards.ts';
+import {
+	hasMeasurement,
+	isCalibrated,
+	lineScanOpen,
+	piecesSinceLineScan,
+	type SessionState
+} from '../../domain/session/state.ts';
 
 /** How a step is shown. */
 export type StepState = 'current' | 'done' | 'locked' | 'todo';
@@ -18,14 +25,8 @@ export interface Progress {
 	current: number;
 	/** Instruction for the current step. */
 	next: string;
-}
-
-/** What the tracker needs to know about the printer. */
-export interface PrinterHint {
-	connected: boolean;
-	homed: boolean;
-	/** No printer can ever be reached: meshes are pasted and line-scan calibration is skipped. */
-	offline?: boolean;
+	/** What an empty bed map asks for. */
+	emptyMap: string;
 }
 
 const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
@@ -35,7 +36,7 @@ const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
  * @param printer - Connection and homing.
  * @returns Every step's state and the next instruction.
  */
-export function progressOf(state: SessionState, printer: PrinterHint): Progress {
+export function progressOf(state: SessionState, printer: PrinterReadiness): Progress {
 	const done = stepsDone(state, printer);
 	const locked = stepsLocked(state, printer);
 	const [current, next] = nextAction(state, printer);
@@ -48,16 +49,19 @@ export function progressOf(state: SessionState, printer: PrinterHint): Progress 
 			state: i + 1 === current ? 'current' : resting
 		};
 	});
-	return { steps, current, next };
+	return { steps, current, next, emptyMap: emptyMapText(printer) };
 }
 
-const isCalibrated = (state: SessionState) => !!(state.fitted || state.lineScan?.after);
+function emptyMapText({ connected, offline }: PrinterReadiness): string {
+	if (offline) return 'Paste your bed mesh in step 1';
+	return connected ? 'Measure grid' : 'Connect to the printer, then Measure grid';
+}
 
-function stepsDone(state: SessionState, { offline }: PrinterHint): boolean[] {
-	const measured = state.measurements.length > 0;
+function stepsDone(state: SessionState, { offline }: PrinterReadiness): boolean[] {
+	const measured = hasMeasurement(state);
 	const planned = state.planned.length;
 	const pending = state.placed.some((piece) => piece.pending);
-	const scanOpen = !offline && !!state.lineScan && !state.lineScan.after;
+	const scanOpen = !offline && lineScanOpen(state);
 	return [
 		measured,
 		measured && !!state.planSummary,
@@ -67,28 +71,28 @@ function stepsDone(state: SessionState, { offline }: PrinterHint): boolean[] {
 	];
 }
 
-function stepsLocked(state: SessionState, { offline }: PrinterHint): boolean[] {
+function stepsLocked(state: SessionState, { offline }: PrinterReadiness): boolean[] {
 	const planned = state.planned.length;
 	const placed = state.placed.length;
 	return [
 		false,
-		!state.measurements.length,
+		!hasMeasurement(state),
 		!isCalibrated(state) && (offline || (!state.lineScan && !planned)),
 		!planned && !placed,
 		!placed
 	];
 }
 
-function nextAction(state: SessionState, printer: PrinterHint): [number, string] {
+function nextAction(state: SessionState, printer: PrinterReadiness): [number, string] {
 	const { connected, homed, offline } = printer;
-	const { lineScan, planned, placed } = state;
-	if (!state.measurements.length) {
+	const { planned, placed } = state;
+	if (!hasMeasurement(state)) {
 		if (offline) return [1, 'paste your bed mesh in step 1.'];
 		if (!connected) return [1, 'connect to the printer (top bar).'];
 		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
 	}
-	if (!offline && lineScan && !lineScan.after) {
-		const stuck = placed.some((piece) => !lineScan.placedIdsBefore.includes(piece.id));
+	if (!offline && lineScanOpen(state)) {
+		const stuck = piecesSinceLineScan(state).length > 0;
 		return [
 			3,
 			stuck

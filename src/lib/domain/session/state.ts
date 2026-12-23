@@ -87,6 +87,32 @@ export const createSession = (): SessionState => ({
 
 /**
  * @param state - Session.
+ * @returns Whether the bed has been measured.
+ */
+export const hasMeasurement = ({ measurements }: SessionState): boolean => measurements.length > 0;
+
+/**
+ * @param state - Session.
+ * @returns Whether the tape model comes from measurements of tape.
+ */
+export const isCalibrated = ({ fitted, lineScan }: SessionState): boolean =>
+	!!(fitted || lineScan?.after);
+
+/**
+ * @param state - Session.
+ * @returns Whether a line scan has its "before" half only.
+ */
+export const lineScanOpen = ({ lineScan }: SessionState): boolean => !!lineScan && !lineScan.after;
+
+/**
+ * @param state - Session.
+ * @returns The pieces stuck since the "before" line scan; none without a scan.
+ */
+export const piecesSinceLineScan = ({ lineScan, placed }: SessionState): PlacedPiece[] =>
+	lineScan ? placed.filter((piece) => !lineScan.placedIdsBefore.includes(piece.id)) : [];
+
+/**
+ * @param state - Session.
  * @returns The fitted model, or the starting guesses while nothing has been fitted.
  */
 export const tapeModelOf = ({ fitted, settings }: SessionState): TapeModel =>

@@ -9,12 +9,12 @@
 	import { connectPrinter } from '../../application/connect-printer.ts';
 	import { emergencyStop } from '../../application/machine-actions.ts';
 	import { printerSummary } from '../view-model/printer-summary.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import InfoTip from './InfoTip.svelte';
 
 	let { height = $bindable(0) }: { height?: number } = $props();
 	const { app } = useUi();
+	const { printerControl } = app.capabilities;
 	const summary = $derived(printerSummary(app.connection, app.status));
 	const saved = $derived(app.session.settings.host);
 	let host = $derived(saved);
@@ -27,7 +27,7 @@
 	const stop = () => app.run(emergencyStop, { alert: false });
 
 	onMount(() => {
-		if (HOSTED) app.log.notify('Paste your bed mesh in step 1.');
+		if (!printerControl) app.log.notify('Paste your bed mesh in step 1.');
 		else if (saved) void connect();
 		else app.log.notify('Enter the printer address and press Connect.');
 	});
@@ -36,21 +36,7 @@
 <header bind:offsetHeight={height}>
 	<div class="bar">
 		<h1>Bed tape planner</h1>
-		{#if HOSTED}
-			<div id="offline">
-				<span title="This copy cannot reach a printer; meshes are pasted in step 1.">
-					Offline: paste mesh
-				</span>
-				<InfoTip label="About offline mode" right>
-					This hosted copy never talks to a printer. Paste a bed mesh from Klipper, Marlin, Prusa or
-					RepRapFirmware and it plans the tape. Probing, homing, line-scan calibration and reading
-					screws from Klipper need the app
-					<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">
-						run locally next to the printer
-					</a>.
-				</InfoTip>
-			</div>
-		{:else}
+		{#if printerControl}
 			<div
 				id="conn"
 				role="status"
@@ -107,6 +93,20 @@
 			>
 				EMERGENCY STOP
 			</button>
+		{:else}
+			<div id="offline">
+				<span title="This copy cannot reach a printer; meshes are pasted in step 1.">
+					Offline: paste mesh
+				</span>
+				<InfoTip label="About offline mode" right>
+					This hosted copy never talks to a printer. Paste a bed mesh from Klipper, Marlin, Prusa or
+					RepRapFirmware and it plans the tape. Probing, homing, line-scan calibration and reading
+					screws from Klipper need the app
+					<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">
+						run locally next to the printer
+					</a>.
+				</InfoTip>
+			</div>
 		{/if}
 		<a
 			id="github"

@@ -1,9 +1,13 @@
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
+import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 import { measureGrid } from '../../application/measure-grid.ts';
 import { placeStrip } from '../../application/pieces.ts';
 import { createHarness } from '../../application/testing/harness.ts';
 import { createSession, type SessionState } from '../../domain/session/state.ts';
+import { NO_PRINTER } from '../../application/capabilities.ts';
+import { printerReadiness } from '../../application/guards.ts';
+import { MemoryStorage } from '../../infrastructure/memory-storage.ts';
 import { commandBlockers, unavailableText } from './blockers.ts';
 import { heatColour, heightMapOf, heightUnder, interpolate } from './height-map.ts';
 import { linePlot } from './line-plot.ts';
@@ -232,6 +236,50 @@ describe('printer texts', () => {
 		expect(commandBlockers(context).lineAfter).toBe("measure 'before' first");
 		printer.disconnect();
 		expect(commandBlockers(context).readScrews).toBe('not connected');
+	});
+
+	it('says what the line scan waits for', async () => {
+		const { context } = createHarness();
+		const line = () => {
+			const { lineBefore, lineAfter } = commandBlockers(context);
+			return [lineBefore, lineAfter];
+		};
+		expect(line()).toEqual(['measure the bed first', 'measure the bed first']);
+		await measureGrid(context);
+		expect(line()).toEqual(['', "measure 'before' first"]);
+		await measureLineBefore(context);
+		expect(line()).toEqual(['', 'mark piece #1 placed first']);
+		placeStrip(context, context.store.state.planned[0].id);
+		expect(line()[1]).toBe('');
+		await measureLineAfter(context);
+		expect(line()[1]).toBe('already calibrated');
+		context.store.replace({ ...context.store.state, planned: [] });
+		expect(line()[0]).toBe('nothing planned');
+	});
+
+	it('blocks every printer command in a copy that cannot reach a printer', async () => {
+		const { context } = createHarness(new MemoryStorage(), { printerControl: false });
+		const printerOnly = [
+			'home',
+			'park',
+			'idleLong',
+			'idleEnd',
+			'grid',
+			'mesh',
+			'lineBefore',
+			'lineAfter',
+			'edgeGo',
+			'readScrews'
+		] as const;
+		const blockers = commandBlockers(context);
+		for (const command of printerOnly) expect(blockers[command]).toBe(NO_PRINTER);
+		expect(blockers.meshFile).toBe('');
+		expect(blockers.session).toBe('');
+		expect(blockers.plan).toBe('measure the bed first');
+		await expect(measureGrid(context)).rejects.toThrow('Needs the app running');
+		const tracker = progressOf(context.store.state, printerReadiness(context));
+		expect(tracker.next).toBe('paste your bed mesh in step 1.');
+		expect(tracker.emptyMap).toBe('Paste your bed mesh in step 1');
 	});
 
 	it('joins the reasons of a button group', () => {

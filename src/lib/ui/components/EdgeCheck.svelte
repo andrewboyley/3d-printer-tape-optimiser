@@ -5,12 +5,12 @@
 <script lang="ts">
 	import { applyEdgeCheck, moveToEdgeCheck } from '../../application/machine-actions.ts';
 	import { EDGE_CHECK_POINT } from '../../domain/geometry.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
-	import WhyLine from './WhyLine.svelte';
+	import CommandGroup from './CommandGroup.svelte';
 
 	const { app } = useUi();
+	const { printerControl } = app.capabilities;
 	const LEFT_HINT = "Ruler distance from the nozzle tip to the plate's left edge, mm";
 	const FRONT_HINT = "Ruler distance from the nozzle tip to the plate's front edge, mm";
 	let left = $state<number | null>(null);
@@ -24,41 +24,35 @@
 		Edge check
 	</span>
 </h3>
-{#if HOSTED}
-	<div class="muted">
-		In Mainsail or Fluidd, home and jog the nozzle to X {EDGE_CHECK_POINT[0] +
-			app.session.settings.originX}, Y {EDGE_CHECK_POINT[1] + app.session.settings.originY}, just
-		above the plate. Then measure from it to the edges.
-	</div>
-{:else}
+<CommandGroup>
+	{#if printerControl}
+		<CommandButton
+			id="bEdgeGo"
+			why={app.blockers.edgeGo}
+			hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges"
+			onclick={() => app.run(moveToEdgeCheck)}
+			caption="Move nozzle to bed (60, 60)"
+		/><br />
+	{:else}
+		<div class="muted">
+			In Mainsail or Fluidd, home and jog the nozzle to X {EDGE_CHECK_POINT[0] +
+				app.session.settings.originX}, Y {EDGE_CHECK_POINT[1] + app.session.settings.originY}, just
+			above the plate. Then measure from it to the edges.
+		</div>
+	{/if}
+	<label title={LEFT_HINT}>
+		Nozzle → left edge (mm)
+		<input type="number" id="edgeL" step="0.5" title={LEFT_HINT} bind:value={left} />
+	</label>
+	<label title={FRONT_HINT}>
+		Nozzle → front edge (mm)
+		<input type="number" id="edgeF" step="0.5" title={FRONT_HINT} bind:value={front} />
+	</label>
 	<CommandButton
-		id="bEdgeGo"
-		why={app.blockers.edgeGo}
-		hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges"
-		onclick={() => app.run(moveToEdgeCheck)}
-	>
-		Move nozzle to bed (60, 60)
-	</CommandButton><br />
-{/if}
-<label title={LEFT_HINT}>
-	Nozzle → left edge (mm)
-	<input type="number" id="edgeL" step="0.5" title={LEFT_HINT} bind:value={left} />
-</label>
-<label title={FRONT_HINT}>
-	Nozzle → front edge (mm)
-	<input type="number" id="edgeF" step="0.5" title={FRONT_HINT} bind:value={front} />
-</label>
-<CommandButton
-	id="bEdgeApply"
-	{why}
-	hint="Corrects the printer X and Y of the plate's edges from the two distances"
-	onclick={apply}
->
-	Apply
-</CommandButton>
-<WhyLine
-	commands={[
-		['bEdgeGo', 'Move nozzle to bed (60, 60)', HOSTED ? '' : app.blockers.edgeGo],
-		['bEdgeApply', 'Apply', why]
-	]}
-/>
+		id="bEdgeApply"
+		{why}
+		hint="Corrects the printer X and Y of the plate's edges from the two distances"
+		onclick={apply}
+		caption="Apply"
+	/>
+</CommandGroup>

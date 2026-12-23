@@ -2,7 +2,13 @@
 import { ValidationError } from '../errors.ts';
 import type { Point } from '../types.ts';
 import { refit, replan } from './fitting.ts';
-import type { Measurement, MeasurementKind, SessionState, Transition } from './state.ts';
+import {
+	piecesSinceLineScan,
+	type Measurement,
+	type MeasurementKind,
+	type SessionState,
+	type Transition
+} from './state.ts';
 
 /**
  * @param a - First list.
@@ -75,11 +81,8 @@ export function startLineScan(
  * @throws {@link ValidationError} Without a "before" scan or a newly placed piece.
  */
 export function piecesAddedSinceLineScan(state: SessionState): number[] {
-	const scan = state.lineScan;
-	if (!scan) throw new ValidationError('Measure the line before first');
-	const added = state.placed
-		.filter((piece) => !scan.placedIdsBefore.includes(piece.id))
-		.map((piece) => piece.id);
+	if (!state.lineScan) throw new ValidationError('Measure the line before first');
+	const added = piecesSinceLineScan(state).map((piece) => piece.id);
 	if (!added.length) throw new ValidationError('Mark the piece as placed first');
 	return added;
 }

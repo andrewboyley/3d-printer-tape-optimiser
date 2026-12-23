@@ -7,15 +7,15 @@
 	import { updateSettings } from '../../application/session-files.ts';
 	import { THREAD_PITCHES } from '../../domain/screws.ts';
 	import { threadName } from '../view-model/summaries.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
+	import CommandGroup from './CommandGroup.svelte';
 	import InfoTip from './InfoTip.svelte';
 	import NumberSetting from './NumberSetting.svelte';
 	import ScrewRow from './ScrewRow.svelte';
-	import WhyLine from './WhyLine.svelte';
 
 	const { app, screws } = useUi();
+	const { printerControl } = app.capabilities;
 	const THREADS = ['M3', 'M4', 'M5'];
 	const THREAD_HINT = 'Size of the screw thread, used to turn a height change into degrees of turn';
 	const CLOCKWISE_HINT = 'What turning a screw clockwise, seen from above, does to the bed there';
@@ -50,7 +50,7 @@
 	<InfoTip label="About screws">
 		Positions in bed mm, from the LEFT and FRONT edges. Any number of screws, anywhere. The ★
 		reference screw is never turned and is listed first. Drag a marker on the map to move a screw.
-		{#if !HOSTED}
+		{#if printerControl}
 			<br />"Read from Klipper" uses <code>[screws_tilt_adjust]</code> or <code>[bed_screws]</code>.
 			<b>screws_tilt_adjust positions are where the probe can reach</b>, which may be a few mm short
 			of the real screw, so check them with a ruler.
@@ -92,16 +92,16 @@
 >
 	Add on map
 </button>
-{#if !HOSTED}
-	<CommandButton
-		id="bScrewsKlipper"
-		why={app.blockers.readScrews}
-		hint="Replaces the screws with those in the printer's Klipper config"
-		onclick={read}
-	>
-		Read from Klipper
-	</CommandButton>
-	<WhyLine commands={[['bScrewsKlipper', 'Read from Klipper', app.blockers.readScrews]]} />
+{#if printerControl}
+	<CommandGroup>
+		<CommandButton
+			id="bScrewsKlipper"
+			why={app.blockers.readScrews}
+			hint="Replaces the screws with those in the printer's Klipper config"
+			onclick={read}
+			caption="Read from Klipper"
+		/>
+	</CommandGroup>
 {/if}
 <div>
 	<label title={THREAD_HINT}>
