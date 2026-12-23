@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bed tape planner</title>
+<style>
+*{box-sizing:border-box}
+body{font:14px/1.4 system-ui,sans-serif;margin:0;background:#f3f3f1;color:#222}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #1a6fd4;outline-offset:2px}
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #bbb;padding:6px 12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+h1{font-size:16px;margin:0}
+#conn{display:flex;align-items:center;gap:6px;flex:1;min-width:200px}
+#dot{width:11px;height:11px;border-radius:50%;background:#999;flex:none}
+#dot.ready{background:#2a9d4a}#dot.active{background:#e08a00}#dot.error{background:#c00}
+#runBar{margin-top:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;max-width:1600px;margin:0 auto}
+@media (min-width:1000px){
+  main{grid-template-columns:minmax(0,1.1fr) minmax(440px,1fr)}
+  #left{position:sticky;top:var(--bar,56px);align-self:start;max-height:calc(100vh - var(--bar,56px));overflow:auto}
+}
+#right{min-width:0}
+.card{background:#fff;border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin-bottom:10px;scroll-margin-top:var(--bar,56px)}
+.card.current{border-color:#1a6fd4;box-shadow:0 0 0 2px #1a6fd4}
+h2{font-size:15px;margin:0 0 8px}h3{font-size:14px;margin:12px 0 4px}
+button,input,select{font:inherit}
+button{margin:2px 4px 2px 0;padding:4px 10px;cursor:pointer;background:#f4f4f4;border:1px solid #999;border-radius:5px;color:#222}
+button:hover:not(:disabled){background:#e8e8e8}
+button:disabled{cursor:not-allowed;color:#999;border-color:#ccc}
+button[aria-pressed=true]{background:#1a6fd4;border-color:#1a6fd4;color:#fff}
+button.danger{background:#c00;color:#fff;border:0;font-weight:bold;padding:7px 16px;margin:0}
+button.danger:hover:not(:disabled){background:#a00}
+input[type=number],input[type=text],input:not([type]),select{padding:3px 5px;border:1px solid #999;border-radius:4px;background:#fff}
+input[type=number]{width:76px}
+label{display:inline-block;margin:3px 14px 3px 0}
+table{border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid #ddd;padding:3px 6px;text-align:right}
+.scroll{overflow-x:auto}
+.warn{color:#a40;font-weight:bold}.ok{color:#070}.muted{color:#666}
+.why{display:block;color:#8a5300;font-size:12px;min-height:0}
+.next{background:#e8f1fc;border-radius:5px;padding:5px 8px;margin:0 0 8px}
+.next:empty{display:none}
+summary{cursor:pointer}
+.card>details>summary{font-weight:bold;font-size:15px}
+.sum{font-weight:normal;font-size:12px;color:#666;margin-left:8px}
+details[open]>summary .sum{display:none}
+details.sub{margin:8px 0 0}
+details.sub>summary{font-weight:bold}
+details.i{display:inline-block;vertical-align:baseline;position:relative}
+details.i>summary{list-style:none;display:inline-block;color:#1a6fd4;padding:0 3px;font-weight:normal}
+details.i>summary::-webkit-details-marker{display:none}
+details.i>div{position:absolute;z-index:20;left:0;top:100%;width:min(340px,80vw);background:#fffbe8;border:1px solid #c9b458;border-radius:6px;padding:8px 10px;font:13px/1.45 system-ui,sans-serif;color:#222;box-shadow:0 3px 10px rgba(0,0,0,.2);white-space:normal;text-align:left}
+details.i.r>div{left:auto;right:0}
+#steps{display:flex;gap:4px;padding:0;margin:0;list-style:none}
+#steps li{flex:1;min-width:0}
+#steps button{width:100%;margin:0;padding:4px 2px;font-size:13px}
+#steps .done button{background:#e3f3e6;border-color:#4a9a5c}
+#steps .current button{background:#1a6fd4;border-color:#1a6fd4;color:#fff;font-weight:bold}
+#steps .locked button{color:#888;border-style:dashed;background:#fff}
+#mapBox{position:relative;width:100%}
+#bed,#line{display:block;margin:0 auto}
+#bed.adding{cursor:crosshair;touch-action:none}
+#readout{font:13px monospace;min-height:1.5em;text-align:center}
+#scale{max-width:420px;margin:2px auto}
+#scale .grad{height:10px;border:1px solid #999;background:linear-gradient(90deg,#00f,#fff,#f00)}
+#scale .ticks{display:flex;justify-content:space-between;font-size:12px}
+.key{font-size:12px;color:#666;text-align:center}
+#screwTable{width:100%}
+#screwTable td,#screwTable th{padding:2px 3px;text-align:left;vertical-align:top}
+#screwTable input[data-f=name]{width:100%;min-width:70px}
+#screwTable input[data-f=x],#screwTable input[data-f=y]{width:62px}
+#screwTable input.bad{border-color:#c00;background:#ffe3e3}
+#screwTable button{padding:2px 7px;margin:0}
+.err{color:#b00;font-size:12px}
+.badge{display:inline-block;background:#fff0c2;border:1px solid #c99a00;border-radius:8px;padding:0 7px;font-size:11px;margin-top:2px}
+.piece{display:flex;gap:10px;align-items:center;border:1px solid #ddd;border-left:6px solid var(--c,#888);border-radius:6px;padding:6px 8px;margin:6px 0;background:#fafafa}
+.piece.next{background:#eef5ff;border-color:#9bc0ef;border-left-color:var(--c)}
+.piece.hi{outline:2px solid #222}
+.piece[data-hi]{cursor:pointer}
+.piece.sel{outline:3px solid #222;outline-offset:1px}
+#stepper{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+#stepper button{margin:0}
+#stepTxt{min-width:150px;text-align:center;font-weight:bold}
+#tip{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid #888;border-left:6px solid var(--c,#888);border-radius:6px;padding:6px 9px;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.2);width:max-content;max-width:340px}
+#tip .t{font-weight:bold;margin-bottom:2px}
+#tip table{font-size:12px;margin-top:3px}#tip td{border:0;padding:0 8px 0 0;text-align:left;white-space:nowrap}#tip td:first-child{color:#666}
+.piece .num{flex:0 0 auto;min-width:30px;height:30px;border-radius:15px;background:var(--c,#888);color:#fff;font-weight:bold;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.piece .body{flex:1}
+.piece .dim{font-weight:bold}
+.piece .where{font-size:15px}.piece .where b{font-size:17px}
+.piece .note{font-size:12px;color:#8a4b00}
+.piece input[type=number]{width:66px}
+.piece details summary{font-weight:normal;font-size:12px;color:#555}
+#progress{font-weight:bold;color:#05a}
+#log{height:160px;overflow:auto;font:12px monospace;background:#111;color:#ddd;padding:6px;white-space:pre-wrap;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Bed tape planner</h1>
+    <div id="conn" role="status"><span id="dot"></span><span id="connText">disconnected</span></div>
+    <div>
+      <label for="host" style="margin:0">Moonraker host</label>
+      <input id="host" size="18" placeholder="printer address">
+      <button id="bConnect">Connect</button>
+      <details class="i r"><summary aria-label="Connection help">ⓘ</summary><div>Works with any Klipper printer that has a Z probe and Moonraker. Enter the address you use for Mainsail or Fluidd, e.g. <code>192.168.1.50</code> or <code>printer.local</code>.<br>Browsers only connect if Moonraker trusts this page's origin (CORS): open the page from <code>http://localhost</code> (e.g. <code>python3 -m http.server</code> in its folder), or add the origin to <code>cors_domains</code> in <code>moonraker.conf</code>.</div></details>
+    </div>
+    <button class="danger" id="bEstop">EMERGENCY STOP</button>
+  </div>
+  <div id="runBar" hidden><span id="progress" role="status"></span> <button id="bStop">Stop after current point</button></div>
+</header>
+
+<main>
+<div id="left">
+  <section class="card">
+    <h2>Bed map <span class="muted" style="font-weight:normal">top view, front edge toward you</span></h2>
+    <label><input type="radio" name="view" value="measured" checked> Measured now</label>
+    <label><input type="radio" name="view" value="planned"> Predicted after planned tape</label>
+    <label><input type="radio" name="view" value="tape"> Tape only</label>
+    <div id="mapHint" class="next"></div>
+    <div id="stepper" hidden><button id="bPrev" aria-label="Previous strip">◀</button><span id="stepTxt" aria-live="polite"></span><button id="bNext" aria-label="Next strip">▶</button><button id="bSelPlaced"></button><span class="muted">click a strip · ← → keys</span></div>
+    <div id="mapBox"><canvas id="bed" role="img" aria-label="Bed map" tabindex="0"></canvas><div id="tip" hidden></div></div>
+    <div id="readout"></div>
+    <div id="scale" hidden><div class="grad"></div><div class="ticks"><span id="scaleLo"></span><span>0 mm (reference plane)</span><span id="scaleHi"></span></div></div>
+    <div id="legend" class="key"></div>
+    <canvas id="line" style="display:none"></canvas>
+  </section>
+</div>
+
+<div id="right">
+  <nav class="card" aria-label="Progress">
+    <ol id="steps"></ol>
+  </nav>
+
+  <section class="card">
+    <h2>Printer</h2>
+    <div id="status" class="muted">Not connected.</div>
+    <button id="bHome">Home all (G28)</button>
+    <button id="bPark">Park for taping</button>
+    <button id="bIdleLong">Keep motors on 1 h</button>
+    <button id="bIdleEnd">End session (idle 10 min, bed off)</button>
+    <span class="why" data-why="bHome bPark bIdleLong bIdleEnd"></span>
+  </section>
+
+  <section class="card">
+    <details id="cardBed">
+      <summary>Printer &amp; bed<span class="sum" id="sumBed"></span></summary>
+      <h3>Bed size and position
+        <details class="i"><summary aria-label="About bed coordinates">ⓘ</summary><div>Bed coordinates are mm from the bed's LEFT and FRONT edges. Size is filled from the printer's axis limits on first connect; correct it to the real plate size and edge positions. The area the probe can measure = the printer's travel limits shifted by the probe offset. Travel limits and probe offset are read from Klipper on connect.</div></details></h3>
+      <label>Bed width X (mm) <input type="number" id="s_BW"></label>
+      <label>Bed depth Y (mm) <input type="number" id="s_BD"></label><br>
+      <label>Printer X of left edge (mm) <input type="number" id="s_offX" step="0.5"></label>
+      <label>Printer Y of front edge (mm) <input type="number" id="s_offY" step="0.5"></label><br>
+      <label>Probe offset X (mm) <input type="number" id="s_probeX" step="0.1"></label>
+      <label>Probe offset Y (mm) <input type="number" id="s_probeY" step="0.1"></label>
+      <h3>Edge check</h3>
+      <button id="bEdgeGo">Move nozzle to bed (60, 60)</button><br>
+      <label>Nozzle → left edge (mm) <input type="number" id="edgeL" step="0.5"></label>
+      <label>Nozzle → front edge (mm) <input type="number" id="edgeF" step="0.5"></label>
+      <button id="bEdgeApply">Apply</button>
+      <span class="why" data-why="bEdgeGo bEdgeApply"></span>
+
+      <h3>Levelling screws
+        <details class="i"><summary aria-label="About screws">ⓘ</summary><div>Positions in bed mm, from the LEFT and FRONT edges. Any number of screws, anywhere. The ★ reference screw is never turned and is listed first. Drag a marker on the map to move a screw.<br>"Read from Klipper" uses <code>[screws_tilt_adjust]</code> or <code>[bed_screws]</code>. <b>screws_tilt_adjust positions are where the probe can reach</b>, which may be a few mm short of the real screw, so check them with a ruler.</div></details></h3>
+      <div class="scroll"><table id="screwTable"><thead><tr><th title="Reference screw">★</th><th>#</th><th>Name</th><th>X mm</th><th>Y mm</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div id="screwNote" class="err"></div>
+      <button id="bScrewAdd">Add screw</button>
+      <button id="bScrewMap" aria-pressed="false">Add on map</button>
+      <button id="bScrewsKlipper">Read from Klipper</button>
+      <span class="why" data-why="bScrewsKlipper"></span>
+      <div>
+        <label>Thread <select id="thread"><option value="0.5">M3 (0.5 mm)</option><option value="0.7">M4 (0.7 mm)</option><option value="0.8">M5 (0.8 mm)</option><option value="custom">Custom</option></select></label>
+        <label id="pitchLabel">Pitch (mm per turn) <input type="number" id="s_pitch" step="0.05" min="0.05"></label>
+        <label>Clockwise (from above) <select id="cwDir"><option value="1">raises the bed</option><option value="0">lowers the bed</option></select></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" id="step1">
+    <h2>1. Measure the bed
+      <details class="i"><summary aria-label="About measuring">ⓘ</summary><div>Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are not measured or planned.</div></details></h2>
+    <div class="next"></div>
+    <div class="muted">Plate on, nothing on the bed.</div>
+    <button id="bGrid">Measure grid</button> <span id="gridInfo" class="muted"></span><br>
+    <button id="bMesh">Use Klipper's current bed mesh</button>
+    <details class="i"><summary aria-label="About mesh import">ⓘ</summary><div>No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting, re-run it with the same settings after taping and import again.</div></details>
+    <span class="why" data-why="bGrid bMesh"></span>
+    <details class="sub">
+      <summary>Grid settings<span class="sum" id="sumGrid"></span></summary>
+      <label>Grid X from (mm) <input type="number" id="s_gx0"></label><label>to (mm) <input type="number" id="s_gx1"></label><br>
+      <label>Grid Y from (mm) <input type="number" id="s_gy0"></label><label>to (mm) <input type="number" id="s_gy1"></label>
+      <details class="i r"><summary aria-label="About grid limits">ⓘ</summary><div>Bed mm. 0 in "to" = as far as the probe reaches. Always clipped to probe reach.</div></details><br>
+      <label>Points X <input type="number" id="s_nx" min="2"></label><label>Points Y <input type="number" id="s_ny" min="2"></label>
+      <label>Samples per point <input type="number" id="s_samples" min="1"></label><br>
+      <label>Bed temperature (°C, 0 = off) <input type="number" id="s_measTemp" min="0"></label>
+      <label>Soak (s) <input type="number" id="s_soak" min="0"></label>
+    </details>
+    <div id="gridHist" class="scroll"></div>
+  </section>
+
+  <section class="card" id="step2">
+    <h2>2. Plan</h2>
+    <div class="next"></div>
+    <div id="params"></div>
+    <button id="bPlan">Re-plan</button>
+    <span class="why" data-why="bPlan"></span>
+    <details class="sub">
+      <summary>Tape settings<span class="sum" id="sumTape"></span></summary>
+      <label>Roll width (mm) <input type="number" id="s_W" step="1"></label>
+      <label>Tape thickness (mm, starting guess) <input type="number" id="s_h" step="0.005"></label><br>
+      <label>Sheet bridging ℓ (mm, starting guess) <input type="number" id="s_l" step="1"></label>
+      <label>Max layers <input type="number" id="s_maxLayers" step="1"></label><br>
+      <label><input type="checkbox" id="s_tilt"> Let screws remove tilt (tape only the non-flat part)</label>
+    </details>
+    <div id="planStats"></div>
+    <div id="screws"></div>
+  </section>
+
+  <section class="card" id="step3">
+    <h2>3. Calibrate with the first piece
+      <details class="i"><summary aria-label="About calibration">ⓘ</summary><div>Recommended once. Measures a line (5 mm steps) across piece #1 before and after you stick it down, then fits the real tape height and how far the build plate spreads it.</div></details></h2>
+    <div class="next"></div>
+    <button id="bLineBefore">1. Measure before</button>
+    <button id="bLineAfter">2. Stick piece #1, then measure after</button>
+    <span class="why" data-why="bLineBefore bLineAfter"></span>
+    <div id="lineInfo"></div>
+  </section>
+
+  <section class="card" id="step4">
+    <h2>4. Place tape
+      <details class="i"><summary aria-label="How to place tape">ⓘ</summary><div>Park first. Tape goes under the printing surface: with a removable sheet, lift it off and tape the base it sits on; otherwise tape under the plate. Smooth, no bubbles, edges butted, not overlapped. Measure with a ruler from the bed's LEFT and FRONT edges. Put the sheet back the same way round.</div></details></h2>
+    <div class="next"></div>
+    <div id="heatWarn"></div>
+    <div class="muted">Positions are the strip's left and front sides, measured from the bed's LEFT and FRONT edges.</div>
+    <h3>To place, in order</h3><div id="plannedList"></div>
+    <h3>Placed</h3><div id="placedList"></div>
+  </section>
+
+  <section class="card" id="step5">
+    <h2>5. Verify
+      <details class="i"><summary aria-label="About verifying">ⓘ</summary><div>Re-measure the same grid (step 1). The difference from the previous grid is used to fit the tape model, then the plan is recomputed from the new measurement.</div></details></h2>
+    <div class="next"></div>
+    <div id="fitInfo" class="scroll"></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Session<span class="sum" id="sumSession"></span></summary>
+      <p class="muted">Saved automatically in this browser.</p>
+      <button id="bExport">Export session</button>
+      <button id="bImport">Import session…</button>
+      <input type="file" id="fImport" accept=".json" hidden>
+      <button id="bReset">Reset session…</button>
+    </details>
+  </section>
+
+  <section class="card">
+    <details id="logBox">
+      <summary>Log</summary>
+      <div id="log" tabindex="0"></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>How it works and sources</summary>
+      <p><b>Physics.</b> The build plate (e.g. a spring-steel sheet or glass) bridges over tape, so a strip does not raise the surface by its thickness exactly under itself. The sheet is modelled as a beam/plate on an elastic (Winkler) foundation: tape is a step in the foundation height and the sheet follows it with the low-pass response W(q) = U(q) / (1 + (qℓ)⁴). In 1D the step response is E(x) = 1 − ½·e<sup>−βx</sup>·cos βx for x ≥ 0 (mirror for x &lt; 0), β = 1/(√2·ℓ). A rectangle of tape of effective height h raises the surface by h·[E(x−x₀)−E(x−x₁)]·[E(y−y₀)−E(y−y₁)] (separable approximation). Narrow pieces never reach full height; that is the bridging. Real contact is one-sided (the sheet can lift off), so h and ℓ are fitted from measurements instead of computed.</p>
+      <p><b>Plan.</b> Residual = measurement with the best plane removed (offset only, or offset+tilt if the screws may change). Greedy matching pursuit over a dictionary of buildable strips (roll width or half width, 10 mm length and position steps, both orientations): repeatedly add the strip that most reduces the residual sum of squares, while respecting the layer limit, until the gain is below probe noise. Every candidate is scored in closed form, so tens of thousands are checked per step.</p>
+      <p><b>Closed loop.</b> After tape is placed, the same points are measured again. For each ℓ on a grid, least squares fits h plus a per-round plane (homing or bed movement), pooled over all rounds; the best ℓ is kept. The next plan starts from the new measurement plus predicted effect of tape not yet measured.</p>
+      <p><b>Sources.</b>
+      Hetényi, <i>Beams on Elastic Foundation</i> (1946); Winkler/Pasternak plate models: <a href="https://www.mdpi.com/2227-7390/8/4/566">MDPI review</a>.
+      Tape-layer maps from a mesh: <a href="https://github.com/jamincollins/k2-improvements/tree/main/bed_leveling">k2-improvements</a>,
+      <a href="https://forum.creality.com/t/one-month-with-the-k2-pro-combo-tuning-bed-leveling-and-first-impressions/46770">Alex2Lab K2 tape tool</a>,
+      <a href="https://cebess.wordpress.com/2025/11/11/fine-tuning-your-3d-printer-bed-using-aluminum-foil-and-fluidd/">cebess foil maps</a>.
+      Plane + shims with only positive corrections: <a href="https://github.com/wejn/prusa-mbl">wejn/prusa-mbl</a>.
+      Minimum-zone (Chebyshev/LP) flatness: <a href="https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf">COBEM 2007</a>.
+      Klipper probe and mesh: <a href="https://www.klipper3d.org/Bed_Mesh.html">Bed Mesh</a>, <a href="https://www.klipper3d.org/G-Codes.html">G-Codes</a>.
+      Practical shimming (pyramid layers, heat soak, level first): <a href="https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide">Mint guide</a>.</p>
+    </details>
+  </section>
+</div>
+</main>
+
+<script id="core">
+// Pure maths: no DOM. Tested by tape-selftest.mjs (in the same project).
+const Core = (() => {
+  const E = (x, beta) => { const t = beta * Math.abs(x), v = 0.5 * Math.exp(-t) * Math.cos(t); return x >= 0 ? 1 - v : v; };
+  const resp = (p, x, y, l) => { const b = 1 / (Math.SQRT2 * l); return (E(x - p.x0, b) - E(x - p.x1, b)) * (E(y - p.y0, b) - E(y - p.y1, b)); };
+  const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+
+  function basis(pts, tilt) {
+    const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+    const cols = [new Float64Array(n).fill(1)];
+    if (tilt) { cols.push(Float64Array.from(pts, p => (p[0] - mx) / 100)); cols.push(Float64Array.from(pts, p => (p[1] - my) / 100)); }
+    const Q = [];
+    for (const c of cols) {
+      const v = Float64Array.from(c);
+      for (const q of Q) { const d = dot(q, v); for (let i = 0; i < n; i++) v[i] -= d * q[i]; }
+      const nn = Math.sqrt(dot(v, v)); if (nn < 1e-9) continue;
+      for (let i = 0; i < n; i++) v[i] /= nn;
+      Q.push(v);
+    }
+    return Q;
+  }
+  function project(Q, v) { const r = Float64Array.from(v); for (const q of Q) { const d = dot(q, r); for (let i = 0; i < r.length; i++) r[i] -= d * q[i]; } return r; }
+  function stats(v) { let s = 0, mn = Infinity, mx = -Infinity; for (const x of v) { s += x * x; if (x < mn) mn = x; if (x > mx) mx = x; } return { rms: Math.sqrt(s / v.length), pv: mx - mn, min: mn, max: mx }; }
+
+  function solve(M, v) { // Gaussian elimination with partial pivoting; M is copied
+    const n = v.length, A = M.map((r, i) => [...r, v[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]];
+      if (Math.abs(A[c][c]) < 1e-15) continue;
+      for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) { let s = A[r][n]; for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k]; x[r] = Math.abs(A[r][r]) < 1e-15 ? 0 : s / A[r][r]; }
+    return x;
+  }
+  function plane(pts, z) { // least-squares z = c + a x + b y
+    const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v = [0, 0, 0];
+    pts.forEach((p, i) => { const r = [1, p[0], p[1]]; for (let j = 0; j < 3; j++) { v[j] += r[j] * z[i]; for (let k = 0; k < 3; k++) M[j][k] += r[j] * r[k]; } });
+    const [c, a, b] = solve(M, v); return (x, y) => c + a * x + b * y;
+  }
+
+  const positions = (len, max, step) => { const a = []; for (let v = 0; v + len <= max + 1e-9; v += step) a.push(v); const f = max - len; if (f >= 0 && (!a.length || Math.abs(f - a[a.length - 1]) > 1e-6)) a.push(f); return a; };
+
+  // Greedy matching pursuit over buildable strips. Returns new pieces (one layer each).
+  function plan(pts, z, existing, o) {
+    const n = pts.length, Q = basis(pts, o.tilt), e = project(Q, z), before = stats(e);
+    const beta = 1 / (Math.SQRT2 * o.l), cx = new Map(), cy = new Map();
+    const tab = (cache, edge, k) => { const key = Math.round(edge * 100); let a = cache.get(key); if (!a) { a = new Float64Array(n); for (let i = 0; i < n; i++) a[i] = E(pts[i][k] - edge, beta); cache.set(key, a); } return a; };
+    const R = o.region, cands = [], maxL = Math.max(o.BW, o.BD);
+    for (const w of [o.W, o.W / 2]) {
+      for (let L = Math.ceil(Math.max(w, 20) / o.step) * o.step; L <= maxL; L += o.step) {
+        for (const alongX of [true, false]) {
+          if (!alongX && L === w) continue;
+          const dx = alongX ? L : w, dy = alongX ? w : L;
+          if (dx > o.BW || dy > o.BD) continue;
+          for (const x0 of positions(dx, o.BW, o.step)) {
+            if (x0 + dx < R.x0 - o.l || x0 > R.x1 + o.l) continue;
+            for (const y0 of positions(dy, o.BD, o.step)) {
+              if (y0 + dy < R.y0 - o.l || y0 > R.y1 + o.l) continue;
+              cands.push({ x0, y0, x1: x0 + dx, y1: y0 + dy, w });
+            }
+          }
+        }
+      }
+    }
+    const cell = 10, gx = Math.ceil(o.BW / cell), gy = Math.ceil(o.BD / cell), count = new Int16Array(gx * gy);
+    const cellsOf = p => { const c = []; for (let j = 0; j < gy; j++) { const yc = (j + 0.5) * cell; if (yc < p.y0 || yc > p.y1) continue; for (let i = 0; i < gx; i++) { const xc = (i + 0.5) * cell; if (xc >= p.x0 && xc <= p.x1) c.push(j * gx + i); } } return c; };
+    existing.forEach(p => cellsOf(p).forEach(c => count[c]++));
+    for (const c of cands) c.cells = cellsOf(c);
+    const fits = p => p.cells.every(c => count[c] + 1 <= o.maxLayers);
+    const r = new Float64Array(n), thresh = n * o.noise * o.noise;
+    // Best candidate to add to residual e: minimises the change in SSE, 2h<e,Pr> + h²|Pr|².
+    const best = (e, limit) => {
+      let b = null, bD = -limit;
+      for (const c of cands) {
+        const ax0 = tab(cx, c.x0, 0), ax1 = tab(cx, c.x1, 0), ay0 = tab(cy, c.y0, 1), ay1 = tab(cy, c.y1, 1);
+        let a = 0; for (let i = 0; i < n; i++) { r[i] = (ax0[i] - ax1[i]) * (ay0[i] - ay1[i]); a += e[i] * r[i]; }
+        if (a >= 0) continue;
+        let rr = dot(r, r); for (const q of Q) { const d = dot(q, r); rr -= d * d; }
+        const D = 2 * o.h * a + o.h * o.h * rr;
+        if (D < bD && fits(c)) { bD = D; b = c; }
+      }
+      return b ? { c: b, D: bD } : null;
+    };
+    const effect = c => project(Q, pts.map(p => resp(c, p[0], p[1], o.l)));
+    const add = (e, pr, s) => { for (let i = 0; i < n; i++) e[i] += s * o.h * pr[i]; };
+    const chosen = [];
+    for (let it = 0; it < o.maxPieces; it++) { // greedy matching pursuit
+      const b = best(e, thresh); if (!b) break;
+      const pr = effect(b.c); add(e, pr, 1); chosen.push({ c: b.c, pr }); b.c.cells.forEach(k => count[k]++);
+    }
+    for (let pass = 0; pass < 3; pass++) { // swap refinement: remove each piece, re-add the best candidate (or none)
+      let improved = false;
+      for (let k = 0; k < chosen.length; k++) {
+        const cur = chosen[k], sseCur = dot(e, e);
+        add(e, cur.pr, -1); cur.c.cells.forEach(j => count[j]--);
+        const sseOut = dot(e, e), b = best(e, -Infinity);
+        const sseNew = b ? sseOut + b.D : Infinity;
+        if (Math.min(sseOut, sseNew) < sseCur - 1e-12) {
+          improved = true;
+          if (sseNew < sseOut) { const pr = effect(b.c); add(e, pr, 1); chosen[k] = { c: b.c, pr }; b.c.cells.forEach(j => count[j]++); }
+          else { chosen.splice(k, 1); k--; }
+        } else { add(e, cur.pr, 1); cur.c.cells.forEach(j => count[j]++); }
+      }
+      while (chosen.length < o.maxPieces) { const b = best(e, thresh); if (!b) break; const pr = effect(b.c); add(e, pr, 1); chosen.push({ c: b.c, pr }); b.c.cells.forEach(j => count[j]++); improved = true; }
+      if (!improved) break;
+    }
+    const pieces = chosen.map(({ c }) => ({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, w: c.w }));
+    pieces.sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0)); // widest first: pyramid order
+    return { pieces, before, after: stats(e), e, candidates: cands.length };
+  }
+
+  // Fit effective tape height h and bridging length l from measured before/after differences.
+  // rounds: [{points, dz, added: [pieces]}]; each round gets its own plane (homing/bed movement).
+  function fit(rounds, lMin = 5, lMax = 100, lStep = 2.5) {
+    if (!rounds.length) return null;
+    let best = null;
+    const P = 1 + 3 * rounds.length;
+    for (let l = lMin; l <= lMax + 1e-9; l += lStep) {
+      const M = Array.from({ length: P }, () => new Array(P).fill(0)), v = new Array(P).fill(0), rows = [];
+      rounds.forEach((rd, k) => {
+        const n = rd.points.length, mx = rd.points.reduce((s, p) => s + p[0], 0) / n, my = rd.points.reduce((s, p) => s + p[1], 0) / n;
+        rd.points.forEach((p, i) => {
+          const row = new Array(P).fill(0);
+          row[0] = rd.added.reduce((s, pc) => s + resp(pc, p[0], p[1], l), 0);
+          row[1 + 3 * k] = 1; row[2 + 3 * k] = (p[0] - mx) / 100; row[3 + 3 * k] = (p[1] - my) / 100;
+          rows.push([row, rd.dz[i]]);
+          for (let a = 0; a < P; a++) { if (!row[a]) continue; v[a] += row[a] * rd.dz[i]; for (let b = 0; b < P; b++) M[a][b] += row[a] * row[b]; }
+        });
+      });
+      for (let j = 0; j < P; j++) M[j][j] += 1e-9;
+      const sol = solve(M, v);
+      let sse = 0; for (const [row, d] of rows) { const pred = row.reduce((s, x, j) => s + x * sol[j], 0); sse += (d - pred) ** 2; }
+      if (!best || sse < best.sse) best = { l, h: sol[0], sse, n: rows.length };
+    }
+    best.rms = Math.sqrt(best.sse / best.n);
+    return best;
+  }
+
+  return { E, resp, basis, project, stats, solve, plane, plan, fit };
+})();
+</script>
+
+<script id="session">
+// Session state and every transition on it: no DOM, network or storage. Tested by tape-selftest.mjs.
+const Session = (data, log = () => {}) => {
+  const DEF = { host: '', geomSet: false, BW: 235, BD: 235, offX: 0, offY: 0, W: 48, h: 0.05, l: 30, maxLayers: 4, tilt: false, step: 10,
+    gx0: 0, gx1: 0, gy0: 0, gy1: 0, nx: 12, ny: 12, samples: 1, safeZ: 5, measTemp: 0, soak: 300, noise: 0.003,
+    probeX: 0, probeY: 0, probeSet: false, screws: [], screwsSet: false, pitch: 0.5, cwRaises: true };
+  const fresh = () => ({ settings: { ...DEF }, grids: [], placed: [], planned: [], rounds: [], params: null, line: null, planStats: null, nextId: 1 });
+  const S = fresh(); // one object for the life of the page: reset and import refill it
+  const f3 = v => v.toFixed(3);
+  const params = () => S.params ? { h: S.params.h, l: S.params.l } : { h: S.settings.h, l: S.settings.l };
+  const samePts = (a, b) => a.length === b.length && a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1]);
+  const byIds = ids => ids.map(id => S.placed.find(p => p.id === id));
+  const residual = (pts, z) => Core.project(Core.basis(pts, S.settings.tilt), z);
+  const pendingIds = () => S.placed.filter(p => p.pending).map(p => p.id);
+  function zEff() {
+    const g = S.grids.at(-1); if (!g) return null;
+    const { h, l } = params(), pend = S.placed.filter(p => p.pending);
+    return g.z.map((v, i) => v + pend.reduce((s, p) => s + h * Core.resp(p, g.pts[i][0], g.pts[i][1], l), 0));
+  }
+  function refit() {
+    if (!S.rounds.length) return;
+    const f = Core.fit(S.rounds.map(r => ({ points: r.points, dz: r.dz, added: byIds(r.added) })));
+    if (f && f.h > 0.005 && f.h < 1) { S.params = { h: f.h, l: f.l, rms: f.rms, n: f.n }; log(`fit: h=${f3(f.h)} mm, ℓ=${f.l} mm, residual ${f3(f.rms)} mm over ${f.n} points`); }
+    else log('fit rejected (h=' + (f && f3(f.h)) + '); keeping previous parameters');
+  }
+  function plan() {
+    const g = S.grids.at(-1); if (!g) return;
+    const { h, l } = params(), s = S.settings;
+    const res = Core.plan(g.pts, zEff(), S.placed, { h, l, W: s.W, BW: s.BW, BD: s.BD, maxLayers: s.maxLayers, tilt: s.tilt, step: s.step, maxPieces: 25, noise: s.noise, region: { x0: g.x0, x1: g.x1, y0: g.y0, y1: g.y1 } });
+    S.planned = res.pieces.map(p => ({ ...p, id: S.nextId++ }));
+    S.planStats = { before: res.before, after: res.after, e: Array.from(res.e), candidates: res.candidates };
+  }
+  // A round's measured rise includes every piece it lists, so a round that lists a missing piece is dropped whole.
+  function dropStale() {
+    const have = new Set(S.placed.map(p => p.id)), ok = ids => ids.every(id => have.has(id)), n = S.rounds.length;
+    S.rounds = S.rounds.filter(r => ok(r.added));
+    if (S.line?.added && !ok(S.line.added)) S.line = null;
+    if (S.rounds.length === n) return;
+    log(`dropped ${n - S.rounds.length} fit round(s) that included removed tape`);
+    if (!S.rounds.length) S.params = null;
+    refit();
+  }
+
+  // ----- measurements -----
+  function gridPoints(box) { // box: what the probe can reach, in bed mm
+    const s = S.settings, count = n => Math.max(2, Math.round(n) || 0), nx = count(s.nx), ny = count(s.ny);
+    const x0 = Math.max(s.gx0, box.x0), x1 = Math.min(s.gx1 || Infinity, box.x1), y0 = Math.max(s.gy0, box.y0), y1 = Math.min(s.gy1 || Infinity, box.y1), pts = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) pts.push([+(x0 + (x1 - x0) * i / (nx - 1)).toFixed(1), +(y0 + (y1 - y0) * j / (ny - 1)).toFixed(1)]);
+    return { pts, nx, ny, x0, x1, y0, y1 };
+  }
+  // The only way a whole-bed measurement (probed grid or imported mesh) enters the session.
+  function addGrid(kind, grid, z, temp, extra) {
+    const prev = S.grids.at(-1), added = pendingIds();
+    if (prev && samePts(prev.pts, grid.pts)) {
+      if (added.length && prev.temp === temp) S.rounds.push({ kind, points: grid.pts, dz: z.map((v, i) => v - prev.z[i]), added });
+      else if (added.length) log('Temperature differs from the previous grid: not used for fitting');
+    } else if (prev) log('Grid points changed: this grid starts a new baseline (no fit from it)');
+    S.placed.forEach(p => { p.pending = false; });
+    S.grids.push({ t: Date.now(), ...grid, z, temp, ...extra });
+    refit(); plan();
+  }
+  const lineStart = (pts, z, pieceId) => { S.line = { pts, before: z, ids: S.placed.map(q => q.id), pieceId, after: null }; };
+  function lineAdded() {
+    if (!S.line) throw new Error('Measure the line before first');
+    const added = S.placed.filter(q => !S.line.ids.includes(q.id)).map(q => q.id);
+    if (!added.length) throw new Error('Mark the piece as placed first');
+    return added;
+  }
+  function lineFinish(z) {
+    const added = lineAdded();
+    S.line.after = z; S.line.added = added;
+    S.rounds.push({ kind: 'line', points: S.line.pts, dz: z.map((v, i) => v - S.line.before[i]), added });
+    refit(); plan();
+  }
+
+  // ----- pieces -----
+  function place(id) {
+    const i = S.planned.findIndex(p => p.id === id); if (i < 0) return;
+    const [p] = S.planned.splice(i, 1); S.placed.push({ ...p, pending: true });
+  }
+  function remove(id) {
+    if (!S.placed.some(p => p.id === id && p.pending)) return;
+    S.placed = S.placed.filter(p => p.id !== id);
+    if (S.line && !S.line.after && S.line.ids.includes(id)) S.line = null; // it was under the "before" scan
+    dropStale();
+  }
+  // Editing corrects the record of where the piece has been all along, so earlier rounds are refitted with it.
+  function edit(id, k, v) {
+    const p = S.placed.find(q => q.id === id); if (!p) return;
+    const q = { ...p, [k]: v };
+    if (!(q.x1 > q.x0 && q.y1 > q.y0)) throw new Error('Right must exceed left and back must exceed front');
+    p[k] = v;
+    const n = S.rounds.filter(r => r.added.includes(id)).length;
+    if (n) { log(`✓${id} position corrected: refitting ${n} earlier round(s) with the new position`); refit(); }
+  }
+  function screwTurns() {
+    const g = S.grids.at(-1); if (!g) return null;
+    const sc = S.settings.screws, pl = Core.plane(g.pts, zEff()), ref = pl(sc[0].x, sc[0].y);
+    return sc.map(({ name, x, y }) => { const d = -(pl(x, y) - ref); return { name, d, turns: d / S.settings.pitch }; });
+  }
+
+  // ----- persistence -----
+  function load(d) {
+    Object.assign(S, fresh(), d, { settings: { ...DEF, ...d.settings } });
+    S.nextId = Math.max(S.nextId, ...[...S.placed, ...S.planned].map(p => p.id + 1));
+    dropStale();
+  }
+  function check(d) {
+    const num = Number.isFinite, int = Number.isInteger, obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+    const arr = (a, f, n) => Array.isArray(a) && (n === undefined || a.length === n) && a.every(f);
+    const nums = (o, keys) => obj(o) && keys.split(' ').every(k => num(o[k]));
+    const pts = a => arr(a, p => arr(p, num, 2));
+    const piece = p => nums(p, 'id x0 x1 y0 y1') && int(p.id) && p.x1 > p.x0 && p.y1 > p.y0;
+    const screw = q => nums(q, 'x y') && typeof q.name === 'string' && !q.name.includes('<'); // names reach innerHTML
+    const must = (ok, what) => { if (!ok) throw new Error('Not a tape session file: bad ' + what); };
+    must(obj(d) && obj(d.settings), 'settings');
+    for (const [k, v] of Object.entries(d.settings)) if (k in DEF) must(k === 'screws' ? arr(v, screw) : typeof v === typeof DEF[k] && (typeof v !== 'number' || num(v)), 'setting ' + k);
+    for (const k of ['BW', 'BD', 'W', 'l', 'step', 'pitch']) must(!(d.settings[k] <= 0), 'setting ' + k);
+    must(arr(d.grids, g => nums(g, 't temp nx ny x0 x1 y0 y1') && int(g.nx) && int(g.ny) && g.nx > 1 && g.ny > 1 && pts(g.pts) && g.pts.length === g.nx * g.ny && arr(g.z, num, g.pts.length)), 'grids');
+    must(arr(d.placed, piece), 'placed pieces');
+    must(arr(d.planned, piece), 'planned pieces');
+    must(arr(d.rounds, r => obj(r) && ['grid', 'mesh', 'line'].includes(r.kind) && pts(r.points) && arr(r.dz, num, r.points.length) && arr(r.added, int)), 'rounds');
+    must(d.params == null || nums(d.params, 'h l rms n'), 'params');
+    const L = d.line, st = d.planStats;
+    must(L == null || obj(L) && pts(L.pts) && arr(L.before, num, L.pts.length) && arr(L.ids, int) && (L.after == null || arr(L.after, num, L.pts.length) && arr(L.added, int)), 'line scan');
+    must(st == null || obj(st) && nums(st.before, 'rms pv') && nums(st.after, 'rms pv') && num(st.candidates) && arr(st.e, num, d.grids.at(-1)?.pts.length), 'plan');
+    must(d.nextId === undefined || int(d.nextId), 'nextId');
+  }
+  if (data) load({ ...data, settings: { geomSet: true, ...data.settings } });
+
+  return { state: S, params, samePts, byIds, residual, zEff, plan, gridPoints, addGrid, lineStart, lineAdded, lineFinish, place, remove, edit, screwTurns,
+    set: patch => { Object.assign(S.settings, patch); },
+    reset: () => { Object.assign(S, fresh()); },
+    export: indent => JSON.stringify(S, null, indent),
+    import: text => { const d = JSON.parse(text); check(d); load(d); } };
+};
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const PITCH = { M3: 0.5, M4: 0.7, M5: 0.8, M6: 1.0 };
+const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Screws saved as "name, X, Y" lines are converted to the list the session uses.
+function migrate(d) {
+  const st = d?.settings, text = typeof st?.screws === 'string' ? st.screws : st?.screwText;
+  if (typeof text !== 'string') return d;
+  st.screws = text.split('\n').map(l => l.split(',').map(v => v.trim())).filter(r => r.length === 3 && r[0] && !r[0].includes('<') && r[1] && r[2] && isFinite(r[1]) && isFinite(r[2])).map(([name, x, y]) => ({ name, x: +x, y: +y }));
+  st.screwsSet = st.screws.length > 0;
+  delete st.screwText;
+  return d;
+}
+const session = Session((() => { try { return migrate(JSON.parse(localStorage.getItem('tapeSession'))); } catch {} })(), log);
+const S = session.state, { params: P, samePts, byIds, residual, zEff, screwTurns } = session;
+const save = () => localStorage.setItem('tapeSession', session.export());
+const f1 = v => (Math.round(v * 10) / 10).toString(), f3 = v => v.toFixed(3);
+
+// ---------- Moonraker ----------
+let ws = null, rpcId = 1, status = {}, cfg = null, sinks = [], abortFlag = false, busy = false, measuring = false;
+const pending = new Map();
+function log(s) {
+  const el = $('log'); el.textContent += s + '\n'; el.scrollTop = el.scrollHeight;
+  if (/^(ERROR|!!|websocket error|setup failed)/.test(s)) $('logBox').open = true;
+}
+function rpc(method, params) { return new Promise((res, rej) => { const id = rpcId++; pending.set(id, { res, rej }); ws.send(JSON.stringify({ jsonrpc: '2.0', method, params, id })); }); }
+function merge(st) { for (const k in st) status[k] = { ...(status[k] || {}), ...st[k] }; }
+function connect() {
+  if (ws) ws.close();
+  ws = new WebSocket(`ws://${S.settings.host}/websocket`);
+  ws.onopen = async () => {
+    log('connected to ' + S.settings.host);
+    try {
+      const q = await rpc('printer.objects.query', { objects: { configfile: ['settings'] } });
+      const st = q.status.configfile.settings, key = Object.keys(st).find(k => /^(probe|bltouch|smart_effector|probe_eddy_current|beacon|cartographer|scanner)\b/.test(k));
+      const pr = key ? st[key] : {};
+      if (!key) log('no probe section found in the printer config: probing will fail');
+      cfg = st;
+      if (!S.settings.probeSet && key) { session.set({ probeX: pr.x_offset || 0, probeY: pr.y_offset || 0, probeSet: true }); save(); }
+      log(`probe [${key || '?'}] offset in Klipper: X ${pr.x_offset || 0}, Y ${pr.y_offset || 0}; using X ${S.settings.probeX}, Y ${S.settings.probeY}`);
+      const r = await rpc('printer.objects.subscribe', { objects: { webhooks: ['state', 'state_message'], toolhead: ['homed_axes', 'position', 'axis_minimum', 'axis_maximum'], heater_bed: ['temperature', 'target'], print_stats: ['state'], idle_timeout: ['state'] } });
+      merge(r.status);
+      if (!S.settings.geomSet && status.toolhead?.axis_maximum) { // first connect: start from the axis limits
+        const { axis_minimum: mn, axis_maximum: mx } = status.toolhead;
+        session.set({ BW: Math.round(mx[0] - mn[0]), BD: Math.round(mx[1] - mn[1]), offX: Math.round(mn[0] * 2) / 2, offY: Math.round(mn[1] * 2) / 2, geomSet: true });
+        save(); log(`bed size set from axis limits: ${S.settings.BW} × ${S.settings.BD} mm. Check it under Printer & bed.`);
+      }
+      if (!S.settings.screwsSet) screwsFromKlipper(false);
+    } catch (e) { log('setup failed: ' + e.message); }
+    render();
+  };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
+    else if (m.method === 'notify_status_update') { merge(m.params[0]); renderStatus(); }
+    else if (m.method === 'notify_gcode_response') { if (!/^\s*(ok\s*)?[BT]\d*:/.test(m.params[0])) log(m.params[0]); sinks.forEach(f => f(m.params[0])); } // skip temperature reports
+    else if (m.method && m.method.startsWith('notify_klippy')) log(m.method);
+  };
+  ws.onclose = () => { log('disconnected'); status = {}; pending.forEach(p => p.rej(new Error('disconnected'))); pending.clear(); render(); };
+  ws.onerror = () => log(`websocket error: is ${S.settings.host} right, and does Moonraker trust this page's origin (${location.origin})? Open the page from http://localhost or add the origin to cors_domains in moonraker.conf.`);
+  renderStatus();
+}
+async function gcode(script) {
+  const lines = [], f = l => lines.push(l);
+  sinks.push(f); log('> ' + script.replace(/\n/g, ' | '));
+  try { await rpc('printer.gcode.script', { script }); } finally { sinks = sinks.filter(g => g !== f); }
+  return lines;
+}
+// Why the printer cannot take a command now ('' = it can).
+function blocker(needHomed = true) {
+  if (!ws || ws.readyState !== 1) return 'not connected';
+  if (status.webhooks?.state !== 'ready') return 'Klipper not ready' + (status.webhooks?.state ? ': ' + (status.webhooks.state_message || status.webhooks.state) : '');
+  if (status.print_stats?.state === 'printing' || status.print_stats?.state === 'paused') return 'a print is active';
+  if (busy) return 'busy';
+  if (needHomed && status.toolhead?.homed_axes !== 'xyz') return 'not homed (Home all first)';
+  return '';
+}
+function requireReady(needHomed = true) { const why = blocker(needHomed); if (why) throw new Error(why[0].toUpperCase() + why.slice(1)); }
+const probeOff = () => [S.settings.probeX, S.settings.probeY];
+// Klipper [screws_tilt_adjust] (nozzle position that puts the probe over the screw) or [bed_screws] (nozzle over the screw), converted to bed mm.
+function screwsFromKlipper(loud) {
+  if (!cfg) { if (loud) alert('Connect first'); return; }
+  const s = S.settings, sta = cfg.screws_tilt_adjust, bs = cfg.bed_screws, src = sta || bs, out = [];
+  if (!src) { if (loud) alert('No [screws_tilt_adjust] or [bed_screws] section in the printer config: enter screws by hand'); return; }
+  const add = sta ? [s.probeX, s.probeY] : [0, 0];
+  for (let i = 1; src['screw' + i]; i++) { const [x, y] = src['screw' + i]; out.push({ name: String(src[`screw${i}_name`] || `Screw ${i}`).replace(/</g, ''), x: +(x + add[0] - s.offX).toFixed(1), y: +(y + add[1] - s.offY).toFixed(1), ...(sta && { probed: true }) }); }
+  session.set({ screws: out, screwsSet: true });
+  const th = sta?.screw_thread; // e.g. "CW-M4": Klipper turns that knob clockwise to raise a low screw
+  if (th) { const [dir, m] = th.split('-'); if (PITCH[m]) { session.set({ pitch: PITCH[m] }); customThread = false; } session.set({ cwRaises: dir === 'CW' }); }
+  screwSig = ''; save(); render(); log(`screws from [${sta ? 'screws_tilt_adjust' : 'bed_screws'}]: ${out.map(q => `${q.name} (${q.x}, ${q.y})`).join(', ')}${th ? '; thread ' + th : ''}`);
+}
+function limits() { const t = status.toolhead || {}, s = S.settings; return { mn: t.axis_minimum || [s.offX, s.offY, 0], mx: t.axis_maximum || [s.BW + s.offX, s.BD + s.offY, 200] }; }
+function reach() { // bed-coordinate box the probe can reach, 3 mm inside the bed edges
+  const s = S.settings, { mn, mx } = limits();
+  return { x0: Math.max(3, mn[0] + 0.5 + probeOff()[0] - s.offX), x1: Math.min(s.BW - 3, mx[0] - 0.5 + probeOff()[0] - s.offX),
+           y0: Math.max(3, mn[1] + 0.5 + probeOff()[1] - s.offY), y1: Math.min(s.BD - 3, mx[1] - 0.5 + probeOff()[1] - s.offY) };
+}
+function nozzleFor(bx, by) {
+  const s = S.settings, { mn, mx } = limits();
+  const nx = bx + s.offX - probeOff()[0], ny = by + s.offY - probeOff()[1];
+  if (nx < mn[0] || nx > mx[0] || ny < mn[1] || ny > mx[1]) throw new Error(`Point (${f1(bx)}, ${f1(by)}) is outside the printer's reach`);
+  return [nx, ny];
+}
+async function measure(points, label) {
+  requireReady();
+  const s = S.settings, z = [];
+  points.forEach(p => nozzleFor(p[0], p[1])); // validate all before moving
+  busy = true; measuring = true; abortFlag = false; $('logBox').open = true; progress(label + ': starting'); render();
+  let heated = false; const t0 = Date.now();
+  try {
+    if (s.measTemp > 0) {
+      heated = true;
+      progress(`Heating bed to ${s.measTemp} °C`); await gcode(`M190 S${s.measTemp}`);
+      progress(`Soaking ${s.soak} s`); await gcode(`G4 P${s.soak * 1000}`);
+    }
+    for (let i = 0; i < points.length; i++) {
+      if (abortFlag) throw new Error('Stopped by user');
+      const [nx, ny] = nozzleFor(points[i][0], points[i][1]);
+      const lines = await gcode(`G90\nG1 Z${s.safeZ} F900\nG1 X${nx.toFixed(2)} Y${ny.toFixed(2)} F6000\nPROBE SAMPLES=${s.samples}`);
+      const m = lines.map(l => l.match(/estimate contact at z=(-?[\d.]+)|probe at \S+ is z=(-?[\d.]+)/)).filter(Boolean).pop(); // new / old Klipper wording
+      if (!m) throw new Error('No probe result at point ' + (i + 1));
+      z.push(+(m[1] ?? m[2]));
+      const per = (Date.now() - t0) / (i + 1);
+      progress(`${label}: ${i + 1}/${points.length}, about ${Math.ceil(per * (points.length - i - 1) / 60000)} min left`);
+    }
+  } finally {
+    await gcode(`G1 Z${s.safeZ + 5} F900`).catch(() => {});
+    if (heated) await gcode('M140 S0').catch(() => {});
+    busy = false; measuring = false; progress(''); render();
+  }
+  return z;
+}
+function progress(t) { $('progress').textContent = t; $('runBar').hidden = !t; $('bStop').hidden = !measuring; setBarHeight(); }
+const run = fn => async () => { try { await fn(); } catch (e) { log('ERROR: ' + e.message); alert(e.message); } finally { render(); } };
+async function motion(script) { busy = true; render(); try { await gcode(script); } finally { busy = false; } }
+
+// ---------- Measuring ----------
+async function doGrid() {
+  const g = session.gridPoints(reach()), z = await measure(g.pts, 'Grid');
+  session.addGrid('grid', g, z, S.settings.measTemp); save();
+}
+async function doMesh() {
+  requireReady(false); // no motion, so homing is not needed
+  busy = true; render();
+  let m;
+  try { m = (await rpc('printer.objects.query', { objects: { bed_mesh: ['profile_name', 'mesh_min', 'mesh_max', 'probed_matrix'] } })).status.bed_mesh; }
+  finally { busy = false; }
+  const Z = m?.probed_matrix; if (!Z?.length || !Z[0].length) throw new Error('No bed mesh loaded in Klipper');
+  if (Z.length < 3 || Z[0].length < 3) throw new Error('Mesh too small (need at least 3×3)');
+  const s = S.settings, ny = Z.length, nx = Z[0].length; // mesh coordinates are probe positions = where the bed was measured
+  const x0 = +(m.mesh_min[0] - s.offX).toFixed(1), x1 = +(m.mesh_max[0] - s.offX).toFixed(1), y0 = +(m.mesh_min[1] - s.offY).toFixed(1), y1 = +(m.mesh_max[1] - s.offY).toFixed(1);
+  const pts = [], z = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { pts.push([+(x0 + (x1 - x0) * i / (nx - 1)).toFixed(1), +(y0 + (y1 - y0) * j / (ny - 1)).toFixed(1)]); z.push(Z[j][i]); }
+  log(`imported Klipper mesh "${m.profile_name || ''}": ${nx}×${ny} points, bed X ${x0}..${x1}, Y ${y0}..${y1}`);
+  session.addGrid('mesh', { pts, nx, ny, x0, x1, y0, y1 }, z, status.heater_bed?.target || 0, { src: 'mesh ' + (m.profile_name || '') }); save();
+}
+function linePoints(p) {
+  const r = reach(), alongX = (p.x1 - p.x0) >= (p.y1 - p.y0), pts = [];
+  const cx = Math.min(Math.max((p.x0 + p.x1) / 2, r.x0), r.x1), cy = Math.min(Math.max((p.y0 + p.y1) / 2, r.y0), r.y1);
+  if (alongX) { for (let y = p.y0 - 70; y <= p.y1 + 70; y += 5) if (y >= r.y0 && y <= r.y1) pts.push([+cx.toFixed(1), +y.toFixed(1)]); }
+  else { for (let x = p.x0 - 70; x <= p.x1 + 70; x += 5) if (x >= r.x0 && x <= r.x1) pts.push([+x.toFixed(1), +cy.toFixed(1)]); }
+  return pts;
+}
+async function doLineBefore() {
+  const p = S.planned[0]; if (!p) throw new Error('No planned piece yet: measure the grid first');
+  const pts = linePoints(p); if (pts.length < 8) throw new Error('Piece #1 is too close to the unreachable area for a line scan');
+  const z = await measure(pts, 'Line before');
+  session.lineStart(pts, z, p.id); save();
+}
+async function doLineAfter() {
+  session.lineAdded(); // fail before moving
+  session.lineFinish(await measure(S.line.pts, 'Line after')); save();
+}
+function markPlaced(id) { session.place(id); save(); render(); }
+
+// ---------- Screw editor ----------
+// The reference is the first screw (what the planner uses). Rows are kept as typed text until every row is usable.
+let rows = [], screwSig = '', customThread = false, addOnMap = false, drag = null;
+const sig = () => JSON.stringify(S.settings.screws);
+const isNum = v => v.trim() !== '' && isFinite(v);
+function rowErrors(r) {
+  const e = {}, { BW, BD } = S.settings;
+  if (!r.name.trim()) e.name = 'name required'; else if (r.name.includes('<')) e.name = '< is not allowed';
+  for (const [k, max] of [['x', BW], ['y', BD]]) {
+    if (!isNum(r[k])) e[k] = `${k.toUpperCase()}: not a number`;
+    else if (+r[k] < 0 || +r[k] > max) e[k] = `${k.toUpperCase()}: off the bed (0–${max})`;
+  }
+  return e;
+}
+const usable = r => r.name.trim() && !r.name.includes('<') && isNum(r.x) && isNum(r.y);
+function commitScrews() {
+  const ok = rows.every(usable);
+  if (ok) {
+    session.set({ screws: rows.map(r => ({ name: r.name.trim(), x: +r.x, y: +r.y, ...(r.probed && { probed: true }) })), screwsSet: true });
+    screwSig = sig(); save();
+  }
+  $('screwNote').textContent = ok ? '' : 'Screws are not saved until names and numbers are fixed.';
+}
+function buildScrews() {
+  const n = rows.length;
+  $('screwTable').tBodies[0].innerHTML = rows.map((r, i) => {
+    const input = (f, label) => `<input type="text" ${f === 'name' ? '' : 'inputmode="decimal"'} data-i="${i}" data-f="${f}" value="${esc(r[f])}" aria-label="${label} of screw ${i + 1}">`;
+    const btn = (op, text, label, off) => `<button data-i="${i}" data-op="${op}" aria-label="${label} screw ${i + 1}" title="${label}" ${off ? 'disabled' : ''}>${text}</button>`;
+    return `<tr><td><input type="radio" name="ref" data-i="${i}" aria-label="Screw ${i + 1} is the reference" ${i ? '' : 'checked'}></td><td>${i + 1}</td>` +
+      `<td>${input('name', 'Name')}<div class="info"></div></td><td>${input('x', 'X')}</td><td>${input('y', 'Y')}</td>` +
+      `<td style="white-space:nowrap">${btn('up', '▲', 'Move up', i < 2)}${btn('down', '▼', 'Move down', i === 0 || i === n - 1)}${btn('del', '✕', 'Delete')}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">No screws yet.</td></tr>';
+  markScrews();
+}
+function markScrews() {
+  const r = reach();
+  $('screwTable').querySelectorAll('tbody tr').forEach((tr, i) => {
+    const row = rows[i]; if (!row) return;
+    const e = rowErrors(row);
+    tr.querySelectorAll('input[data-f]').forEach(el => { const m = e[el.dataset.f]; el.classList.toggle('bad', !!m); el.title = m || ''; el.setAttribute('aria-invalid', !!m); });
+    const edge = row.probed && (+row.x <= r.x0 + 5 || +row.x >= r.x1 - 5 || +row.y <= r.y0 + 5 || +row.y >= r.y1 - 5);
+    tr.querySelector('.info').innerHTML = Object.values(e).map(m => `<div class="err">${esc(m)}</div>`).join('') +
+      (edge ? '<span class="badge" title="Read from screws_tilt_adjust and at the edge of probe reach: the real screw may be further out">check with a ruler</span>' : '');
+  });
+}
+function syncScrews() {
+  if (sig() !== screwSig) {
+    screwSig = sig(); rows = S.settings.screws.map(q => ({ name: q.name, x: String(q.x), y: String(q.y), probed: q.probed }));
+    $('screwNote').textContent = ''; buildScrews();
+  } else markScrews();
+}
+function screwChanged() { commitScrews(); buildScrews(); render(); }
+function addScrew(x = '', y = '') {
+  let n = rows.length + 1; while (rows.some(r => r.name === `Screw ${n}`)) n++;
+  rows.push({ name: `Screw ${n}`, x: String(x), y: String(y) }); screwChanged();
+}
+function setAddMode(on) {
+  addOnMap = on;
+  $('bScrewMap').setAttribute('aria-pressed', on); $('bed').classList.toggle('adding', on);
+  $('mapHint').textContent = on ? 'Click the map to add a screw. Press "Add on map" again or Esc to finish.' : '';
+}
+
+// ---------- Map ----------
+const M = 34;
+let SC = 2, shown = null; // px per mm; values currently on the map
+const toPx = (bx, by) => [M + bx * SC, M + (S.settings.BD - by) * SC];
+function color(v, s) { const t = Math.max(-1, Math.min(1, v / s)); const c = Math.round(255 * (1 - Math.abs(t))); return t < 0 ? `rgb(${c},${c},255)` : `rgb(255,${c},${c})`; }
+function bilinear(g, vals, x, y) {
+  const fx = (x - g.x0) / (g.x1 - g.x0) * (g.nx - 1), fy = (y - g.y0) / (g.y1 - g.y0) * (g.ny - 1);
+  if (fx < 0 || fy < 0 || fx > g.nx - 1 || fy > g.ny - 1) return null;
+  const i = Math.min(Math.floor(fx), g.nx - 2), j = Math.min(Math.floor(fy), g.ny - 2), a = fx - i, b = fy - j, at = (ii, jj) => vals[jj * g.nx + ii];
+  return (1 - a) * (1 - b) * at(i, j) + a * (1 - b) * at(i + 1, j) + (1 - a) * b * at(i, j + 1) + a * b * at(i + 1, j + 1);
+}
+function sizeCanvas(c, w, h) {
+  const dpr = window.devicePixelRatio || 1, ctx = c.getContext('2d');
+  c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+function drawBed() {
+  const c = $('bed'), s = S.settings, avail = $('mapBox').clientWidth, maxH = Math.max(340, Math.min(window.innerHeight - 270, window.innerWidth < 1000 ? 540 : Infinity)); // narrow: keep the steps in view
+  SC = Math.max(0.5, Math.min((avail - 2 * M) / s.BW, (maxH - 2 * M) / s.BD));
+  const W = Math.floor(s.BW * SC + 2 * M), H = Math.floor(s.BD * SC + 2 * M), ctx = sizeCanvas(c, W, H);
+  const g = S.grids.at(-1);
+  const view = document.querySelector('input[name=view]:checked').value;
+  let scale = 0.05;
+  shown = null;
+  if (g) {
+    if (view === 'tape') ctx.globalAlpha = 0.25; // faint heat map so the strips stand out
+    const predicted = view === 'planned' && S.planStats;
+    const vals = predicted ? S.planStats.e : Array.from(residual(g.pts, zEff()));
+    shown = { g, vals, what: predicted ? 'predicted' : 'height' };
+    scale = Math.max(0.05, ...vals.map(Math.abs));
+    for (let y = 0; y < s.BD; y += 2) for (let x = 0; x < s.BW; x += 2) {
+      const v = bilinear(g, vals, x + 1, y + 1); if (v === null) continue;
+      ctx.fillStyle = color(v, scale); const [px, py] = toPx(x, y + 2); ctx.fillRect(px, py, 2 * SC + 0.6, 2 * SC + 0.6);
+    }
+    ctx.fillStyle = '#000'; g.pts.forEach(p => { const [px, py] = toPx(p[0], p[1]); ctx.fillRect(px - 1, py - 1, 2, 2); });
+    ctx.globalAlpha = 1;
+  }
+  const [bx0, by0] = toPx(0, s.BD); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(bx0, by0, s.BW * SC, s.BD * SC);
+  const r = reach(), [rx, ry] = toPx(r.x0, r.y1); ctx.setLineDash([6, 4]); ctx.lineWidth = 1; ctx.strokeStyle = '#666'; ctx.strokeRect(rx, ry, (r.x1 - r.x0) * SC, (r.y1 - r.y0) * SC); ctx.setLineDash([]);
+  ctx.fillStyle = '#000'; ctx.font = '11px system-ui,sans-serif';
+  for (let x = 0; x <= s.BW; x += 10) { const [px, py] = toPx(x, 0); ctx.fillRect(px, py, 1, x % 50 ? 3 : 7); if (x % 50 === 0) ctx.fillText(x, px - 6, py + 18); }
+  for (let y = 0; y <= s.BD; y += 10) { const [px, py] = toPx(0, y); ctx.fillRect(px - (y % 50 ? 3 : 7), py, y % 50 ? 3 : 7, 1); if (y % 50 === 0) ctx.fillText(y, 4, py + 4); }
+  ctx.textAlign = 'center'; ctx.fillText('FRONT (you) · mm from the LEFT and FRONT edges', W / 2, H - 3); ctx.textAlign = 'left';
+  const box = gr => { const p = gr.p, [px, py] = toPx(p.x0, p.y1); return [px, py, (p.x1 - p.x0) * SC, (p.y1 - p.y0) * SC]; };
+  const drawRect = (gr, placed) => {
+    const [px, py, w, h] = box(gr), c = placed ? '#4a7' : gr.c, hi = hiKey === gr.key;
+    const a = ctx.globalAlpha; ctx.globalAlpha = a * (placed ? 0.3 : 0.45); ctx.fillStyle = c; ctx.fillRect(px, py, w, h); ctx.globalAlpha = a;
+    ctx.lineWidth = hi ? 4 : 2.5; ctx.strokeStyle = hi ? '#000' : c; ctx.setLineDash(placed ? [6, 3] : []); ctx.strokeRect(px + 1, py + 1, w - 2, h - 2); ctx.setLineDash([]);
+  };
+  const drawLabel = (gr, placed) => {
+    const [px, py, w, h] = box(gr), c = placed ? '#4a7' : gr.c;
+    const label = gr.label + (gr.items.length > 1 ? ` ×${gr.items.length}` : '');
+    ctx.font = 'bold 13px system-ui,sans-serif'; const tw = ctx.measureText(label).width, bw = Math.max(22, tw + 10);
+    const cx = px + w / 2, cy = py + h / 2;
+    ctx.fillStyle = placed ? '#fff' : c; ctx.strokeStyle = placed ? '#4a7' : '#fff'; ctx.lineWidth = 2; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy - 11, bw, 22, 11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = placed ? '#264' : '#fff'; ctx.textAlign = 'center'; ctx.fillText(label, cx, cy + 5); ctx.textAlign = 'left';
+  };
+  const { placed: pg, planned: qg } = pieceGroups(), focus = [...qg, ...pg].find(gr => gr.key === (hiKey ?? selKey));
+  const sel = [...qg, ...pg].find(gr => gr.key === selKey);
+  if (sel) ctx.globalAlpha = 0.3; // stepping through: fade every strip except the selected one
+  pg.forEach(gr => gr !== sel && drawRect(gr, true)); qg.slice().reverse().forEach(gr => gr !== sel && drawRect(gr, false)); // first to place on top
+  pg.forEach(gr => gr !== sel && drawLabel(gr, true)); qg.forEach(gr => gr !== sel && drawLabel(gr, false)); // labels last so overlaps never hide them
+  ctx.globalAlpha = 1;
+  if (sel) { const pl = pg.includes(sel); drawRect(sel, pl); const [px, py, w, h] = box(sel); ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeRect(px - 2, py - 2, w + 4, h + 4); drawLabel(sel, pl); }
+  if (focus) { // ruler guides: how far the strip's left and front sides are from the bed's LEFT and FRONT edges
+    const p = focus.p, [lx, ly] = toPx(0, (p.y0 + p.y1) / 2), [sx] = toPx(p.x0, 0), [mx, fy] = toPx((p.x0 + p.x1) / 2, 0), [, sy] = toPx(0, p.y0);
+    ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+    const guide = (x0, y0, x1, y1, txt) => {
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.font = 'bold 12px system-ui,sans-serif'; const tw = ctx.measureText(txt).width, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      ctx.fillStyle = '#fff'; ctx.fillRect(cx - tw / 2 - 3, cy - 8, tw + 6, 16); ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.fillText(txt, cx, cy + 4); ctx.textAlign = 'left';
+    };
+    if (p.x0 > 0.5) guide(lx, ly, sx, ly, `${f1(p.x0)} mm`);
+    if (p.y0 > 0.5) guide(mx, fy, mx, sy, `${f1(p.y0)} mm`);
+    ctx.setLineDash([]);
+  }
+  rows.forEach((q, i) => {
+    if (!isNum(q.x) || !isNum(q.y)) return;
+    const [px, py] = toPx(+q.x, +q.y);
+    ctx.beginPath(); ctx.arc(px, py, i ? 9 : 11, 0, 7); ctx.fillStyle = i ? '#fff' : '#ffc400'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.font = 'bold 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(i + 1, px, py + 0.5);
+    if (!i) ctx.fillText('★', px + 12, py - 11);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  });
+  $('scale').hidden = !g;
+  $('scaleLo').textContent = `−${f3(scale)} low`; $('scaleHi').textContent = `+${f3(scale)} high`;
+  $('legend').textContent = (g ? '' : 'No measurement yet. ') + 'Dashed box = probe reach · numbered circles = screws (★ reference) · coloured numbers = planned strips (1 first) · green dashed = placed';
+}
+function bedAt(e) {
+  const b = $('bed').getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+  return { px, py, x: (px - M) / SC, y: S.settings.BD - (py - M) / SC };
+}
+const markerAt = ({ px, py }) => rows.findLastIndex(q => { if (!isNum(q.x) || !isNum(q.y)) return false; const [x, y] = toPx(+q.x, +q.y); return Math.hypot(x - px, y - py) <= 12; });
+const onBed = (v, max) => +(Math.round(Math.min(max, Math.max(0, v)) * 2) / 2).toFixed(1);
+function hover(p) {
+  const s = S.settings;
+  if (p.x < 0 || p.y < 0 || p.x > s.BW || p.y > s.BD) { $('tip').hidden = true; return void ($('readout').textContent = ''); }
+  const v = shown && bilinear(shown.g, shown.vals, p.x, p.y), g = drag || addOnMap ? null : groupAt(p.x, p.y), tip = $('tip');
+  if (g) {
+    tip.style.setProperty('--c', g.placed ? '#4a7' : g.c); tip.innerHTML = tipHtml(g); tip.hidden = false;
+    const box = $('mapBox').getBoundingClientRect(), cv = $('bed').getBoundingClientRect(), ox = cv.left - box.left + p.px, oy = cv.top - box.top + p.py;
+    tip.style.left = Math.min(ox + 16, box.width - tip.offsetWidth - 4) + 'px'; tip.style.top = (oy + 16 + tip.offsetHeight > box.height ? oy - tip.offsetHeight - 12 : oy + 16) + 'px';
+  } else tip.hidden = true;
+  if ((g?.key ?? null) !== hiKey) { hiKey = g?.key ?? null; document.querySelectorAll('.piece[data-hi]').forEach(d => d.classList.toggle('hi', d.dataset.hi === hiKey)); drawBed(); }
+  $('readout').textContent = `X ${p.x.toFixed(0)}  Y ${p.y.toFixed(0)} mm` + (shown ? v === null ? '  · not measured' : `  · ${shown.what} ${v > 0 ? '+' : ''}${f3(v)} mm` : '');
+}
+function drawLine() {
+  const c = $('line'), L = S.line;
+  if (!L || !L.after) { c.style.display = 'none'; return; }
+  c.style.display = 'block';
+  const w = $('mapBox').clientWidth, height = 190, ctx = sizeCanvas(c, w, height);
+  const alongY = L.pts[0][0] === L.pts.at(-1)[0], coord = L.pts.map(p => alongY ? p[1] : p[0]);
+  const dz = L.after.map((v, i) => v - L.before[i]), { h, l } = P(), pcs = byIds(L.added || []);
+  const pred = L.pts.map(p => pcs.reduce((s, q) => s + h * Core.resp(q, p[0], p[1], l), 0));
+  const off = dz.reduce((s, v, i) => s + v - pred[i], 0) / dz.length; // display only: remove mean offset
+  const lo = Math.min(...dz.map(v => v - off), ...pred, 0), hi = Math.max(...dz.map(v => v - off), ...pred, 0.01);
+  const X = v => 20 + (v - coord[0]) / (coord.at(-1) - coord[0]) * (w - 40), Y = v => height - 20 - (v - lo) / (hi - lo) * (height - 66);
+  ctx.strokeStyle = '#c00'; ctx.beginPath(); coord.forEach((x, i) => i ? ctx.lineTo(X(x), Y(pred[i])) : ctx.moveTo(X(x), Y(pred[i]))); ctx.stroke();
+  ctx.fillStyle = '#00c'; coord.forEach((x, i) => ctx.fillRect(X(x) - 2, Y(dz[i] - off) - 2, 4, 4));
+  ctx.fillStyle = '#000'; ctx.font = '11px system-ui,sans-serif';
+  ctx.fillText(`Line scan across piece (${alongY ? 'Y' : 'X'} in bed mm)`, 5, 12);
+  ctx.fillText(`Blue = measured rise, red = fitted model (h=${f3(h)} mm, ℓ=${l} mm)`, 5, 26);
+  ctx.fillText(`Range ${f3(lo)}..${f3(hi)} mm`, 5, 40);
+  ctx.fillText(f1(coord[0]), 10, height - 4); ctx.fillText(f1(coord.at(-1)), w - 40, height - 4);
+}
+
+// ---------- Rendering ----------
+const PALETTE = ['#1f77b4', '#d62728', '#9467bd', '#ff7f0e', '#17becf', '#8c564b', '#e377c2', '#2ca02c', '#bcbd22', '#7f7f7f'];
+let hiKey = null, selKey = null; // group hovered in the list / selected (stepping through)
+const allGroups = () => { const { placed, planned } = pieceGroups(); return [...planned.map(g => ({ ...g, placed: false })), ...placed.map(g => ({ ...g, placed: true }))]; };
+// Topmost strip under a bed point: planned strip 1 is drawn on top, placed strips underneath.
+const groupAt = (x, y) => allGroups().find(g => x >= g.p.x0 && x <= g.p.x1 && y >= g.p.y0 && y <= g.p.y1) || null;
+function underStrip(p) { // measured height under the strip, from the shown map
+  if (!shown) return null; const v = [];
+  for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const z = bilinear(shown.g, shown.vals, p.x0 + (p.x1 - p.x0) * i / 6, p.y0 + (p.y1 - p.y0) * j / 6); if (z !== null) v.push(z); }
+  return v.length ? { avg: v.reduce((a, b) => a + b) / v.length, lo: Math.min(...v), hi: Math.max(...v) } : null;
+}
+function tipHtml(g) {
+  const p = g.p, n = g.items.length, w = p.x1 - p.x0, d = p.y1 - p.y0, u = underStrip(p), { h } = P(), sgn = v => (v > 0 ? '+' : '') + f3(v);
+  const plannedCount = allGroups().filter(q => !q.placed).length;
+  return `<div class="t">${g.placed ? `Placed ${g.label}` : `Strip ${g.label} of ${plannedCount}`}${n > 1 ? ` · ${n} layers` : ''}</div>` +
+    `${Math.round(Math.max(w, d))} × ${Math.round(Math.min(w, d))} mm, runs ${w >= d ? 'left ↔ right' : 'front ↔ back'}${Math.min(w, d) < S.settings.W - 1 ? ' · half width' : ''}` +
+    `<table><tr><td>left side</td><td><b>${f1(p.x0)}</b> mm from LEFT</td></tr><tr><td>front side</td><td><b>${f1(p.y0)}</b> mm from FRONT</td></tr>` +
+    `<tr><td>right / back</td><td>${f1(p.x1)} / ${f1(p.y1)} mm</td></tr>` +
+    (u ? `<tr><td>${shown.what} here</td><td>${sgn(u.avg)} mm avg (${sgn(u.lo)} … ${sgn(u.hi)})</td></tr>` : '') +
+    `<tr><td>raises up to</td><td>about ${f3(h * n)} mm${n > 1 ? ` (${n} × ${f3(h)})` : ''}</td></tr></table>` +
+    (g.placed && g.items.some(([q]) => q.pending) ? '<div class="note">not measured yet</div>' : '');
+}
+function select(key, scroll = true) {
+  selKey = key; renderStepper(); drawBed();
+  document.querySelectorAll('.piece[data-hi]').forEach(d => d.classList.toggle('sel', d.dataset.hi === key));
+  if (key && scroll) document.querySelector(`.piece[data-hi="${key}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function step(dir) {
+  const all = allGroups(); if (!all.length) return;
+  const i = all.findIndex(g => g.key === selKey);
+  select(all[i < 0 ? (dir > 0 ? 0 : all.length - 1) : (i + dir + all.length) % all.length].key);
+}
+function renderStepper() {
+  const all = allGroups(), g = all.find(q => q.key === selKey);
+  if (selKey && !g) selKey = null;
+  $('stepper').hidden = !all.length;
+  const todo = all.filter(q => !q.placed).length;
+  $('stepTxt').textContent = !g ? (todo ? `${todo} strip(s) to place` : `${all.length} placed`) : g.placed ? `Placed ${g.label}` : `Strip ${g.label} of ${todo}`;
+  $('bSelPlaced').hidden = !g || g.placed;
+  if (g && !g.placed) { $('bSelPlaced').textContent = g.items.length > 1 ? `Placed all ${g.items.length}` : 'Placed'; $('bSelPlaced').dataset.place = g.items.map(([q]) => q.id).join(','); $('bSelPlaced').disabled = busy; }
+}
+// Identical rectangles = one stack of layers. Planned groups keep plan order; colours follow it.
+function pieceGroups() {
+  const grp = (list, lab) => { const out = []; list.forEach((p, i) => { const key = [p.x0, p.x1, p.y0, p.y1].join(); const g = out.find(q => q.key === key); g ? g.items.push([p, i]) : out.push({ key, p, items: [[p, i]] }); });
+    out.forEach((g, k) => { g.label = lab(g, k); g.c = PALETTE[k % PALETTE.length]; }); return out; };
+  return { placed: grp(S.placed, g => '✓' + g.items.map(([p]) => p.id).join(',')), planned: grp(S.planned, (g, k) => String(k + 1)) };
+}
+function describe(gr, others) {
+  const p = gr.p, w = p.x1 - p.x0, d = p.y1 - p.y0, long = Math.max(w, d), short = Math.min(w, d), n = gr.items.length;
+  const on = others.filter(q => q.key !== gr.key && q.p.x0 < p.x1 && q.p.x1 > p.x0 && q.p.y0 < p.y1 && q.p.y1 > p.y0).map(q => q.label);
+  const notes = [short < S.settings.W - 1 && 'half width: cut the roll lengthwise', n > 1 && `${n} layers stacked exactly on top of each other`, on.length && `overlaps ${on.join(', ')}: stick on top`].filter(Boolean);
+  return `<div class="dim">${Math.round(long)} × ${Math.round(short)} mm, runs ${w >= d ? 'left ↔ right' : 'front ↔ back'}</div>` +
+    `<div class="where">left <b>${f1(p.x0)}</b> · front <b>${f1(p.y0)}</b> <span class="muted">mm</span></div>` +
+    (notes.length ? `<div class="note">${notes.join(' · ')}</div>` : '');
+}
+function lineWhy(after) {
+  const b = blocker(); if (b) return b;
+  if (!S.grids.length) return 'measure the bed first';
+  if (!after) return !S.planned[0] ? 'nothing planned' : linePoints(S.planned[0]).length < 8 ? 'piece #1 is too close to the unreachable area' : '';
+  if (!S.line) return "measure 'before' first";
+  if (S.line.after) return 'already calibrated';
+  return S.placed.some(p => !S.line.ids.includes(p.id)) ? '' : 'mark piece #1 placed first';
+}
+// Button id -> why it cannot work now ('' = it can). The handlers keep their own guards.
+const RULES = {
+  bConnect: () => $('host').value.trim() ? '' : 'enter the printer address',
+  bHome: () => blocker(false), bPark: () => blocker(), bIdleLong: () => blocker(false), bIdleEnd: () => blocker(false),
+  bGrid: () => blocker(), bMesh: () => blocker(false),
+  bPlan: () => busy ? 'busy' : S.grids.length ? '' : 'measure the bed first',
+  bLineBefore: () => lineWhy(false), bLineAfter: () => lineWhy(true),
+  bEdgeGo: () => blocker(),
+  bEdgeApply: () => busy ? 'busy' : $('edgeL').value && $('edgeF').value ? '' : 'enter both distances',
+  bScrewsKlipper: () => busy ? 'busy' : cfg ? '' : 'not connected',
+  bImport: () => busy ? 'busy' : '', bReset: () => busy ? 'busy' : ''
+};
+function updateButtons() {
+  const why = {};
+  for (const [id, rule] of Object.entries(RULES)) { why[id] = rule(); $(id).disabled = !!why[id]; if (why[id]) $(id).title = why[id]; else $(id).removeAttribute('title'); }
+  document.querySelectorAll('[data-why]').forEach(el => {
+    const off = el.dataset.why.split(' ').filter(id => why[id]), reasons = [...new Set(off.map(id => why[id]))];
+    el.textContent = !off.length ? '' : reasons.length === 1 ? 'Unavailable: ' + reasons[0] : off.map(id => `${$(id).textContent}: ${why[id]}`).join(' · ');
+  });
+  document.querySelectorAll('[data-place],[data-del]').forEach(b => { b.disabled = busy; });
+}
+function renderStatus() {
+  const st = status, t = st.toolhead, b = st.heater_bed, open = ws && ws.readyState === 1;
+  const job = st.print_stats?.state, k = st.webhooks?.state;
+  const state = !open ? (ws && ws.readyState === 0 ? 'connecting…' : 'disconnected') : job === 'printing' || job === 'paused' ? job : k === 'shutdown' || k === 'error' ? 'error' : k || 'waiting';
+  $('dot').className = state === 'ready' ? 'ready' : state === 'printing' || state === 'paused' ? 'active' : state === 'error' ? 'error' : '';
+  $('connText').textContent = open ? `connected: ${state} · homed ${t?.homed_axes || 'none'} · bed ${b ? `${f1(b.temperature)} → ${b.target} °C` : '?'}` : state;
+  $('status').textContent = !open ? 'Not connected.' : `Idle timer: ${st.idle_timeout?.state || '?'} · head ${t?.position ? t.position.slice(0, 3).map(f1).join(', ') : '?'} mm` + (k && k !== 'ready' ? ` · ${st.webhooks.state_message || k}` : '');
+  const hot = b && b.temperature > 40;
+  $('heatWarn').innerHTML = hot ? `<span class="warn">Bed is ${f1(b.temperature)} °C: wait until it is below 40 °C before lifting the sheet.</span>` : '';
+  updateButtons(); renderSteps();
+}
+let stepsHtml = '';
+function renderSteps() {
+  const has = S.grids.length > 0, planned = S.planned.length, placed = S.placed.length, pend = S.placed.some(p => p.pending), open = S.line && !S.line.after;
+  const calibrated = !!(S.params || S.line?.after);
+  const done = [has, has && !!S.planStats, calibrated, !!S.planStats && !planned && placed > 0 && !open, S.rounds.length > 0 && !pend && !planned];
+  const locked = [false, !has, !calibrated && !S.line && !planned, !planned && !placed, !placed];
+  let cur, next;
+  if (!has) [cur, next] = [1, blocker(false) === 'not connected' ? 'connect to the printer (top bar).' : status.toolhead?.homed_axes !== 'xyz' ? 'press Home all, then Measure grid.' : 'press Measure grid.'];
+  else if (open) [cur, next] = [3, S.placed.some(p => !S.line.ids.includes(p.id)) ? 'put the sheet back, then press "2. … measure after".' : 'stick piece #1 as listed in step 4, click Placed, put the sheet back, then measure after.'];
+  else if (!S.planStats) [cur, next] = [2, 'press Re-plan.'];
+  else if (planned && !placed && !calibrated) [cur, next] = [3, 'press "1. Measure before" (or skip: place the tape in step 4).'];
+  else if (planned) [cur, next] = [4, 'stick the planned pieces and mark each one placed.'];
+  else if (pend) [cur, next] = [5, 'put the sheet back and press Measure grid in step 1 again.'];
+  else if (placed) [cur, next] = [5, 'done: the plan cannot improve this bed any further.'];
+  else [cur, next] = [2, 'no tape needed: the bed is already within probe noise.'];
+  const names = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
+  const items = names.map((n, i) => {
+    const state = i + 1 === cur ? 'current' : done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
+    return `<li class="${state}"><button data-step="${i + 1}" ${state === 'current' ? 'aria-current="step"' : ''} title="${state}">${done[i] ? '✓ ' : ''}${i + 1} ${n}</button></li>`;
+  }).join('');
+  if (items !== stepsHtml) $('steps').innerHTML = stepsHtml = items; // unchanged list keeps keyboard focus
+  names.forEach((n, i) => {
+    const card = $('step' + (i + 1));
+    card.classList.toggle('current', i + 1 === cur);
+    const text = i + 1 === cur ? `Next: ${next}` : '', el = card.querySelector('.next');
+    if (el.textContent !== text) el.textContent = text;
+  });
+}
+function renderSummaries() {
+  const s = S.settings, th = [['0.5', 'M3'], ['0.7', 'M4'], ['0.8', 'M5']].find(([p]) => +p === s.pitch);
+  $('sumBed').textContent = `${s.BW} × ${s.BD} mm · probe ${s.probeX}, ${s.probeY} · ${s.screws.length} screw(s) · ${th ? th[1] : s.pitch + ' mm pitch'}, CW ${s.cwRaises ? 'raises' : 'lowers'}`;
+  $('sumGrid').textContent = `${s.nx}×${s.ny} points · ${s.samples} sample(s) · ${s.measTemp > 0 ? `bed ${s.measTemp} °C, soak ${s.soak} s` : 'bed off'}`;
+  $('sumTape').textContent = `${s.W} mm roll · ${s.h} mm · ℓ ${s.l} mm · max ${s.maxLayers} layers · tilt ${s.tilt ? 'on' : 'off'}`;
+  $('sumSession').textContent = `${S.grids.length} measurement(s) · ${S.placed.length} placed · ${S.planned.length} planned`;
+  const custom = customThread || !th;
+  $('thread').value = custom ? 'custom' : th[0]; $('pitchLabel').hidden = !custom;
+  $('cwDir').value = s.cwRaises ? '1' : '0';
+}
+function render() {
+  const s = S.settings;
+  for (const k of Object.keys(s)) { const el = $('s_' + k); if (el) el.type === 'checkbox' ? (el.checked = s[k]) : (el.value = s[k]); }
+  if (document.activeElement !== $('host')) $('host').value = s.host;
+  syncScrews(); renderSummaries();
+  const g = S.grids.at(-1), gp = session.gridPoints(reach());
+  $('gridInfo').textContent = `${gp.pts.length} points, about ${Math.ceil(gp.pts.length * 3.3 / 60)} min` + (s.measTemp > 0 ? ` + heating and ${s.soak} s soak` : ' (bed off)');
+  $('gridHist').innerHTML = S.grids.length ? '<table><tr><th>#</th><th>time</th><th>bed °C</th><th>RMS mm</th><th>peak-to-peak mm</th><th>Δ vs previous (RMS mm)</th></tr>' +
+    S.grids.map((r, i) => { const st = Core.stats(residual(r.pts, r.z)), pr = S.grids[i - 1];
+      const d = pr && samePts(pr.pts, r.pts) ? f3(Core.stats(residual(r.pts, r.z.map((v, k) => v - pr.z[k]))).rms) : '';
+      return `<tr><td>${i + 1}</td><td>${new Date(r.t).toLocaleTimeString()}</td><td>${r.temp || 'off'}</td><td>${f3(st.rms)}</td><td>${f3(st.pv)}</td><td>${d}</td></tr>`; }).join('') + '</table>' : '';
+  const { h, l } = P();
+  $('params').innerHTML = `Tape model: effective height <b>${f3(h)} mm</b>, bridging ℓ <b>${l} mm</b> ` + (S.params ? `<span class="ok">(fitted from ${S.params.n} measured points, residual ${f3(S.params.rms)} mm)</span>` : '<span class="muted">(starting guesses: calibrate in step 3)</span>');
+  $('planStats').innerHTML = S.planStats && g ? `<p>Flatness now (plane removed${s.tilt ? ', tilt allowed' : ''}): RMS <b>${f3(S.planStats.before.rms)}</b>, peak-to-peak <b>${f3(S.planStats.before.pv)}</b> mm. ` +
+    `After the ${S.planned.length} planned piece(s): RMS <b>${f3(S.planStats.after.rms)}</b>, peak-to-peak <b>${f3(S.planStats.after.pv)}</b> mm (predicted). <span class="muted">${S.planStats.candidates} candidate strips checked.</span>` +
+    (S.planned.length ? '' : ' <span class="ok">No piece improves it by more than probe noise.</span>') + '</p>' : '';
+  const sc = s.tilt && g && s.screws.length >= 3 ? screwTurns() : null;
+  $('screws').innerHTML = sc ? '<h3>Screw tweak assumed by this plan (do it before taping, then re-measure)</h3>' + sc.slice(1).map(t => `${esc(t.name)}: ${t.d > 0 ? 'raise' : 'lower'} ${f3(Math.abs(t.d))} mm = ${(t.d > 0) === s.cwRaises ? 'clockwise' : 'anticlockwise'} from above, ${Math.round(Math.abs(t.turns) * 360)}°`).join('<br>') : '';
+  const { placed: pg, planned: qg } = pieceGroups(), allG = [...pg, ...qg];
+  $('plannedList').innerHTML = qg.map((g, k) => {
+    const n = g.items.length;
+    return `<div class="piece${k ? '' : ' next'}${hiKey === g.key ? ' hi' : ''}${selKey === g.key ? ' sel' : ''}" style="--c:${g.c}" data-hi="${g.key}"><span class="num">${g.label}</span><div class="body">${describe(g, allG)}</div>` +
+      `<button data-place="${g.items.map(([p]) => p.id).join(',')}">${n > 1 ? `Placed all ${n}` : 'Placed'}</button></div>`;
+  }).join('') || '<span class="muted">Nothing planned.</span>';
+  const pos = (p, k, label) => `<label>${label} <input type="number" step="0.5" data-edit="${p.id}" data-k="${k}" value="${p[k]}"></label>`;
+  $('placedList').innerHTML = pg.map(g => `<div class="piece${hiKey === g.key ? ' hi' : ''}${selKey === g.key ? ' sel' : ''}" style="--c:#4a7" data-hi="${g.key}"><span class="num">✓</span><div class="body">${describe(g, allG)}` +
+    (g.items.some(([p]) => p.pending) ? '<div class="note">not measured yet: re-measure in step 1 (or step 3 for piece #1)</div>' : '') +
+    g.items.map(([p]) => `<details><summary>Correct the position${g.items.length > 1 ? ` of layer ✓${p.id}` : ''}</summary>${pos(p, 'x0', 'left')}${pos(p, 'x1', 'right')}${pos(p, 'y0', 'front')}${pos(p, 'y1', 'back')}</details>`).join('') +
+    `</div><div style="display:flex;flex-direction:column">${g.items.filter(([p]) => p.pending).map(([p]) => `<button data-del="${p.id}" title="I peeled it off">Remove ✓${p.id}</button>`).join('')}</div></div>`).join('') || '<span class="muted">None yet.</span>';
+  const L = S.line;
+  $('lineInfo').innerHTML = !L ? (S.planned[0] ? `The line will scan across piece #1 (${linePoints(S.planned[0]).length} points, about 2 min each way).` : '') :
+    L.after ? '<span class="ok">Calibrated. See the line plot under the bed map.</span>' : '"Before" line measured.';
+  $('fitInfo').innerHTML = S.rounds.length ? '<table><tr><th>round</th><th>kind</th><th>pieces</th><th>measured max rise mm</th><th>model max rise mm</th></tr>' + S.rounds.map((r, i) => {
+    const pcs = byIds(r.added), pred = r.points.map(p => pcs.reduce((s2, q) => s2 + h * Core.resp(q, p[0], p[1], l), 0));
+    const d = Array.from(residual(r.points, r.dz)), pr = Array.from(residual(r.points, pred));
+    return `<tr><td>${i + 1}</td><td>${r.kind}</td><td>${r.added.map(x => '✓' + x).join(' ')}</td><td>${f3(Math.max(...d) - Math.min(...d))}</td><td>${f3(Math.max(...pr) - Math.min(...pr))}</td></tr>`; }).join('') + '</table>' : '<span class="muted">No verification rounds yet.</span>';
+  renderStepper(); renderStatus(); drawBed(); drawLine();
+}
+
+// ---------- Wiring ----------
+function setBarHeight() { document.documentElement.style.setProperty('--bar', document.querySelector('header').offsetHeight + 'px'); }
+$('bConnect').onclick = run(() => { session.set({ host: $('host').value.trim() }); save(); connect(); });
+$('host').oninput = updateButtons;
+$('host').onkeydown = e => { if (e.key === 'Enter') $('bConnect').click(); };
+$('bEstop').onclick = () => { if (ws && ws.readyState === 1) rpc('printer.emergency_stop', {}).then(() => log('EMERGENCY STOP sent')).catch(e => log(e.message)); else log('ERROR: not connected, EMERGENCY STOP not sent'); };
+$('bStop').onclick = () => { abortFlag = true; log('will stop after the current point'); };
+$('bHome').onclick = run(async () => { requireReady(false); if (!confirm('Bed clear and nothing under the nozzle?')) return; await motion('G28'); });
+$('bPark').onclick = run(async () => { requireReady(); const { mn, mx } = limits(), z = Math.min(mx[2] - 10, Math.max(60, status.toolhead.position[2])); await motion(`G90\nG1 Z${z} F900\nG1 X${(mn[0] + mx[0]) / 2} Y${mx[1] - 12} F6000`); });
+$('bIdleLong').onclick = run(async () => { requireReady(false); await gcode('SET_IDLE_TIMEOUT TIMEOUT=3600'); });
+$('bIdleEnd').onclick = run(async () => { requireReady(false); await gcode('M140 S0\nSET_IDLE_TIMEOUT TIMEOUT=600'); });
+$('bGrid').onclick = run(doGrid);
+$('bMesh').onclick = run(doMesh);
+$('bScrewsKlipper').onclick = () => screwsFromKlipper(true);
+$('bScrewAdd').onclick = () => { addScrew(); $('screwTable').querySelector(`input[data-i="${rows.length - 1}"][data-f=x]`).focus(); };
+$('bScrewMap').onclick = () => setAddMode(!addOnMap);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  setAddMode(false); document.querySelectorAll('details.i[open]').forEach(d => { d.open = false; });
+  if (selKey) select(null, false);
+});
+$('screwTable').oninput = e => { const { i, f } = e.target.dataset; if (!f) return; rows[i][f] = e.target.value; if (f !== 'name') delete rows[i].probed; commitScrews(); markScrews(); renderSummaries(); drawBed(); };
+$('screwTable').onchange = e => {
+  if (e.target.name !== 'ref') return render();
+  rows.unshift(...rows.splice(+e.target.dataset.i, 1)); screwChanged(); $('screwTable').querySelector('input[name=ref]').focus();
+};
+$('screwTable').onclick = e => {
+  const { op } = e.target.dataset; if (!op) return;
+  const i = +e.target.dataset.i, j = op === 'up' ? i - 1 : i + 1;
+  if (op === 'del') rows.splice(i, 1); else [rows[i], rows[j]] = [rows[j], rows[i]];
+  screwChanged();
+  const again = $('screwTable').querySelector(`button[data-i="${j}"][data-op="${op}"]:enabled`);
+  (op === 'del' || !again ? $('bScrewAdd') : again).focus();
+};
+$('thread').onchange = e => { customThread = e.target.value === 'custom'; if (!customThread) session.set({ pitch: +e.target.value }); save(); render(); };
+$('cwDir').onchange = e => { session.set({ cwRaises: e.target.value === '1' }); save(); render(); };
+const canvas = $('bed');
+canvas.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  const p = bedAt(e), i = markerAt(p), s = S.settings;
+  if (i >= 0) { drag = { i, moved: false, x: p.px, y: p.py }; canvas.setPointerCapture(e.pointerId); }
+  else if (addOnMap && p.x >= 0 && p.y >= 0 && p.x <= s.BW && p.y <= s.BD) addScrew(onBed(p.x, s.BW), onBed(p.y, s.BD));
+  else { const g = groupAt(p.x, p.y); select(g && g.key !== selKey ? g.key : null); } // click a strip to select it, again (or empty bed) to clear
+});
+canvas.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { step(1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { step(-1); e.preventDefault(); }
+});
+$('bPrev').onclick = () => step(-1); $('bNext').onclick = () => step(1);
+canvas.addEventListener('pointermove', e => {
+  const p = bedAt(e), s = S.settings;
+  hover(p);
+  if (!drag) { canvas.style.cursor = markerAt(p) >= 0 ? 'move' : hiKey ? 'pointer' : ''; return; }
+  if (!drag.moved && Math.hypot(p.px - drag.x, p.py - drag.y) < 3) return; // a plain click must not nudge the screw
+  drag.moved = true;
+  const r = rows[drag.i]; r.x = String(onBed(p.x, s.BW)); r.y = String(onBed(p.y, s.BD)); delete r.probed;
+  for (const f of ['x', 'y']) $('screwTable').querySelector(`input[data-i="${drag.i}"][data-f=${f}]`).value = r[f];
+  markScrews(); drawBed();
+});
+const endDrag = () => { if (!drag) return; const { moved } = drag; drag = null; if (moved) { commitScrews(); render(); } };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerleave', () => { $('readout').textContent = ''; $('tip').hidden = true; if (hiKey !== null) setHi(null); });
+canvas.addEventListener('touchstart', e => { if (markerAt(bedAt(e.touches[0])) >= 0) e.preventDefault(); }, { passive: false });
+$('bPlan').onclick = run(async () => { progress('Planning…'); await new Promise(r => setTimeout(r, 20)); try { session.plan(); save(); } finally { progress(''); } });
+$('bLineBefore').onclick = run(doLineBefore);
+$('bLineAfter').onclick = run(doLineAfter);
+$('bEdgeGo').onclick = run(async () => { requireReady(); const s = S.settings; await motion(`G90\nG1 Z10 F900\nG1 X${60 + s.offX} Y${60 + s.offY} F6000`); });
+$('edgeL').oninput = $('edgeF').oninput = updateButtons;
+$('bEdgeApply').onclick = () => { const L = +$('edgeL').value, F = +$('edgeF').value; if (!L || !F) return alert('Enter both distances'); session.set({ offX: +(60 + S.settings.offX - L).toFixed(1), offY: +(60 + S.settings.offY - F).toFixed(1), geomSet: true }); save(); render(); log(`edge offsets now X ${S.settings.offX}, Y ${S.settings.offY}`); };
+$('bExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([session.export(1)], { type: 'application/json' })); a.download = `tape-session-${new Date().toISOString().slice(0, 16)}.json`; a.click(); };
+$('bImport').onclick = () => $('fImport').click();
+$('fImport').onchange = async e => {
+  try {
+    let text = await e.target.files[0].text();
+    try { text = JSON.stringify(migrate(JSON.parse(text))); } catch {} // not JSON: let import report it
+    session.import(text); screwSig = ''; customThread = false; save();
+  } catch (err) { log('ERROR: ' + err.message); alert(err.message); }
+  e.target.value = ''; render();
+};
+$('bReset').onclick = () => {
+  if (!confirm(`Reset deletes from this browser:\n• ${S.grids.length} measurement(s), ${S.rounds.length} fit round(s) and the line scan\n• ${S.placed.length} placed and ${S.planned.length} planned piece(s)\n• all settings, including printer address, bed geometry and ${S.settings.screws.length} screw(s)\n\nExport first if you want to keep them. Reset?`)) return;
+  session.reset(); screwSig = ''; customThread = false; save(); render();
+};
+document.querySelectorAll('[id^=s_]').forEach(el => el.onchange = () => {
+  const k = el.id.slice(2);
+  if (el.type !== 'checkbox' && (el.value === '' || ['BW', 'BD', 'W', 'l', 'pitch'].includes(k) && !(+el.value > 0))) return render();
+  session.set({ [k]: el.type === 'checkbox' ? el.checked : +el.value });
+  if (['BW', 'BD', 'offX', 'offY'].includes(k)) session.set({ geomSet: true });
+  if (k === 'probeX' || k === 'probeY') session.set({ probeSet: true });
+  save(); render();
+});
+document.querySelectorAll('input[name=view]').forEach(el => el.onchange = drawBed);
+const setHi = k => { if (hiKey === k) return; hiKey = k; document.querySelectorAll('.piece[data-hi]').forEach(d => d.classList.toggle('hi', d.dataset.hi === k)); drawBed(); };
+['plannedList', 'placedList'].forEach(id => { $(id).addEventListener('mouseover', e => setHi(e.target.closest('[data-hi]')?.dataset.hi ?? null)); $(id).addEventListener('mouseleave', () => setHi(null)); });
+document.body.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.place) {
+    const wasSel = pieceGroups().planned.find(g => g.key === selKey)?.items.some(([p]) => t.dataset.place.split(',').includes(String(p.id)));
+    t.dataset.place.split(',').forEach(id => markPlaced(+id));
+    if (wasSel) select(pieceGroups().planned[0]?.key ?? null); // stepping through: move on to the next strip to place
+  } else if (!t.closest('button,input,summary,details') && t.closest('.piece[data-hi]')) { const k = t.closest('.piece[data-hi]').dataset.hi; select(k === selKey ? null : k, false); }
+  if (t.dataset.del) { session.remove(+t.dataset.del); save(); render(); }
+  if (t.dataset.step) $('step' + t.dataset.step).scrollIntoView({ behavior: 'smooth' });
+  document.querySelectorAll('details.i[open]').forEach(d => { if (!d.contains(t)) d.open = false; });
+});
+document.body.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.edit) return;
+  try { session.edit(+t.dataset.edit, t.dataset.k, +t.value); save(); } catch (err) { log('ERROR: ' + err.message); alert(err.message); }
+  setTimeout(() => { // the list is rebuilt: put focus back where Tab moved it
+    const a = document.activeElement, { edit, k } = a?.dataset || {};
+    render();
+    if (edit) document.querySelector(`[data-edit="${edit}"][data-k="${k}"]`)?.focus();
+  });
+});
+new ResizeObserver(() => { setBarHeight(); drawBed(); drawLine(); }).observe($('mapBox'));
+window.addEventListener('resize', () => { setBarHeight(); drawBed(); drawLine(); });
+render(); setBarHeight();
+if (S.settings.host) connect(); else log('Enter the printer address and press Connect.');
+</script>
+</body>
+</html>
