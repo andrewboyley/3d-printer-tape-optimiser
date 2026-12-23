@@ -23,6 +23,11 @@
 	const session = $derived(app.session);
 	const model = $derived(tapeModelOf(session));
 	const tweaks = $derived(screwTweaks(session));
+	const tapeMetres = $derived(
+		session.planned.reduce((sum, s) => sum + (s.x1 - s.x0) * (s.y1 - s.y0), 0) /
+			session.settings.tapeWidth /
+			1000
+	);
 	const summary = $derived(session.measurements.length ? session.planSummary : null);
 </script>
 
@@ -126,6 +131,11 @@
 				<b>{formatHeight(summary.after.rms)}</b>, peak-to-peak
 				<b>{formatHeight(summary.after.pv)}</b>
 				mm (predicted).
+				{#if session.planned.length}
+					<span title="Length of roll the planned pieces use; half-width strips count half">
+						Uses about <b id="tapeLength">{tapeMetres.toFixed(1)} m</b> of tape.
+					</span>
+				{/if}
 				<span class="muted" title="Strip sizes and positions the planner compared">
 					{summary.candidateCount} candidate strips checked.
 				</span>

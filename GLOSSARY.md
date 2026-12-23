@@ -26,6 +26,7 @@ All lengths are millimetres.
 | Plane freedom        | Offset only, or offset and tilt when the screws may be turned                  |
 | RMS, peak to valley  | Flatness figures of a residual                                                 |
 | Probe noise          | Improvement per point below which a strip is not worth placing                 |
+| Tape cost            | Extra improvement a strip must bring for the area of tape it uses              |
 | Reference screw      | First screw; never turned, the others are adjusted to it                       |
 | Effective heights    | Latest measurement plus the predicted rise of pending pieces                   |
 | Capability           | What a build of the app can do; only the hosted one cannot reach a printer     |

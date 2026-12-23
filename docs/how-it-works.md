@@ -107,15 +107,23 @@ which is cheap enough to evaluate for all candidates at every step.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/plan-steps-dark.svg">
-  <img alt="The residual after 0, 1, 2, 3, 5 and 9 strips" src="assets/figures/plan-steps-light.svg" width="760">
+  <img alt="The residual after 0, 1, 2, 3, 5 and 8 strips" src="assets/figures/plan-steps-light.svg" width="760">
 </picture>
 
 Greedy choices can turn out badly once later strips exist, so a **swap refinement** follows: take each
 strip out in turn and put back the best one, or none, while that improves the result (at most three
 passes).
 
-It stops when no strip would lower the sum of squares by more than probe noise would explain,
-$N \times 0.003^2$ mm², and at 25 strips in any case.
+Tape has a **price**, so of two strips that help about equally the smaller one wins. A strip of area $A$
+on a bed of area $A_\text{bed}$ is scored by
+
+$$\Delta + 10\thinspace N \sigma^2 \frac{A}{A_\text{bed}}$$
+
+with $N$ probed points and probe noise $\sigma$ = 0.003 mm. On simulated beds this saved up to 17% of the
+tape and cost less than 0.002 mm of RMS.
+
+It stops when no strip, after paying for its tape, would lower the sum of squares by more than probe
+noise would explain, $N \sigma^2$, and at 25 strips in any case.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/convergence-dark.svg">
@@ -123,8 +131,9 @@ $N \times 0.003^2$ mm², and at 25 strips in any case.
 </picture>
 
 The grey points and bars show what forcing more strips would give. A grey bar can poke above the line,
-because the forced plans swap strips differently, so their gains are uneven. The strips are listed
-largest first, which is the order to stick them in.
+because the forced plans swap strips differently, so their gains are uneven, or because the strip helps
+but not enough to pay for its tape. The strips are listed largest first, which is the order to stick
+them in.
 
 Tape can only add height, so low spots are raised towards the rest ([wejn/prusa-mbl](https://github.com/wejn/prusa-mbl) shims
 the same way).
@@ -158,7 +167,7 @@ still worth adding.
 </picture>
 
 Here the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted over 167 points the model
-is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has one more strip.
+is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
 
 Grids are only compared if they have the same points and the same bed temperature.
 
