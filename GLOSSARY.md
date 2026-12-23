@@ -1,0 +1,30 @@
+# Glossary
+
+All lengths are millimetres.
+
+| Term                 | Meaning                                                                        |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Strip                | A rectangle of tape, one layer, cut from the roll (full or half width)         |
+| Piece                | A strip with an id. **Planned** until stuck on, then **placed**                |
+| Pending              | A placed piece that no measurement has included yet; only these can be removed |
+| Layer                | Identical or overlapping strips stack; `maxLayers` limits each 10 mm cell      |
+| Grid                 | Regular set of probe points over the bed, in bed coordinates                   |
+| Mesh                 | Klipper's `bed_mesh`, imported in place of probing a grid                      |
+| Measurement          | Heights on a grid at a bed temperature                                         |
+| Baseline             | First measurement of a set of points; later ones are compared with it          |
+| Round                | One before/after comparison and the pieces added in between; input to the fit  |
+| Line scan            | Points every 5 mm across one strip, before and after sticking it               |
+| Reach                | The box the probe can touch: travel limits shifted by the probe offset         |
+| Bed frame            | Origin at the plate's left front corner (`[x, y]`)                             |
+| Nozzle frame         | Printer coordinates, what G-code moves                                         |
+| Probe frame          | Nozzle position plus the probe offset                                          |
+| Origin (`originX/Y`) | Printer coordinates of the plate's left and front edges                        |
+| Effective height h   | How much one layer really raises the surface under a wide strip                |
+| Bridging length ℓ    | How far the plate spreads a step; larger means narrow strips do less           |
+| Tape model           | h and ℓ, guessed at first and then fitted                                      |
+| Residual             | Heights with the best plane removed                                            |
+| Plane freedom        | Offset only, or offset and tilt when the screws may be turned                  |
+| RMS, peak to valley  | Flatness figures of a residual                                                 |
+| Probe noise          | Improvement per point below which a strip is not worth placing                 |
+| Reference screw      | First screw; never turned, the others are adjusted to it                       |
+| Effective heights    | Latest measurement plus the predicted rise of pending pieces                   |
