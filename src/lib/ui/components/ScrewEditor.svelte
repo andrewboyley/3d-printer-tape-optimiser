@@ -17,6 +17,8 @@
 
 	const { app, screws } = useUi();
 	const THREADS = ['M3', 'M4', 'M5'];
+	const THREAD_HINT = 'Size of the screw thread, used to turn a height change into degrees of turn';
+	const CLOCKWISE_HINT = 'What turning a screw clockwise, seen from above, does to the bed there';
 	const settings = $derived(app.session.settings);
 	const usual = $derived(threadName(settings.threadPitch));
 	const custom = $derived(screws.customThread || !usual);
@@ -59,7 +61,12 @@
 	<table id="screwTable">
 		<thead>
 			<tr>
-				<th title="Reference screw">★</th><th>#</th><th>Name</th><th>X mm</th><th>Y mm</th><th></th>
+				<th title="Reference screw: never turned">★</th>
+				<th title="Number of the screw on the map">#</th>
+				<th title="Your name for the screw, used in the screw tweak">Name</th>
+				<th title="Distance from the bed's left edge, mm">X mm</th>
+				<th title="Distance from the bed's front edge, mm">Y mm</th>
+				<th></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -74,25 +81,34 @@
 <div id="screwNote" class="err" aria-live="polite">
 	{screws.unsaved ? 'Screws are not saved until names and numbers are fixed.' : ''}
 </div>
-<button id="bScrewAdd" onclick={add}>Add screw</button>
+<button id="bScrewAdd" title="Adds an empty row to type a screw's position into" onclick={add}>
+	Add screw
+</button>
 <button
 	id="bScrewMap"
 	aria-pressed={screws.adding}
+	title="While on, clicking the bed map adds a screw there"
 	onclick={() => (screws.adding = !screws.adding)}
 >
 	Add on map
 </button>
 {#if !HOSTED}
-	<CommandButton id="bScrewsKlipper" why={app.blockers.readScrews} onclick={read}>
+	<CommandButton
+		id="bScrewsKlipper"
+		why={app.blockers.readScrews}
+		hint="Replaces the screws with those in the printer's Klipper config"
+		onclick={read}
+	>
 		Read from Klipper
 	</CommandButton>
 	<WhyLine commands={[['bScrewsKlipper', 'Read from Klipper', app.blockers.readScrews]]} />
 {/if}
 <div>
-	<label>
+	<label title={THREAD_HINT}>
 		Thread
 		<select
 			id="thread"
+			title={THREAD_HINT}
 			value={custom ? 'custom' : String(settings.threadPitch)}
 			onchange={(event) => chooseThread(event.currentTarget.value)}
 		>
@@ -109,12 +125,14 @@
 			label="Pitch (mm per turn)"
 			step={0.05}
 			min={0.05}
+			hint="How far the screw travels in one full turn, mm"
 		/>
 	</span>
-	<label>
+	<label title={CLOCKWISE_HINT}>
 		Clockwise (from above)
 		<select
 			id="cwDir"
+			title={CLOCKWISE_HINT}
 			value={settings.clockwiseRaises ? '1' : '0'}
 			onchange={(event) => {
 				const clockwiseRaises = event.currentTarget.value === '1';

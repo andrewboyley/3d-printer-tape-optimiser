@@ -1,6 +1,6 @@
 <!--
 	@component A labelled number input bound to one setting; unusable input is reverted.
-	Props: `id`, `setting` (key), `label`, and optional `step` and `min`.
+	Props: `id`, `setting` (key), `label`, and optional `hint`, `step` and `min`.
 -->
 <script lang="ts">
 	import { updateSettings } from '../../application/session-files.ts';
@@ -15,9 +15,17 @@
 		id,
 		setting,
 		label,
+		hint,
 		step,
 		min
-	}: { id: string; setting: NumberKey; label: string; step?: number; min?: number } = $props();
+	}: {
+		id: string;
+		setting: NumberKey;
+		label: string;
+		hint?: string;
+		step?: number;
+		min?: number;
+	} = $props();
 	const { app } = useUi();
 
 	function change(input: HTMLInputElement) {
@@ -30,13 +38,14 @@
 	}
 </script>
 
-<label>
+<label title={hint}>
 	{label}
 	<input
 		{id}
 		type="number"
 		{step}
 		{min}
+		title={hint}
 		value={app.session.settings[setting]}
 		onchange={(event) => change(event.currentTarget)}
 	/>

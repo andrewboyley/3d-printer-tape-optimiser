@@ -14,8 +14,10 @@
 
 <section class="card">
 	<details id="logBox" bind:open={app.log.open}>
-		<summary>Log</summary>
+		<summary title="Messages from the app and the printer">Log</summary>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div id="log" role="log" tabindex="0" bind:this={box}>{app.log.lines.join('\n')}</div>
+		<div id="log" role="log" tabindex="0" title="Newest messages are at the bottom" bind:this={box}>
+			{app.log.lines.join('\n')}
+		</div>
 	</details>
 </section>

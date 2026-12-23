@@ -4,21 +4,40 @@
 -->
 <script lang="ts">
 	import { formatHeight } from '../../domain/format.ts';
+	import InfoTip from './InfoTip.svelte';
 
 	let { scale }: { scale: number | null } = $props();
 </script>
 
 <ul id="legend" class="key" aria-label="Map legend">
-	<li><span class="swatch reach"></span>probe reach</li>
-	<li><span class="swatch screw">1</span>screw (★ reference)</li>
-	<li><span class="swatch planned">1</span>planned strip</li>
-	<li><span class="swatch placed"></span>placed</li>
+	<li>
+		<span class="swatch reach"></span><InfoTip
+			term="probe reach"
+			text="The dashed box is the area the probe can touch; nothing outside it is measured by probing."
+		/>
+	</li>
+	<li title="Levelling screws, numbered as in the screw table">
+		<span class="swatch screw">1</span>screw (★ <InfoTip
+			term="reference"
+			text="The reference screw is never turned; the other screws are adjusted to match it."
+		/>)
+	</li>
+	<li title="A strip still to be stuck on, numbered in the order to place them">
+		<span class="swatch planned">1</span>planned strip
+	</li>
+	<li title="A strip you have marked as stuck on"><span class="swatch placed"></span>placed</li>
 </ul>
 <div id="scale" hidden={scale === null}>
 	<div class="grad"></div>
 	<div class="ticks">
-		<span id="scaleLo">−{formatHeight(scale ?? 0)} low</span>
-		<span>0 mm (reference plane)</span>
-		<span id="scaleHi">+{formatHeight(scale ?? 0)} high</span>
+		<span id="scaleLo" title="Blue: below the reference plane">
+			−{formatHeight(scale ?? 0)} low
+		</span>
+		<span title="The best flat plane through the measurement; heights are counted from it">
+			0 mm (reference plane)
+		</span>
+		<span id="scaleHi" title="Red: above the reference plane">
+			+{formatHeight(scale ?? 0)} high
+		</span>
 	</div>
 </div>

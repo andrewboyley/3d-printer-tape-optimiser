@@ -46,14 +46,28 @@
 
 <section class="card">
 	<details>
-		<summary>Session<span class="sum" id="sumSession">{sessionSummary(app.session)}</span></summary>
+		<summary title="Save, load or delete the measurements, pieces and settings">
+			Session<span class="sum" id="sumSession">{sessionSummary(app.session)}</span>
+		</summary>
 		<p class="muted">Saved automatically in this browser.</p>
-		<button id="bExport" onclick={download}>Export session</button>
-		<CommandButton id="bImport" why={app.blockers.session} onclick={() => file.click()}>
+		<button id="bExport" title="Downloads the whole session as a JSON file" onclick={download}>
+			Export session
+		</button>
+		<CommandButton
+			id="bImport"
+			why={app.blockers.session}
+			hint="Replaces this session with one from an exported JSON file"
+			onclick={() => file.click()}
+		>
 			Import session…
 		</CommandButton>
 		<input type="file" id="fImport" accept=".json" hidden bind:this={file} onchange={load} />
-		<CommandButton id="bReset" why={app.blockers.session} onclick={reset}>
+		<CommandButton
+			id="bReset"
+			why={app.blockers.session}
+			hint="Deletes all measurements, pieces and settings from this browser, after asking"
+			onclick={reset}
+		>
 			Reset session…
 		</CommandButton>
 	</details>

@@ -25,7 +25,7 @@
 	<div class="muted">
 		Positions are the strip's left and front sides, measured from the bed's LEFT and FRONT edges.
 	</div>
-	<h3>To place, in order</h3>
+	<h3><span title="Planned pieces: stick them on from the top down">To place, in order</span></h3>
 	<div id="plannedList">
 		{#each app.groups.planned as group (group.items[0].id)}
 			<PieceCard {group} />
@@ -33,7 +33,7 @@
 			<span class="muted">Nothing planned.</span>
 		{/each}
 	</div>
-	<h3>Placed</h3>
+	<h3><span title="Pieces you have marked as stuck on (✓ and their id)">Placed</span></h3>
 	<div id="placedList">
 		{#each app.groups.placed as group (group.items[0].id)}
 			<PieceCard {group} />

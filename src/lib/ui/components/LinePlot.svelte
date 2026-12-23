@@ -19,5 +19,12 @@
 </script>
 
 {#if plot}
-	<canvas id="line" aria-label="Line scan plot" bind:this={canvas}>Line scan plot</canvas>
+	<canvas
+		id="line"
+		aria-label="Line scan plot"
+		title="Heights along the line across piece #1, showing how much the tape raised the surface"
+		bind:this={canvas}
+	>
+		Line scan plot
+	</canvas>
 {/if}

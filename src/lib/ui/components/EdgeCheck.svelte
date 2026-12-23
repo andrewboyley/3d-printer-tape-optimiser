@@ -11,13 +11,19 @@
 	import WhyLine from './WhyLine.svelte';
 
 	const { app } = useUi();
+	const LEFT_HINT = "Ruler distance from the nozzle tip to the plate's left edge, mm";
+	const FRONT_HINT = "Ruler distance from the nozzle tip to the plate's front edge, mm";
 	let left = $state<number | null>(null);
 	let front = $state<number | null>(null);
 	const why = $derived(app.busy ? 'busy' : left && front ? '' : 'enter both distances');
 	const apply = () => app.run((context) => applyEdgeCheck(context, left ?? 0, front ?? 0));
 </script>
 
-<h3>Edge check</h3>
+<h3>
+	<span title="Ruler check that corrects where the printer thinks the plate's edges are">
+		Edge check
+	</span>
+</h3>
 {#if HOSTED}
 	<div class="muted">
 		In Mainsail or Fluidd, home and jog the nozzle to X {EDGE_CHECK_POINT[0] +
@@ -25,17 +31,31 @@
 		above the plate. Then measure from it to the edges.
 	</div>
 {:else}
-	<CommandButton id="bEdgeGo" why={app.blockers.edgeGo} onclick={() => app.run(moveToEdgeCheck)}>
+	<CommandButton
+		id="bEdgeGo"
+		why={app.blockers.edgeGo}
+		hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges"
+		onclick={() => app.run(moveToEdgeCheck)}
+	>
 		Move nozzle to bed (60, 60)
 	</CommandButton><br />
 {/if}
-<label>
-	Nozzle → left edge (mm) <input type="number" id="edgeL" step="0.5" bind:value={left} />
+<label title={LEFT_HINT}>
+	Nozzle → left edge (mm)
+	<input type="number" id="edgeL" step="0.5" title={LEFT_HINT} bind:value={left} />
 </label>
-<label>
-	Nozzle → front edge (mm) <input type="number" id="edgeF" step="0.5" bind:value={front} />
+<label title={FRONT_HINT}>
+	Nozzle → front edge (mm)
+	<input type="number" id="edgeF" step="0.5" title={FRONT_HINT} bind:value={front} />
 </label>
-<CommandButton id="bEdgeApply" {why} onclick={apply}>Apply</CommandButton>
+<CommandButton
+	id="bEdgeApply"
+	{why}
+	hint="Corrects the printer X and Y of the plate's edges from the two distances"
+	onclick={apply}
+>
+	Apply
+</CommandButton>
 <WhyLine
 	commands={[
 		['bEdgeGo', 'Move nozzle to bed (60, 60)', HOSTED ? '' : app.blockers.edgeGo],

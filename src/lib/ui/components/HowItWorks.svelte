@@ -3,7 +3,9 @@
 -->
 <section class="card">
 	<details>
-		<summary>How it works and sources</summary>
+		<summary title="The physics, the planner and where they come from">
+			How it works and sources
+		</summary>
 		<p>
 			<b>Physics.</b> The build plate (e.g. a spring-steel sheet or glass) bridges over tape, so a
 			strip does not raise the surface by its thickness exactly under itself. The sheet is modelled

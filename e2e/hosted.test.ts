@@ -1,5 +1,6 @@
 /** @module The public hosted build: nothing that talks to a printer. */
-import { bedCard, openDetails } from './support/app.ts';
+import { bedCard, openDetails, sessionCard } from './support/app.ts';
+import { unexplained } from './support/hints.ts';
 import { expect, test } from './support/test.ts';
 
 test('shows no printer controls and asks for a mesh upload', async ({ page }) => {
@@ -49,4 +50,14 @@ test.describe('phone', () => {
 		await page.getByLabel('About offline mode').tap();
 		await expect(page.locator('#offline details > div')).toBeInViewport({ ratio: 1 });
 	});
+});
+
+test('every button and number input says what it does', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('#fMeshFile').setInputFiles('e2e/fixtures/printer.cfg');
+	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
+	await openDetails(bedCard(page));
+	await openDetails(page.locator('#step2 details.sub'));
+	await openDetails(sessionCard(page));
+	expect(await unexplained(page)).toEqual([]);
 });

@@ -35,6 +35,7 @@
 		<CommandButton
 			id="bLineBefore"
 			why={app.blockers.lineBefore}
+			hint="Probes a line across piece #1 before you stick it on"
 			onclick={() => app.measure(measureLineBefore)}
 		>
 			1. Measure before
@@ -42,6 +43,7 @@
 		<CommandButton
 			id="bLineAfter"
 			why={app.blockers.lineAfter}
+			hint="Probes the same line again to see how much the tape raised it"
 			onclick={() => app.measure(measureLineAfter)}
 		>
 			2. Stick piece #1, then measure after
@@ -52,7 +54,7 @@
 				['bLineAfter', '2. Stick piece #1, then measure after', app.blockers.lineAfter]
 			]}
 		/>
-		<div id="lineInfo">
+		<div id="lineInfo" title="Line-scan progress">
 			{#if app.session.lineScan?.after}
 				<span class="ok">Calibrated. See the line plot under the bed map.</span>
 			{:else}

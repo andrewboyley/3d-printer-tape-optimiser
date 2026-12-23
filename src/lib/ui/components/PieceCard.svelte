@@ -40,13 +40,16 @@
 		class="num"
 		aria-label="Select strip {group.label}"
 		aria-pressed={selected}
+		title={group.placed ? 'Placed; click to show it on the map' : 'Show this strip on the map'}
 		onclick={() => map.toggle(group.key)}
 	>
 		{group.placed ? '✓' : group.label}
 	</button>
 	<div class="body">
-		<div class="dim">{text.size}</div>
-		<div class="where">
+		<div class="dim" title="Length × width in mm, and the direction the strip runs">
+			{text.size}
+		</div>
+		<div class="where" title="Strip's left and front sides, from the bed's left and front edges">
 			left <b>{text.left}</b> · front <b>{text.front}</b> <span class="muted">mm</span>
 		</div>
 		{#if text.notes.length}<div class="note">{text.notes.join(' · ')}</div>{/if}
@@ -68,7 +71,7 @@
 			{#each group.items as piece (piece.id)}
 				{#if 'pending' in piece && piece.pending}
 					<button
-						title="I peeled it off"
+						title="I peeled it off: forget this layer (only possible before the next measurement)"
 						disabled={app.busy}
 						onclick={() => app.run((context) => removeStrip(context, piece.id))}
 					>
@@ -78,6 +81,12 @@
 			{/each}
 		</div>
 	{:else}
-		<button disabled={app.busy} onclick={() => map.place(group)}>{placeButtonText(group)}</button>
+		<button
+			disabled={app.busy}
+			title="Records that you have stuck this strip on"
+			onclick={() => map.place(group)}
+		>
+			{placeButtonText(group)}
+		</button>
 	{/if}
 </div>

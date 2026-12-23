@@ -21,7 +21,12 @@
 		{#if selected}
 			<!-- First, so that it floats beside the figures. -->
 			{#if !selected.placed}
-				<button id="bSelPlaced" disabled={app.busy} onclick={() => map.place(selected)}>
+				<button
+					id="bSelPlaced"
+					disabled={app.busy}
+					title="Records that you have stuck this strip on"
+					onclick={() => map.place(selected)}
+				>
 					{placeButtonText(selected)}
 				</button>
 			{/if}

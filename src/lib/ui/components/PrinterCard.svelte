@@ -22,15 +22,43 @@
 
 <section class="card">
 	<h2>Printer</h2>
-	<div id="status" class="muted">{summary.detail}</div>
-	<CommandButton id="bHome" why={app.blockers.home} onclick={home}>Home all (G28)</CommandButton>
-	<CommandButton id="bPark" why={app.blockers.park} onclick={() => app.run(parkForTaping)}>
+	<div
+		id="status"
+		class="muted"
+		title="Klipper's idle timer state and the toolhead position (X, Y, Z)"
+	>
+		{summary.detail}
+	</div>
+	<CommandButton
+		id="bHome"
+		why={app.blockers.home}
+		hint="Moves all axes to their endstops; check the bed is clear first"
+		onclick={home}
+	>
+		Home all (G28)
+	</CommandButton>
+	<CommandButton
+		id="bPark"
+		why={app.blockers.park}
+		hint="Moves the toolhead to the back so you can reach the plate"
+		onclick={() => app.run(parkForTaping)}
+	>
 		Park for taping
 	</CommandButton>
-	<CommandButton id="bIdleLong" why={app.blockers.idleLong} onclick={() => app.run(keepMotorsOn)}>
+	<CommandButton
+		id="bIdleLong"
+		why={app.blockers.idleLong}
+		hint="Delays the idle timeout to 1 hour, so homing is not lost while you tape"
+		onclick={() => app.run(keepMotorsOn)}
+	>
 		Keep motors on 1 h
 	</CommandButton>
-	<CommandButton id="bIdleEnd" why={app.blockers.idleEnd} onclick={() => app.run(endTapingSession)}>
+	<CommandButton
+		id="bIdleEnd"
+		why={app.blockers.idleEnd}
+		hint="Turns the bed heater off and sets the idle timeout back to 10 minutes"
+		onclick={() => app.run(endTapingSession)}
+	>
 		End session (idle 10 min, bed off)
 	</CommandButton>
 	<WhyLine
