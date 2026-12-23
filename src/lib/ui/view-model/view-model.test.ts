@@ -30,13 +30,18 @@ import {
 	stackingOrder,
 	steppedKey,
 	stepperText,
+	undoIds,
 	stripAt,
-	stackingNotes
+	paintOrder,
+	stripUnder,
+	stackingNotes,
+	type Note
 } from './strips.ts';
 import { stripTooltip } from './tooltip.ts';
 
-const piece = (id: number, x0: number, y0: number, width = 48, length = 100) => ({
+const piece = (id: number, x0: number, y0: number, width = 48, length = 100, number = id) => ({
 	id,
+	number,
 	x0,
 	x1: x0 + length,
 	y0,
@@ -44,23 +49,62 @@ const piece = (id: number, x0: number, y0: number, width = 48, length = 100) => 
 });
 const groups = groupStrips(
 	[{ ...piece(1, 0, 0), pending: true }],
-	[piece(2, 10, 20), piece(3, 10, 20), piece(4, 50, 30, 24)]
+	[piece(2, 10, 20), piece(3, 10, 20, 48, 100, 2), piece(4, 50, 30, 24, 100, 3)]
 );
 const grid = { x0: 0, x1: 10, y0: 0, y1: 10, columns: 2, rows: 2, points: [] };
 const map = { grid, values: [0, 1, 2, 3], what: 'height' as const, scale: 3 };
 
+const session = (
+	placed: SessionState['placed'],
+	rounds: SessionState['rounds'] = []
+): SessionState => ({ ...createSession(), placed, rounds });
+
+const noteText = ({ before, strips, after }: Note) =>
+	before + strips.map((group) => group.label).join(', ') + after;
+
+describe('pointing at the map', () => {
+	/** Badges of ✓1 and 2 overlap at x 8–10; both rectangles are elsewhere. */
+	const badge = (key: string, left: number) => ({ key, left, top: 0, width: 10, height: 10 });
+	const [two, three, one] = groups.all;
+	const badges = [badge(one.key, 0), badge(two.key, 8)];
+	/** Under strip 3, the topmost there. */
+	const bed = [60, 35] as const;
+
+	it('takes a strip number before the rectangle on top', () => {
+		expect(stripAt(groups, bed)).toBe(three);
+		expect(stripUnder(groups, badges, [2, 2], bed)).toBe(one);
+		expect(stripUnder(groups, badges, [50, 50], bed)).toBe(three);
+	});
+
+	it('takes the number painted on top, and it stays there once highlighted', () => {
+		const overlap = [9, 5] as const;
+		const hit = stripUnder(groups, badges, overlap, bed)!;
+		expect(hit).toBe(two);
+		const order = paintOrder([one, two, three], null, one.key);
+		expect(order).toEqual([two, three, one]);
+		const repainted = order.map((group) => badge(group.key, group === one ? 0 : 8));
+		expect(stripUnder(groups, repainted, overlap, bed)).toBe(one);
+		expect(stripUnder(groups, repainted, overlap, bed)).toBe(one);
+	});
+
+	it('paints the selected strip above the rest and the hovered one above that', () => {
+		expect(paintOrder([one, two, three], one.key, two.key)).toEqual([three, one, two]);
+		expect(paintOrder([one, two, three], one.key, one.key)).toEqual([two, three, one]);
+	});
+});
+
 describe('strips', () => {
-	it('stacks identical rectangles and labels them in plan order', () => {
-		expect(groups.all.map((group) => group.label)).toEqual(['1', '2', '✓1']);
+	it('stacks identical rectangles and labels them by their number', () => {
+		expect(groups.all.map((group) => group.label)).toEqual(['2', '3', '✓1']);
 		expect(groups.planned[0].items).toHaveLength(2);
 		expect(stripAt(groups, [200, 200])).toBeUndefined();
 	});
 
 	it('picks the strip on top of an overlap: the latest one stuck', () => {
-		expect(stripAt(groups, [60, 35])?.label).toBe('2');
-		expect(stripAt(groups, [20, 25])?.label).toBe('1');
+		expect(stripAt(groups, [60, 35])?.label).toBe('3');
+		expect(stripAt(groups, [20, 25])?.label).toBe('2');
 		expect(stripAt(groups, [5, 5])?.label).toBe('✓1');
-		expect(stackingOrder(groups).map((group) => group.label)).toEqual(['✓1', '1', '2']);
+		expect(stackingOrder(groups).map((group) => group.label)).toEqual(['✓1', '2', '3']);
 	});
 
 	it('steps through all strips and wraps', () => {
@@ -70,21 +114,52 @@ describe('strips', () => {
 		expect(steppedKey(groups.all, last.key, 1)).toBe(first.key);
 		expect(steppedKey([], null, 1)).toBeNull();
 		expect(stepperText(groups, undefined)).toBe('2 strip(s) to place');
-		expect(stepperText(groups, first)).toBe('Strip 1 of 2');
+		expect(stepperText(groups, first)).toBe('Strip 2 · 2 left to place');
 		expect(stepperText(groups, last)).toBe('Placed ✓1');
 	});
 
+	it('offers to undo only what has not been measured', () => {
+		const placed = [{ ...piece(1, 0, 0), pending: true }];
+		expect(undoIds(session(placed))).toEqual([1]);
+		expect(
+			undoIds(session(placed, [{ kind: 'line', points: [], rise: [], addedIds: [1] }]))
+		).toEqual([]);
+		expect(undoIds(session([{ ...piece(1, 0, 0), pending: false }]))).toEqual([]);
+	});
+
+	it('keeps numbers and colours as strips are placed, and steps through placed ones in order', () => {
+		const placed = [3, 1].map((id) => ({ ...piece(id, id * 60, 0), pending: true }));
+		const mixed = groupStrips(placed, [piece(2, 120, 0)]);
+		expect(mixed.all.map((group) => group.label)).toEqual(['2', '✓1', '✓3']);
+		expect(mixed.planned[0].colour).toBe(groupStrips([], [piece(2, 120, 0)]).all[0].colour);
+	});
+
+	it('keeps a later layer on a placed rectangle apart, and undoes it alone', () => {
+		const pending = { ...piece(1, 0, 0), pending: true };
+		const later = piece(5, 0, 0);
+		const added = groupStrips([pending], [later]);
+		expect(added.all.map((group) => group.label)).toEqual(['5', '✓1']);
+		expect(new Set(added.all.map((group) => group.key)).size).toBe(2);
+		const both = [pending, { ...later, pending: true }];
+		const [merged] = groupStrips(both, []).all;
+		expect(merged.label).toBe('✓1,5');
+		expect(undoIds(session(both), merged)).toEqual([5]);
+	});
+
 	it('describes size, layers, half width and overlaps', () => {
-		expect(describeStrip(groups.planned[1], groups, 48)).toEqual({
+		const described = describeStrip(groups.planned[1], groups, 48);
+		expect({ ...described, notes: described.notes.map(noteText) }).toEqual({
 			size: '100 × 24 mm, runs left ↔ right',
 			left: '50',
 			front: '30',
-			notes: ['half width: cut the roll lengthwise', 'sticks on top of ✓1, 1']
+			notes: ['half width: cut the roll lengthwise', 'sticks on top of ✓1, 2']
 		});
 	});
 
 	it('says which strips go on top later', () => {
-		expect(describeStrip(groups.placed[0], groups, 48).notes).toEqual(['1, 2 go on top later']);
+		const [note] = describeStrip(groups.placed[0], groups, 48).notes;
+		expect(noteText(note)).toBe('2, 3 go on top later');
+		expect(note.strips).toEqual(groups.planned);
 	});
 
 	it('fills the tooltip with position, heights and raise', () => {
@@ -94,7 +169,7 @@ describe('strips', () => {
 			rollWidth: 48,
 			layerHeight: 0.05
 		});
-		expect(tip.title).toBe('Strip 1 of 2 · 2 layers');
+		expect(tip.title).toBe('Strip 2 · 2 left to place · 2 layers');
 		expect(tip.rows.at(-1)?.value).toBe('about 0.100 mm (2 × 0.050)');
 		expect(
 			stripTooltip(groups.placed[0], {
@@ -248,7 +323,7 @@ describe('printer texts', () => {
 		await measureGrid(context);
 		expect(line()).toEqual(['', "measure 'before' first"]);
 		await measureLineBefore(context);
-		expect(line()).toEqual(['', 'mark piece #1 placed first']);
+		expect(line()).toEqual(['', 'mark strip 1 placed first']);
 		placeStrip(context, context.store.state.planned[0].id);
 		expect(line()[1]).toBe('');
 		await measureLineAfter(context);
@@ -348,9 +423,9 @@ describe('guide labels', () => {
 
 describe('stacking notes', () => {
 	it('names what is below and what comes later', () => {
-		expect(stackingNotes(groups.planned[0], groups)).toEqual([
+		expect(stackingNotes(groups.planned[0], groups).map(noteText)).toEqual([
 			'sticks on top of ✓1',
-			'2 goes on top later'
+			'3 goes on top later'
 		]);
 	});
 });

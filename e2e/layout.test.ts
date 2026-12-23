@@ -60,7 +60,7 @@ test.describe('phone', () => {
 		await importText(page, OVERLAPPING);
 		await expect(page.locator('#stepTxt')).toHaveText('3 strip(s) to place');
 		await page.locator('#bed').tap({ position: await onMap(page, 70, 90) });
-		await expect(page.locator('#stripPanel')).toContainText('Strip 1 of 3');
+		await expect(page.locator('#stripPanel')).toContainText('Strip 2 · 3 left to place');
 		await expect(page.locator('#tip')).toBeHidden();
 	});
 

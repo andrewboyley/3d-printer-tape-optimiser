@@ -4,6 +4,7 @@ import {
 	hasMeasurement,
 	isCalibrated,
 	lineScanOpen,
+	lineStripNumber,
 	piecesSinceLineScan,
 	type SessionState
 } from '../../domain/session/state.ts';
@@ -29,6 +30,7 @@ export interface Progress {
 	emptyMap: string;
 }
 
+const PEELED = 'Tape peeled off? Start over and measure again.';
 const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
 
 /**
@@ -97,7 +99,7 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 			3,
 			stuck
 				? 'put the sheet back, then press "2. … measure after".'
-				: 'stick piece #1 as listed in step 4, click Placed, put the sheet back, then measure after.'
+				: `stick strip ${lineStripNumber(state)} as listed in step 4, click "Mark placed", put the sheet back, then measure after.`
 		];
 	}
 	if (!state.planSummary) return [2, 'press Re-plan.'];
@@ -111,6 +113,6 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 				? 'put the sheet back, probe a new mesh and paste it in step 1.'
 				: 'put the sheet back and press Measure grid in step 1 again.'
 		];
-	if (placed.length) return [5, 'done: the plan cannot improve this bed any further.'];
-	return [2, 'no tape needed: the bed is already within probe noise.'];
+	if (placed.length) return [5, `done: the plan cannot improve this bed any further. ${PEELED}`];
+	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];
 }

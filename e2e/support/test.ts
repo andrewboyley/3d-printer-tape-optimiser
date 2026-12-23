@@ -9,7 +9,9 @@ const isLocal = (url: URL) => ['127.0.0.1', 'localhost', ''].includes(url.hostna
 
 interface Fixtures {
 	printer: FakeMoonraker;
-	/** Messages of the alerts and confirmations shown, all accepted. */
+	/** How confirmations are answered; accepted unless a test says otherwise. */
+	answer: { accept: boolean };
+	/** Messages of the alerts and confirmations shown. */
 	dialogs: string[];
 	clean: void;
 }
@@ -22,12 +24,14 @@ export const test = base.extend<Fixtures>({
 		await use(printer);
 		await printer.close();
 	},
+	// eslint-disable-next-line no-empty-pattern
+	answer: async ({}, use) => use({ accept: true }),
 	dialogs: [
-		async ({ page }, use) => {
+		async ({ page, answer }, use) => {
 			const messages: string[] = [];
 			page.on('dialog', (dialog) => {
 				messages.push(dialog.message());
-				void dialog.accept();
+				void (answer.accept ? dialog.accept() : dialog.dismiss());
 			});
 			await use(messages);
 		},

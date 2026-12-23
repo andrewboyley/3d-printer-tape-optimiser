@@ -77,7 +77,7 @@ test('every button and number input says what it does', async ({ page }) => {
 	await page.locator('#bMeshRead').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
 	await openDetails(bedCard(page));
-	await openDetails(page.locator('#step2 details.sub'));
+	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
 	await openDetails(sessionCard(page));
 	expect(await unexplained(page)).toEqual([]);
 });

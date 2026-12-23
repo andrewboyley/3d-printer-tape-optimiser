@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { on } from 'svelte/events';
 	import type { Point } from '../../domain/types.ts';
-	import { drawBed } from '../canvas/draw-bed.ts';
+	import { drawBed, type PaintedLabels } from '../canvas/draw-bed.ts';
 	import { sizeCanvas } from '../canvas/size-canvas.ts';
 	import { interpolate, signedHeight } from '../view-model/height-map.ts';
 	import {
@@ -22,7 +22,7 @@
 		toBed
 	} from '../view-model/map-geometry.ts';
 	import { markerPoint } from '../view-model/screw-rows.ts';
-	import { stripAt } from '../view-model/strips.ts';
+	import { stripUnder } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
 	import StripTip from './StripTip.svelte';
@@ -45,8 +45,14 @@
 	const markers = $derived(screws.rows.map(markerPoint));
 	const bedPoint = $derived(pointer && toBed(layout, pointer));
 	const over = $derived(bedPoint && isOnBed(layout, bedPoint) ? bedPoint : null);
-	const hit = $derived(over && !drag && !screws.adding ? stripAt(app.groups, over) : undefined);
 	const onMarker = $derived(!!pointer && markerAt(layout, markers, pointer) >= 0);
+	/** Where the strips' numbers were painted. */
+	let badges = $state.raw<PaintedLabels['strips']>([]);
+	const hit = $derived(
+		pointer && bedPoint && !drag && !screws.adding
+			? stripUnder(app.groups, onMarker ? [] : badges, pointer, bedPoint)
+			: undefined
+	);
 	const tip = $derived(hit && map.figures(hit));
 	const readout = $derived.by(() => {
 		if (!over) return '';
@@ -67,6 +73,7 @@
 			hovered: map.hovered,
 			markers
 		});
+		badges = painted.strips;
 		const labels = JSON.stringify(painted);
 		if (canvas.dataset.labels !== labels) canvas.dataset.labels = labels;
 	});
@@ -93,7 +100,7 @@
 		if (screws.adding && isOnBed(layout, point)) {
 			const [x, y] = snapToBed(layout, point);
 			screws.add(String(x), String(y));
-		} else map.toggle(stripAt(app.groups, point)?.key ?? null);
+		} else map.toggle(stripUnder(app.groups, badges, at, point)?.key ?? null);
 	}
 
 	function move(event: PointerEvent) {

@@ -1,7 +1,7 @@
 /** @module Figures shown when the pointer is over a strip on the map. */
 import { formatHeight, formatPosition } from '../../domain/format.ts';
 import { heightUnder, signedHeight, type HeightMap } from './height-map.ts';
-import { isPending, stripShape, type StripGroup } from './strips.ts';
+import { isPending, stripShape, stripTitle, type StripGroup } from './strips.ts';
 
 /** Contents of the tooltip. */
 export interface StripTooltip {
@@ -29,7 +29,7 @@ export function stripTooltip(
 	group: StripGroup,
 	{ plannedCount, map, rollWidth, layerHeight }: TooltipContext
 ): StripTooltip {
-	const { rect, items, label, placed } = group;
+	const { rect, items, placed } = group;
 	const layers = items.length;
 	const shape = stripShape(rect, rollWidth);
 	const under = map && heightUnder(map, rect);
@@ -48,7 +48,7 @@ export function stripTooltip(
 		label: 'raises up to',
 		value: `about ${formatHeight(layerHeight * layers)} mm${stacked}`
 	});
-	const title = placed ? `Placed ${label}` : `Strip ${label} of ${plannedCount}`;
+	const title = stripTitle(group, plannedCount);
 	return {
 		title: layers > 1 ? `${title} · ${layers} layers` : title,
 		size: `${shape.length} × ${shape.width} mm, runs ${shape.direction}${shape.halfWidth ? ' · half width' : ''}`,

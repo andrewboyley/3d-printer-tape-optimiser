@@ -1,14 +1,30 @@
 <!--
-	@component The selected strip's details under the stepper, with its "Placed" button. Keeps its
-	height while nothing is selected, so that selecting does not move the map. No props.
+	@component The selected strip's details under the stepper, with the buttons to walk through the
+	plan: start, mark placed, undo, unmark all. Says what comes next after the last strip. Keeps its height while
+	nothing is selected, so that selecting does not move the map. No props.
 -->
 <script lang="ts">
-	import { placeButtonText, stackingNotes } from '../view-model/strips.ts';
+	import { lineScanOpen, piecesSinceLineScan } from '../../domain/session/state.ts';
+	import { describeStrip, numberText, placeButtonText, undoIds } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import StripFigures from './StripFigures.svelte';
+	import StripNote from './StripNote.svelte';
+	import UnmarkAllButton from './UnmarkAllButton.svelte';
 
 	const { app, map } = useUi();
+	const { printerControl } = app.capabilities;
 	const selected = $derived(map.selected);
+	const next = $derived(app.groups.planned[0]);
+	const undo = $derived(undoIds(app.session, selected));
+	const undone = $derived(app.session.placed.filter((piece) => undo.includes(piece.id)));
+	const pending = $derived(app.session.placed.some((piece) => piece.pending));
+	/** The strip is on: its "after" line has to be measured before more go on. */
+	const scanNow = $derived(
+		printerControl && lineScanOpen(app.session) && piecesSinceLineScan(app.session).length > 0
+	);
+	const notes = $derived(
+		selected ? describeStrip(selected, app.groups, app.session.settings.tapeWidth).notes : []
+	);
 </script>
 
 {#if app.groups.all.length}
@@ -18,24 +34,51 @@
 		aria-live="polite"
 		style:--c={selected?.colour}
 	>
-		{#if selected}
-			<!-- First, so that it floats beside the figures. -->
-			{#if !selected.placed}
+		<div class="buttons">
+			{#if selected && !selected.placed}
 				<button
 					id="bSelPlaced"
+					class={[selected.key === next?.key && 'primary']}
 					disabled={app.busy}
 					title="Records that you have stuck this strip on"
 					onclick={() => map.place(selected)}
 				>
 					{placeButtonText(selected)}
 				</button>
+			{:else if !selected && next}
+				<button
+					id="bSelStart"
+					class="primary"
+					title="Selects the first strip to stick on"
+					onclick={() => map.select(next.key)}
+				>
+					Start with strip {next.label}
+				</button>
 			{/if}
+			{#if undo.length}
+				<button
+					id="bSelUndo"
+					disabled={app.busy}
+					title="Not stuck on after all: puts it back in the plan"
+					onclick={() => map.unplace(undo)}
+				>
+					Undo ✓{numberText(undone)}
+				</button>
+			{/if}
+			<UnmarkAllButton id="bSelUnmarkAll" />
+		</div>
+		{#if !next}
+			<div class="next">{pending ? 'All strips placed. ' : ''}Next: {app.tracker.next}</div>
+		{:else if scanNow}
+			<div class="next">Next: {app.tracker.next}</div>
+		{/if}
+		{#if selected}
 			<StripFigures figures={map.figures(selected)} />
-			{#each stackingNotes(selected, app.groups) as note (note)}<div class="note">
-					{note}
-				</div>{/each}
-		{:else}
-			<span class="muted">Tap a strip or step with ◀ ▶ to see its details.</span>
+			{#each notes as note, i (i)}
+				<div class="note"><StripNote {note} /></div>
+			{/each}
+		{:else if next}
+			<span class="muted">Or tap a strip on the map to see its details.</span>
 		{/if}
 	</section>
 {/if}

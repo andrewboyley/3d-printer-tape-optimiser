@@ -6,6 +6,7 @@
 	import { useUi } from '../state/ui.ts';
 	import PieceCard from './PieceCard.svelte';
 	import StepCard from './StepCard.svelte';
+	import UnmarkAllButton from './UnmarkAllButton.svelte';
 
 	const { app } = useUi();
 	const { printerControl } = app.capabilities;
@@ -33,9 +34,12 @@
 			<span class="muted">Nothing planned.</span>
 		{/each}
 	</div>
-	<h3><span title="Pieces you have marked as stuck on (✓ and their id)">Placed</span></h3>
+	<div class="head">
+		<h3><span title="Pieces you have marked as stuck on (✓ and their number)">Placed</span></h3>
+		<UnmarkAllButton id="bUnmarkAll" />
+	</div>
 	<div id="placedList">
-		{#each app.groups.placed as group (group.items[0].id)}
+		{#each app.groups.all.filter((strip) => strip.placed) as group (group.items[0].id)}
 			<PieceCard {group} />
 		{:else}
 			<span class="muted">None yet.</span>

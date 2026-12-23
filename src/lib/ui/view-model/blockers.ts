@@ -4,7 +4,7 @@ import { NO_PRINTER } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
 import { measurementBlocker, printerBlocker } from '../../application/guards.ts';
 import { lineScanPoints, MIN_LINE_SCAN_POINTS } from '../../domain/sampling.ts';
-import { piecesSinceLineScan } from '../../domain/session/state.ts';
+import { lineStripNumber, piecesSinceLineScan } from '../../domain/session/state.ts';
 
 /** Reasons by command. */
 export interface Blockers {
@@ -58,7 +58,7 @@ function lineBeforeReason(context: AppContext): string {
 	if (unmeasured) return unmeasured;
 	if (!planned[0]) return 'nothing planned';
 	return lineScanPoints(planned[0], currentReach(context)).length < MIN_LINE_SCAN_POINTS
-		? 'piece #1 is too close to the unreachable area'
+		? `strip ${planned[0].number} is too close to the unreachable area`
 		: '';
 }
 
@@ -68,7 +68,9 @@ function lineAfterReason(context: AppContext): string {
 	if (unmeasured) return unmeasured;
 	if (!lineScan) return "measure 'before' first";
 	if (lineScan.after) return 'already calibrated';
-	return piecesSinceLineScan(context.store.state).length ? '' : 'mark piece #1 placed first';
+	return piecesSinceLineScan(context.store.state).length
+		? ''
+		: `mark strip ${lineStripNumber(context.store.state)} placed first`;
 }
 
 /**

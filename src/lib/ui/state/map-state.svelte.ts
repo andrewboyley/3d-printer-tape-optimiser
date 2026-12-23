@@ -1,5 +1,7 @@
 /** @module What the user looks at on the map: view mode, hovered and selected strip. */
-import { placeStrip } from '../../application/pieces.ts';
+import type { Attachment } from 'svelte/attachments';
+import { on } from 'svelte/events';
+import { placeStrip, unplaceStrip } from '../../application/pieces.ts';
 import { heightMapOf, type MapMode } from '../view-model/height-map.ts';
 import { steppedKey, type StripGroup } from '../view-model/strips.ts';
 import { tapeModelOf } from '../../domain/session/state.ts';
@@ -37,6 +39,44 @@ export class MapState {
 		return this.app.groups.all.find((group) => group.key === this.selectedKey);
 	}
 
+	/**
+	 * Highlights a strip while its element is under the mouse or has keyboard focus, and no longer
+	 * once the element is gone.
+	 *
+	 * @param key - The element's strip.
+	 * @returns An attachment for the element.
+	 */
+	highlight(key: () => string): Attachment<HTMLElement> {
+		return (node) => {
+			let shown: string | null = null;
+			const show = () => (this.hovered = shown = key());
+			const hide = () => {
+				if (!shown) return;
+				shown = null;
+				// Back to the card around it, if the mouse is still there.
+				const card = node.parentElement?.closest<HTMLElement>('[data-hi]');
+				this.hovered = card?.matches(':hover') ? card.dataset.hi! : null;
+			};
+			const off = [
+				on(node, 'pointerenter', (event) => event.pointerType === 'mouse' && show()),
+				on(node, 'pointerleave', hide),
+				on(node, 'focus', () => node.matches(':focus-visible') && show()),
+				on(node, 'blur', hide)
+			];
+			return () => {
+				for (const stop of off) stop();
+				if (shown && this.hovered === shown) this.hovered = null;
+			};
+		};
+	}
+
+	/** Forgets what was looked at, for a new bed. */
+	clear(): void {
+		this.mode = 'measured';
+		this.hovered = null;
+		this.selectedKey = null;
+	}
+
 	/** @param key - Strip to select, `null` for none. */
 	select(key: string | null): void {
 		this.selectedKey = key;
@@ -65,5 +105,20 @@ export class MapState {
 		// The hovered card is gone, so it never reports the pointer leaving.
 		this.hovered = null;
 		if (wasSelected) this.select(this.app.groups.planned[0]?.key ?? null);
+	}
+
+	/**
+	 * Takes back "placed" marks and selects that strip.
+	 *
+	 * @param ids - Not yet measured pieces of one strip.
+	 */
+	async unplace(ids: readonly number[]): Promise<void> {
+		await this.app.run((context) => {
+			for (const id of ids.toReversed()) unplaceStrip(context, id);
+		});
+		const undone = this.app.groups.planned.find((group) =>
+			group.items.some((piece) => ids.includes(piece.id))
+		);
+		this.select(undone?.key ?? null);
 	}
 }

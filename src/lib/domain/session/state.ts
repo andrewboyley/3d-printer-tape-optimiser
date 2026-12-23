@@ -1,4 +1,5 @@
 /** @module The session: everything that is saved, and the values derived from it. */
+import { isExampleMesh } from '../example-mesh.ts';
 import type { FittedModel } from '../fit.ts';
 import { fitPlane, type Flatness, type PlaneFreedom } from '../plane.ts';
 import { screwAdjustments, type ScrewAdjustment } from '../screws.ts';
@@ -89,6 +90,33 @@ export const createSession = (): SessionState => ({
 
 /**
  * @param state - Session.
+ * @returns An empty session with the same settings, as for a bed not yet measured.
+ */
+export const startedOver = ({ settings }: SessionState): SessionState => ({
+	...createSession(),
+	settings
+});
+
+/**
+ * @param state - Session.
+ * @param example - Whether the measurement about to be recorded is the example mesh.
+ * @returns Whether it must not be compared with what the session holds: one is made up, one is not.
+ */
+export const switchesExample = ({ measurements }: SessionState, example: boolean): boolean => {
+	const latest = measurements.at(-1);
+	return !!latest && isExampleMesh(latest.heights) !== example;
+};
+
+/**
+ * @param state - Session.
+ * @param example - As for {@link switchesExample}.
+ * @returns Whether switching would lose real measurements or placed strips, so to ask first.
+ */
+export const switchLosesData = (state: SessionState, example: boolean): boolean =>
+	switchesExample(state, example) && (example || state.placed.length > 0);
+
+/**
+ * @param state - Session.
  * @returns Whether the bed has been measured.
  */
 export const hasMeasurement = ({ measurements }: SessionState): boolean => measurements.length > 0;
@@ -112,6 +140,16 @@ export const lineScanOpen = ({ lineScan }: SessionState): boolean => !!lineScan 
  */
 export const piecesSinceLineScan = ({ lineScan, placed }: SessionState): PlacedPiece[] =>
 	lineScan ? placed.filter((piece) => !lineScan.placedIdsBefore.includes(piece.id)) : [];
+
+/**
+ * @param state - Session.
+ * @returns The number of the strip the line scan is about: the one an open scan was started on, else
+ * the next one to place.
+ */
+export function lineStripNumber({ lineScan, placed, planned }: SessionState): number | undefined {
+	const id = lineScan && !lineScan.after ? lineScan.pieceId : undefined;
+	return ([...placed, ...planned].find((piece) => piece.id === id) ?? planned[0])?.number;
+}
 
 /**
  * @param state - Session.

@@ -4,7 +4,7 @@ import { measureLineAfter, measureLineBefore } from './calibrate-line.ts';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { importKlipperMesh } from './import-klipper-mesh.ts';
 import { measureGrid, plannedGrid } from './measure-grid.ts';
-import { placeStrip, planTape, removeStrip } from './pieces.ts';
+import { placeStrip, planTape, removeStrip, unplaceStrip } from './pieces.ts';
 import { probePoints } from './probe-points.ts';
 import { updateSettings } from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
@@ -206,6 +206,29 @@ describe('importKlipperMesh', () => {
 		printer.objects = { bed_mesh: mesh };
 		await expect(importKlipperMesh(context)).rejects.toThrow(message);
 		expect(context.store.state.measurements).toEqual([]);
+	});
+});
+
+describe('unplaceStrip', () => {
+	it('puts a strip marked by mistake back where it was in the plan', async () => {
+		const { context } = createHarness();
+		await measureGrid(context);
+		const before = context.store.state.planned;
+		placeStrip(context, before[0].id);
+		unplaceStrip(context, before[0].id);
+		expect(context.store.state.planned).toEqual(before);
+		expect(context.store.state.placed).toEqual([]);
+	});
+
+	it('leaves a measured strip alone', async () => {
+		const { context } = createHarness();
+		await measureGrid(context);
+		const { id } = context.store.state.planned[0];
+		placeStrip(context, id);
+		await measureGrid(context);
+		const state = context.store.state;
+		unplaceStrip(context, id);
+		expect(context.store.state).toEqual(state);
 	});
 });
 

@@ -4,6 +4,7 @@
  */
 import { SessionFormatError } from './errors.ts';
 import { dropStaleRounds } from './session/fitting.ts';
+import { numberStrips } from './session/numbering.ts';
 import { createSession, type SessionState, type Transition } from './session/state.ts';
 import {
 	DEFAULT_SETTINGS,
@@ -111,7 +112,6 @@ function load(data: unknown): Transition {
 }
 
 type Measurement = SessionState['measurements'][number];
-type Placed = SessionState['placed'][number];
 type Planned = SessionState['planned'][number];
 type Round = SessionState['rounds'][number];
 type Fitted = NonNullable<SessionState['fitted']>;
@@ -120,7 +120,6 @@ type PlanSummary = NonNullable<SessionState['planSummary']>;
 
 type StoredGrid = SessionFile['grids'][number];
 type StoredPlaced = SessionFile['placed'][number];
-type StoredPlanned = SessionFile['planned'][number];
 type StoredRound = SessionFile['rounds'][number];
 type StoredParams = NonNullable<SessionFile['params']>;
 type StoredLine = NonNullable<SessionFile['line']>;
@@ -158,9 +157,10 @@ const measurementToFile = (m: Measurement): StoredGrid => ({
 	src: m.source
 });
 
-const pieceToFile = <T extends Planned>({ stripWidth, ...piece }: T) => ({
+const pieceToFile = <T extends Planned>({ stripWidth, number, ...piece }: T) => ({
 	...piece,
-	w: stripWidth
+	w: stripWidth,
+	num: number
 });
 
 const roundToFile = (r: Round): StoredRound => ({
@@ -199,8 +199,7 @@ function fromFile(file: SessionFile): SessionState {
 	return {
 		settings: settingsFromFile(file.settings),
 		measurements: file.grids.map(measurementFromFile),
-		placed: file.placed.map(placedFromFile),
-		planned: file.planned.map(plannedFromFile),
+		...piecesFromFile(file),
 		rounds: file.rounds.map(roundFromFile),
 		fitted: params ? fittedFromFile(params) : null,
 		lineScan: line ? lineScanFromFile(line) : null,
@@ -231,13 +230,36 @@ const measurementFromFile = (g: StoredGrid): Measurement => ({
 	source: g.src
 });
 
-const plannedFromFile = ({ w, ...piece }: StoredPlanned): Planned => ({ ...piece, stripWidth: w });
+const isNumbered = (num: unknown): num is number => Number.isInteger(num) && (num as number) > 0;
 
-const placedFromFile = ({ w, pending, ...piece }: StoredPlaced): Placed => ({
-	...piece,
-	stripWidth: w,
-	pending: !!pending
-});
+/**
+ * Pieces without a usable number, as in older files, are numbered in id order after the others, the
+ * same way on every load.
+ */
+function piecesFromFile({
+	placed,
+	planned
+}: SessionFile): Pick<SessionState, 'placed' | 'planned'> {
+	const all = [...placed, ...planned];
+	const taken = all.map(({ num }) => (isNumbered(num) ? num : 0));
+	const unnumbered = all.filter(({ num }) => !isNumbered(num)).sort((a, b) => a.id - b.id);
+	const given = new Map(
+		numberStrips(unnumbered, Math.max(0, ...taken)).map(({ id, number }) => [id, number])
+	);
+	const read = ({ w, num, ...piece }: StoredPlaced) => ({
+		...piece,
+		stripWidth: w,
+		number: isNumbered(num) ? num : given.get(piece.id)!
+	});
+	return {
+		placed: placed.map((stored) => ({ ...read(stored), pending: !!stored.pending })),
+		planned: planned.map((stored) => {
+			const piece: Planned & { pending?: boolean } = read(stored);
+			delete piece.pending;
+			return piece;
+		})
+	};
+}
 
 const roundFromFile = (r: StoredRound): Round => ({
 	kind: r.kind,

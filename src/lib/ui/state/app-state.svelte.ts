@@ -29,6 +29,8 @@ export class AppState {
 	/** How many points a grid measurement would probe. */
 	gridPoints = $state(0);
 	groups = $derived.by(() => groupStrips(this.session.placed, this.session.planned));
+	/** Counts fresh starts, so that half-filled inputs are thrown away. */
+	restarts = $state(0);
 	/** Status line of a running command, `''` when idle. */
 	progress = $state('');
 	/** Present while a measurement can be stopped. */

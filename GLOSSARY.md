@@ -5,13 +5,15 @@ All lengths are millimetres.
 | Term                 | Meaning                                                                        |
 | -------------------- | ------------------------------------------------------------------------------ |
 | Strip                | A rectangle of tape, one layer, cut from the roll (full or half width)         |
-| Piece                | A strip with an id. **Planned** until stuck on, then **placed**                |
+| Piece                | One layer of a strip. **Planned** until stuck on, then **placed**              |
+| Strip number         | What the UI calls a strip; given when planned and never changed                |
 | Pending              | A placed piece that no measurement has included yet; only these can be removed |
 | Layer                | Identical or overlapping strips stack; `maxLayers` limits each 10 mm cell      |
 | Grid                 | Regular set of probe points over the bed, in bed coordinates                   |
 | Mesh                 | Heights the printer probed itself, read from it or pasted, instead of a grid   |
 | Measurement          | Heights on a grid at a bed temperature                                         |
 | Baseline             | First measurement of a set of points; later ones are compared with it          |
+| Start over           | Delete measurements, strips and fit, keep settings: a new or cleared bed       |
 | Round                | One before/after comparison and the pieces added in between; input to the fit  |
 | Line scan            | Points every 5 mm across one strip, before and after sticking it               |
 | Reach                | The box the probe can touch: travel limits shifted by the probe offset         |

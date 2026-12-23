@@ -1,5 +1,6 @@
 /** @module Use cases: take a bed mesh from pasted text or a file, with or without a printer. */
 import { MeshFileError } from '../domain/errors.ts';
+import { isExampleMesh } from '../domain/example-mesh.ts';
 import { roundToTenth } from '../domain/format.ts';
 import { parseMeshText, type ParsedMesh } from '../domain/mesh-text.ts';
 import type { SessionState } from '../domain/session/state.ts';
@@ -68,7 +69,12 @@ function defaultArea(
 	const { originX, originY, bedWidth, bedDepth } = settings;
 	const last = measurements.at(-1);
 	// Only meshes have a source: grids probed by this app are recorded without one.
-	if (last?.source && last.columns === matrix[0].length && last.rows === matrix.length)
+	if (
+		last?.source &&
+		!isExampleMesh(last.heights) &&
+		last.columns === matrix[0].length &&
+		last.rows === matrix.length
+	)
 		return {
 			meshMin: [roundToTenth(last.x0 + originX), roundToTenth(last.y0 + originY)],
 			meshMax: [roundToTenth(last.x1 + originX), roundToTenth(last.y1 + originY)]
