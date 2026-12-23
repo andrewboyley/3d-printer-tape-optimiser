@@ -73,12 +73,12 @@ The plate is modelled as a beam on an elastic foundation (Hetényi, _Beams on El
 1946). Two numbers describe it: the **effective height** $h$ of one layer and the **bridging length**
 $\ell$. Across one step edge, at signed distance $x$ past it, the share of full height reached is
 
-$$E(x) = 1 - \tfrac12 e^{-\beta x} \cos \beta x \quad (x \ge 0), \qquad \beta = \frac{1}{\sqrt2\,\ell}$$
+$$E(x) = 1 - \tfrac12 e^{-\beta x} \cos \beta x \quad (x \ge 0), \qquad \beta = \frac{1}{\sqrt2\thinspace\ell}$$
 
 and $E(x) = \tfrac12 e^{\beta x} \cos \beta x$ before it. A rectangle from $x_0$ to $x_1$ and $y_0$ to
 $y_1$ then raises the point $(x, y)$ by
 
-$$h\,[E(x-x_0) - E(x-x_1)]\,[E(y-y_0) - E(y-y_1)]$$
+$$h\thinspace[E(x-x_0) - E(x-x_1)]\thinspace[E(y-y_0) - E(y-y_1)]$$
 
 Treating the two directions separately is an approximation, and a real sheet can also lift off the
 tape. That is why $h$ and $\ell$ are fitted from measurements rather than computed from the material.
@@ -101,7 +101,7 @@ Pick the one strip that helps most, pretend it is stuck on, and repeat. This is 
 pursuit**. "Helps most" means lowers the sum of squared residuals the most. For a candidate with unit
 response $\varphi$ and residual $r$, where $P$ removes the reference plane, the change is
 
-$$\Delta = 2h\,\langle r, \varphi\rangle + h^2 \lVert P\varphi\rVert^2$$
+$$\Delta = 2h\thinspace\langle r, \varphi\rangle + h^2 \lVert P\varphi\rVert^2$$
 
 which is cheap enough to evaluate for all candidates at every step.
 
