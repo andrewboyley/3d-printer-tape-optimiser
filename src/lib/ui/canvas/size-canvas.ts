@@ -1,4 +1,5 @@
 /** @module Sharp canvases on high-density screens. */
+import { devicePixelRatio } from 'svelte/reactivity/window';
 
 /**
  * @param canvas - Canvas to resize.
@@ -11,7 +12,8 @@ export function sizeCanvas(
 	width: number,
 	height: number
 ): CanvasRenderingContext2D {
-	const ratio = window.devicePixelRatio || 1;
+	// Reactive, so that an effect paints again when only the screen's density changes.
+	const ratio = devicePixelRatio.current || 1;
 	const context = canvas.getContext('2d')!;
 	canvas.style.width = `${width}px`;
 	canvas.style.height = `${height}px`;

@@ -12,6 +12,8 @@ const GUIDE_MIN_DISTANCE = 0.5;
 const MARKER_HIT_RADIUS = 12;
 const SCREW_SNAP = 0.5;
 const LABEL_SLIDE = 2;
+// Room for a ruler number such as 1000, in px.
+const LABEL_ROOM = 28;
 // Room for the header, stepper and strip panel above the map.
 const HEIGHT_USED_ELSEWHERE = 380;
 
@@ -42,10 +44,12 @@ export function mapLayout(
 		MIN_MAP_HEIGHT,
 		Math.min(viewport.height - HEIGHT_USED_ELSEWHERE, limit)
 	);
-	const scale = Math.max(
-		MIN_SCALE,
-		Math.min((available - 2 * MAP_MARGIN) / bedWidth, (maxHeight - 2 * MAP_MARGIN) / bedDepth)
-	);
+	const byHeight = Math.max(MIN_SCALE, (maxHeight - 2 * MAP_MARGIN) / bedDepth);
+	// The width is a hard limit, however small a very large bed gets; it is 0 until measured.
+	const scale =
+		available > 2 * MAP_MARGIN
+			? Math.min((available - 2 * MAP_MARGIN) / bedWidth, byHeight)
+			: MIN_SCALE;
 	return {
 		width: Math.floor(bedWidth * scale + 2 * MAP_MARGIN),
 		height: Math.floor(bedDepth * scale + 2 * MAP_MARGIN),
@@ -54,6 +58,10 @@ export function mapLayout(
 		bedDepth
 	};
 }
+
+/** @returns How many mm apart the ruler numbers are, so that they do not run into each other. */
+export const rulerStep = ({ scale }: MapLayout): number =>
+	[50, 100, 200, 500].find((step) => step * scale >= LABEL_ROOM) ?? 1000;
 
 /** @returns The canvas position of a bed point; the front edge is at the bottom. */
 export const toCanvas = ({ scale, bedDepth }: MapLayout, [x, y]: Point): Point => [

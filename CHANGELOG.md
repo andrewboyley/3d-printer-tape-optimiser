@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - "How it works and sources" moved from a card in the app to its own page, `/help`.
+- Both pages fit every screen size, zoom level and text size: nothing runs off the side, explanations
+  stay on screen, the map stays inside its card for any bed size and is repainted when the screen's
+  density changes, and text follows the browser's text size.
 
 ### Added
 

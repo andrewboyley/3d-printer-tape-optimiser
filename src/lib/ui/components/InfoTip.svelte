@@ -33,7 +33,8 @@
 		const left = right ? anchor.right - width : anchor.left;
 		const above = anchor.bottom + height > innerHeight && anchor.top >= height;
 		panel.style.left = `${Math.max(4, Math.min(left, limit))}px`;
-		panel.style.top = `${above ? anchor.top - height : anchor.bottom}px`;
+		const top = above ? anchor.top - height : anchor.bottom;
+		panel.style.top = `${Math.max(4, Math.min(top, innerHeight - height - 4))}px`;
 	}
 
 	async function toggled() {

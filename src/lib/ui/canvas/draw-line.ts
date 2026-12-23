@@ -1,11 +1,11 @@
 /** @module Paints the calibration line plot. */
-import { formatHeight, formatPosition } from '../../domain/format.ts';
+import { formatPosition } from '../../domain/format.ts';
 import type { LinePlot } from '../view-model/line-plot.ts';
 
 /** Height of the plot in CSS px. */
-export const LINE_PLOT_HEIGHT = 190;
+export const LINE_PLOT_HEIGHT = 156;
 const SIDE = 20;
-const HEADER = 46;
+const HEADER = 12;
 
 /**
  * @param context - Canvas `width` × {@link LINE_PLOT_HEIGHT}.
@@ -29,13 +29,6 @@ export function drawLine(context: CanvasRenderingContext2D, width: number, plot:
 	positions.forEach((position, i) => context.fillRect(x(position) - 2, y(measured[i]) - 2, 4, 4));
 	context.fillStyle = '#000';
 	context.font = '11px system-ui,sans-serif';
-	context.fillText(`Line scan across piece (${plot.axis} in bed mm)`, 5, 12);
-	context.fillText(
-		`Blue = measured rise, red = fitted model (h=${formatHeight(plot.height)} mm, ℓ=${plot.bridgingLength} mm)`,
-		5,
-		26
-	);
-	context.fillText(`Range ${formatHeight(low)}..${formatHeight(high)} mm`, 5, 40);
 	context.fillText(formatPosition(first), 10, LINE_PLOT_HEIGHT - 4);
 	context.fillText(formatPosition(last), width - 40, LINE_PLOT_HEIGHT - 4);
 }

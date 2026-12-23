@@ -3,6 +3,7 @@
 	Props: `width` in CSS px.
 -->
 <script lang="ts">
+	import { formatHeight } from '../../domain/format.ts';
 	import { drawLine, LINE_PLOT_HEIGHT } from '../canvas/draw-line.ts';
 	import { sizeCanvas } from '../canvas/size-canvas.ts';
 	import { linePlot } from '../view-model/line-plot.ts';
@@ -19,6 +20,13 @@
 </script>
 
 {#if plot}
+	<!-- Text outside the canvas, so that it wraps on a narrow screen. -->
+	<p id="lineText">
+		Line scan across piece ({plot.axis} in bed mm)<br />
+		Blue = measured rise, red = fitted model (h={formatHeight(plot.height)} mm, ℓ={plot.bridgingLength}
+		mm)<br />
+		Range {formatHeight(plot.low)}..{formatHeight(plot.high)} mm
+	</p>
 	<canvas
 		id="line"
 		aria-label="Line scan plot"
@@ -28,3 +36,11 @@
 		Line scan plot
 	</canvas>
 {/if}
+
+<style>
+	p {
+		margin: 4px 0 0;
+		font-size: 0.6875rem;
+		color: #000;
+	}
+</style>

@@ -1,6 +1,6 @@
 <!--
 	@component Sticky top bar: connection badge, printer address, emergency stop and the run bar. On narrow
-	screens it is one row: the badge shrinks to its dot and the address opens from a button. The hosted
+	or short screens it is one row: the badge shrinks to its dot and the address opens from a button. The hosted
 	build shows only an "Offline" badge instead of everything that talks to a printer.
 	Props: `height` (bindable), the bar's height in px.
 -->
@@ -20,7 +20,7 @@
 	const summary = $derived(printerSummary(app.connection, app.status));
 	const saved = $derived(app.session.settings.host);
 	let host = $derived(saved);
-	/** Only matters on narrow screens. */
+	/** Only matters on narrow or short screens. */
 	let showAddress = $state(false);
 	const why = $derived(host.trim() ? '' : 'enter the printer address');
 
