@@ -4,8 +4,6 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { progressOf } from '../view-model/steps.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import InfoTip from './InfoTip.svelte';
 
@@ -23,14 +21,7 @@
 		children: Snippet;
 	} = $props();
 	const { app } = useUi();
-	const progress = $derived(
-		progressOf(app.session, {
-			connected: app.connection === 'connected',
-			homed: app.status.homedAxes === 'xyz',
-			offline: HOSTED
-		})
-	);
-	const current = $derived(progress.current === step);
+	const current = $derived(app.tracker.current === step);
 </script>
 
 <section class={['card', current && 'current']} id="step{step}">
@@ -38,6 +29,6 @@
 		{step}. {title}
 		{#if info}<InfoTip label={infoLabel}>{@render info()}</InfoTip>{/if}
 	</h2>
-	<div class="next">{current ? `Next: ${progress.next}` : ''}</div>
+	<div class="next">{current ? `Next: ${app.tracker.next}` : ''}</div>
 	{@render children()}
 </section>

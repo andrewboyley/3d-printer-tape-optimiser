@@ -5,7 +5,16 @@ import { changeSettings } from '../settings.ts';
 import { tapedHeights, TRUE_MODEL } from '../testing/synthetic-bed.ts';
 import { finishLineScan, recordMeasurement, startLineScan } from './measurements.ts';
 import type { MeasurementKind } from './state.ts';
-import { createSession, screwPlan, type SessionState, type Transition } from './state.ts';
+import {
+	createSession,
+	screwPlan,
+	type SessionState,
+	type Transition,
+	hasMeasurement,
+	isCalibrated,
+	lineScanOpen,
+	piecesSinceLineScan
+} from './state.ts';
 import { movePieceSide, placePiece, removePiece } from './pieces.ts';
 import { replan } from './fitting.ts';
 
@@ -115,5 +124,31 @@ describe('removing a piece', () => {
 		expect(state.lineScan).toBeNull();
 		expect(state.rounds.every((round) => !round.addedIds.includes(secondId))).toBe(true);
 		expect(notices[0]).toContain('dropped 1 fit round');
+	});
+});
+
+describe('session predicates', () => {
+	const piece = { id: 1, x0: 0, x1: 100, y0: 0, y1: 48 };
+	const scan = { points: [], before: [], after: null, placedIdsBefore: [] };
+
+	it('tells an open line scan from a finished one', () => {
+		const state = createSession();
+		expect([hasMeasurement(state), lineScanOpen(state), isCalibrated(state)]).toEqual([
+			false,
+			false,
+			false
+		]);
+		const open = { ...state, lineScan: scan };
+		expect([lineScanOpen(open), isCalibrated(open)]).toEqual([true, false]);
+		const closed = { ...state, lineScan: { ...scan, after: [] } };
+		expect([lineScanOpen(closed), isCalibrated(closed)]).toEqual([false, true]);
+	});
+
+	it('lists the pieces stuck since the "before" scan', () => {
+		const state = { ...createSession(), placed: [{ ...piece, pending: true }] };
+		expect(piecesSinceLineScan(state)).toEqual([]);
+		expect(piecesSinceLineScan({ ...state, lineScan: scan })).toEqual(state.placed);
+		const under = { ...scan, placedIdsBefore: [1] };
+		expect(piecesSinceLineScan({ ...state, lineScan: under })).toEqual([]);
 	});
 });

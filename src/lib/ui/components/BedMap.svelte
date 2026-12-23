@@ -23,7 +23,6 @@
 	} from '../view-model/map-geometry.ts';
 	import { markerPoint } from '../view-model/screw-rows.ts';
 	import { stripAt } from '../view-model/strips.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
 	import StripTip from './StripTip.svelte';
@@ -164,13 +163,7 @@
 		onclick={click}
 	></canvas>
 	{#if !heights}
-		<p class="empty">
-			{HOSTED
-				? 'Paste your bed mesh in step 1'
-				: app.connection === 'connected'
-					? 'Measure grid'
-					: 'Connect to the printer, then Measure grid'}
-		</p>
+		<p class="empty">{app.tracker.emptyMap}</p>
 	{/if}
 	{#if tip && hit && pointer}
 		<StripTip

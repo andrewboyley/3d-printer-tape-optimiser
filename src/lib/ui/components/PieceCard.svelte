@@ -11,12 +11,12 @@
 		placeButtonText,
 		type StripGroup
 	} from '../view-model/strips.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import PositionEditor from './PositionEditor.svelte';
 
 	let { group }: { group: StripGroup } = $props();
 	const { app, map } = useUi();
+	const { printerControl } = app.capabilities;
 	const text = $derived(describeStrip(group, app.groups, app.session.settings.tapeWidth));
 	const selected = $derived(map.selected?.key === group.key);
 	const next = $derived(app.groups.planned[0]?.key === group.key && !group.placed);
@@ -56,9 +56,9 @@
 		{#if group.placed}
 			{#if isPending(group)}
 				<div class="note">
-					{HOSTED
-						? 'not measured yet: paste a new mesh in step 1'
-						: 'not measured yet: re-measure in step 1 (or step 3 for piece #1)'}
+					{printerControl
+						? 'not measured yet: re-measure in step 1 (or step 3 for piece #1)'
+						: 'not measured yet: paste a new mesh in step 1'}
 				</div>
 			{/if}
 			{#each group.items as piece (piece.id)}

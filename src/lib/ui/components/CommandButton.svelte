@@ -1,24 +1,43 @@
 <!--
 	@component A button that is disabled while there is a reason it cannot work, shown as its title;
 	otherwise the title is the hint. A disabled button's description keeps both for screen readers.
-	Props: `id`, `why` (reason, `''` when usable), `hint` (what it does), `onclick`, `children`.
+	Props: `id`, `why` (reason, `''` when usable), `hint` (what it does), `onclick`, and either `caption`
+	(its text, which also names it in the surrounding `CommandGroup`) or `children`.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { joinCommandGroup } from '../state/command-group.ts';
 
 	let {
 		id,
 		why,
 		hint,
 		onclick,
+		caption,
 		children
 	}: {
 		id: string;
 		why: string;
 		hint?: string;
 		onclick: () => unknown;
-		children: Snippet;
+		caption?: string;
+		children?: Snippet;
 	} = $props();
+
+	// A button keeps or lacks its caption for life, so joining once is enough.
+	// svelte-ignore state_referenced_locally
+	if (caption)
+		joinCommandGroup({
+			get id() {
+				return id;
+			},
+			get caption() {
+				return caption;
+			},
+			get why() {
+				return why;
+			}
+		});
 </script>
 
 <button
@@ -28,6 +47,6 @@
 	aria-describedby={why && hint ? `${id}Hint` : undefined}
 	{onclick}
 >
-	{@render children()}
+	{#if children}{@render children()}{:else}{caption}{/if}
 </button>
 {#if why && hint}<span class="sr-only" id="{id}Hint">{hint} Unavailable: {why}.</span>{/if}

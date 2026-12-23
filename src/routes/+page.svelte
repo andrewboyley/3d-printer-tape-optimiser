@@ -17,7 +17,6 @@
 	import SessionCard from '#lib/ui/components/SessionCard.svelte';
 	import StepTracker from '#lib/ui/components/StepTracker.svelte';
 	import VerifyCard from '#lib/ui/components/VerifyCard.svelte';
-	import { HOSTED } from '#lib/ui/hosted.ts';
 	import { provideUi } from '#lib/ui/state/ui.ts';
 	import { stepDirection, type KeyPress } from '#lib/ui/view-model/keyboard.ts';
 
@@ -47,7 +46,7 @@
 		</div>
 		<div id="right">
 			<StepTracker />
-			{#if !HOSTED}<PrinterCard />{/if}
+			{#if ui.app.capabilities.printerControl}<PrinterCard />{/if}
 			<BedSettingsCard />
 			<MeasureCard />
 			<PlanCard />

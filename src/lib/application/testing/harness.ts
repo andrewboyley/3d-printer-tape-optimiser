@@ -7,9 +7,13 @@ import { createAppContext } from '../context.ts';
 
 /**
  * @param storage - Saved session to start from.
+ * @param capabilities - What the build allows.
  * @returns The context, its fakes and the log.
  */
-export function createHarness(storage = new MemoryStorage()) {
+export function createHarness(
+	storage = new MemoryStorage(),
+	capabilities = { printerControl: true }
+) {
 	const printer = new FakePrinter();
 	const clock = new FixedClock();
 	const log: string[] = [];
@@ -17,6 +21,7 @@ export function createHarness(storage = new MemoryStorage()) {
 		printer,
 		storage,
 		clock,
+		capabilities,
 		notices: { notify: (message) => log.push(message) }
 	});
 	printer.respond = (script) => {

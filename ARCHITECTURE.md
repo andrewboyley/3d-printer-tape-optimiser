@@ -54,9 +54,10 @@ the one view module that may import infrastructure. Tests and
 | --------------------- | --------------------------------------------------------------- |
 | `ports/*`             | `PrinterPort`, `StoragePort`, `ClockPort`, `NoticePort`         |
 | `context`             | `createAppContext`: builds what every use case receives         |
+| `capabilities`        | What this build can do: whether a printer can be reached        |
 | `session-store`       | The live session; saves and notifies on every change            |
 | `printer-activity`    | Busy flag                                                       |
-| `guards`              | Ready, homed, busy                                              |
+| `guards`              | Ready, homed, busy, measured                                    |
 | `errors`              | `NotReadyError`, `MeasurementError`                             |
 | `gcode`               | Send G-code and capture its output                              |
 | `bed-reach`           | Travel limits and probe reach                                   |
@@ -99,6 +100,10 @@ the one view module that may import infrastructure. Tests and
 View logic lives in `ui/view-model`, not in `domain` or `application`: it decides labels, colours,
 pixel positions and wording, which only this view needs. It may import `domain` and `application`,
 never Svelte state, so it is tested without a browser.
+
+The hosted build (ADR 0004) is one capability: `composition` turns the build flag into
+`Capabilities`, `guards` gives printer commands a reason when there can be no printer, and components
+read `app.capabilities`. Buttons explain themselves through the surrounding `CommandGroup`.
 
 Components get the view state from Svelte context (`state/ui`), call use cases for every change and
 never see an adapter; ESLint enforces that.

@@ -8,16 +8,16 @@
 	import { tapeModelOf } from '../../domain/session/state.ts';
 	import { screwTweaks } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import { TERMS } from '../hints.ts';
 	import CommandButton from './CommandButton.svelte';
+	import CommandGroup from './CommandGroup.svelte';
 	import InfoTip from './InfoTip.svelte';
 	import NumberSetting from './NumberSetting.svelte';
 	import StepCard from './StepCard.svelte';
-	import WhyLine from './WhyLine.svelte';
 
 	const { app } = useUi();
+	const { printerControl } = app.capabilities;
 	const TILT_HINT =
 		'Assume you will turn the screws to remove tilt, so tape only fixes what is not flat';
 	const session = $derived(app.session);
@@ -50,21 +50,21 @@
 			</span>
 		{:else}
 			<span class="muted" title="Not yet fitted from your measurements">
-				(starting guesses: {HOSTED
-					? 'refined by a mesh taken after taping'
-					: 'calibrate in step 3'})
+				(starting guesses: {printerControl
+					? 'calibrate in step 3'
+					: 'refined by a mesh taken after taping'})
 			</span>
 		{/if}
 	</div>
-	<CommandButton
-		id="bPlan"
-		why={app.blockers.plan}
-		hint="Works out the strips again from the latest measurement and tape settings"
-		onclick={() => app.compute('Planning…', planTape)}
-	>
-		Re-plan
-	</CommandButton>
-	<WhyLine commands={[['bPlan', 'Re-plan', app.blockers.plan]]} />
+	<CommandGroup>
+		<CommandButton
+			id="bPlan"
+			why={app.blockers.plan}
+			hint="Works out the strips again from the latest measurement and tape settings"
+			onclick={() => app.compute('Planning…', planTape)}
+			caption="Re-plan"
+		/>
+	</CommandGroup>
 	<details class="sub">
 		<summary title="Roll, starting guesses and limits the plan uses">
 			Tape settings<span class="sum" id="sumTape">{tapeSummary(session.settings)}</span>
@@ -144,9 +144,9 @@
 		{#if tweaks.length}
 			<h3>
 				<span title="Screw turns the plan expects; the reference screw stays as it is">
-					Screw tweak assumed by this plan (do it before taping, then {HOSTED
-						? 'paste a new mesh'
-						: 're-measure'})
+					Screw tweak assumed by this plan (do it before taping, then {printerControl
+						? 're-measure'
+						: 'paste a new mesh'})
 				</span>
 			</h3>
 			{#each tweaks as tweak (tweak)}

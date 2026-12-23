@@ -6,76 +6,70 @@
 	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
 	import { measureGrid, plannedGrid } from '../../application/measure-grid.ts';
 	import { gridEstimate, gridSummary } from '../view-model/summaries.ts';
-	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
+	import CommandGroup from './CommandGroup.svelte';
 	import GridHistory from './GridHistory.svelte';
 	import InfoTip from './InfoTip.svelte';
 	import MeshInput from './MeshInput.svelte';
 	import NumberSetting from './NumberSetting.svelte';
 	import StepCard from './StepCard.svelte';
-	import WhyLine from './WhyLine.svelte';
 
 	const { app } = useUi();
+	const { printerControl } = app.capabilities;
 	const estimate = $derived(
 		gridEstimate(plannedGrid(app.live).points.length, app.session.settings)
 	);
+	// `MeshInput` draws this button itself.
+	const meshFile = $derived<[string, string, string][]>([
+		['bMeshFile', 'Open a mesh file', app.blockers.meshFile]
+	]);
 </script>
 
 <StepCard step={1} title="Measure the bed" infoLabel="About measuring">
 	{#snippet info()}
-		{#if HOSTED}
-			With the build plate on and nothing on the bed, probe a mesh over the full bed with your
-			printer. Check the values under Printer &amp; bed first: the mesh is in printer coordinates.
-			Areas outside the mesh are not planned.
-		{:else}
+		{#if printerControl}
 			Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot
 			reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are
 			not measured or planned.
+		{:else}
+			With the build plate on and nothing on the bed, probe a mesh over the full bed with your
+			printer. Check the values under Printer &amp; bed first: the mesh is in printer coordinates.
+			Areas outside the mesh are not planned.
 		{/if}
 	{/snippet}
 	<div class="muted">
-		{HOSTED ? 'Paste the bed mesh your printer probed.' : 'Plate on, nothing on the bed.'}
+		{printerControl ? 'Plate on, nothing on the bed.' : 'Paste the bed mesh your printer probed.'}
 	</div>
-	{#if HOSTED}
-		<MeshInput />
-		<WhyLine commands={[['bMeshFile', 'Open a mesh file', app.blockers.meshFile]]} />
-	{:else}
-		<CommandButton
-			id="bGrid"
-			why={app.blockers.grid}
-			hint="Probes the bed at every grid point and records the heights"
-			onclick={() => app.measure(measureGrid)}
-		>
-			Measure grid
-		</CommandButton>
-		<span
-			id="gridInfo"
-			class="muted"
-			title="Size of the grid and roughly how long probing it takes"
-		>
-			{estimate}
-		</span><br />
-		<CommandButton
-			id="bMesh"
-			why={app.blockers.mesh}
-			hint="Records the mesh Klipper already has as a measurement, without probing"
-			onclick={() => app.run(importKlipperMesh)}
-		>
-			Use Klipper's current bed mesh
-		</CommandButton>
-		<InfoTip label="About mesh import">
-			No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
-			re-run it with the same settings after taping and import again.
-		</InfoTip>
-		<MeshInput />
-		<WhyLine
-			commands={[
-				['bGrid', 'Measure grid', app.blockers.grid],
-				['bMesh', "Use Klipper's current bed mesh", app.blockers.mesh],
-				['bMeshFile', 'Open a mesh file', app.blockers.meshFile]
-			]}
-		/>
+	{#if printerControl}
+		<CommandGroup others={meshFile}>
+			<CommandButton
+				id="bGrid"
+				why={app.blockers.grid}
+				hint="Probes the bed at every grid point and records the heights"
+				onclick={() => app.measure(measureGrid)}
+				caption="Measure grid"
+			/>
+			<span
+				id="gridInfo"
+				class="muted"
+				title="Size of the grid and roughly how long probing it takes"
+			>
+				{estimate}
+			</span><br />
+			<CommandButton
+				id="bMesh"
+				why={app.blockers.mesh}
+				hint="Records the mesh Klipper already has as a measurement, without probing"
+				onclick={() => app.run(importKlipperMesh)}
+				caption="Use Klipper's current bed mesh"
+			/>
+			<InfoTip label="About mesh import">
+				No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
+				re-run it with the same settings after taping and import again.
+			</InfoTip>
+			<MeshInput />
+		</CommandGroup>
 		<details class="sub">
 			<summary title="Where and how the grid is probed">
 				Grid settings<span class="sum" id="sumGrid">{gridSummary(app.session.settings)}</span>
@@ -143,6 +137,10 @@
 				hint="Seconds to wait after heating, so the plate settles before probing"
 			/>
 		</details>
+	{:else}
+		<CommandGroup others={meshFile}>
+			<MeshInput />
+		</CommandGroup>
 	{/if}
 	<GridHistory />
 </StepCard>

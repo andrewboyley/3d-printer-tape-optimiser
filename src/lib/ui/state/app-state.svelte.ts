@@ -1,9 +1,12 @@
 /** @module Reactive mirror of the application, and how the views run commands. */
 import { currentReach } from '../../application/bed-reach.ts';
+import type { Capabilities } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
+import { printerReadiness } from '../../application/guards.ts';
 import type { MeasurementControl } from '../../application/probe-points.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
+import { progressOf, type Progress } from '../view-model/steps.ts';
 import type { LogBook } from './log-book.svelte.ts';
 
 const PAINT_DELAY_MS = 20;
@@ -15,6 +18,9 @@ export class AppState {
 	status = $state.raw() as ReturnType<AppContext['printer']['status']>;
 	busy = $state(false);
 	blockers = $state.raw() as ReturnType<typeof commandBlockers>;
+	/** The five steps and what to do next. */
+	tracker = $state.raw() as Progress;
+	readonly capabilities: Capabilities;
 	/** What the probe can reach; only replaced when it changes. */
 	reach = $state.raw() as ReturnType<typeof currentReach>;
 	groups = $derived.by(() => groupStrips(this.session.placed, this.session.planned));
@@ -32,6 +38,7 @@ export class AppState {
 		private readonly context: AppContext,
 		readonly log: LogBook
 	) {
+		this.capabilities = context.capabilities;
 		this.refresh();
 		const refresh = () => this.refresh();
 		context.store.subscribe(refresh);
@@ -121,6 +128,7 @@ export class AppState {
 		this.status = printer.status();
 		this.busy = activity.isBusy;
 		this.blockers = commandBlockers(this.context);
+		this.tracker = progressOf(this.session, printerReadiness(this.context));
 		const reach = currentReach(this.context);
 		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
 		this.revision++;

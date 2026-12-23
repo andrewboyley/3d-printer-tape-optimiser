@@ -4,7 +4,7 @@ import { replan } from '../domain/session/fitting.ts';
 import type { Rect } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { NotReadyError } from './errors.ts';
-import { requireIdle } from './guards.ts';
+import { measurementBlocker, requireIdle } from './guards.ts';
 
 /**
  * @param context - Dependencies.
@@ -50,6 +50,7 @@ export function correctStripPosition(
  */
 export function planTape(context: AppContext): void {
 	requireIdle(context);
-	if (!context.store.state.measurements.length) throw new NotReadyError('Measure the bed first');
+	const why = measurementBlocker(context.store.state);
+	if (why) throw new NotReadyError(why[0].toUpperCase() + why.slice(1));
 	context.store.replace(replan(context.store.state));
 }
