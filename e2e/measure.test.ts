@@ -44,7 +44,7 @@ test('while measuring, other commands are blocked and it can be stopped', async 
 	const release = printer.holdProbes();
 	await page.locator('#bGrid').click();
 	await expect(page.locator('#progress')).toHaveText('Grid: starting');
-	for (const name of 'Home Park Grid Mesh Plan EdgeGo EdgeApply ScrewsKlipper Import Reset'.split(
+	for (const name of 'Home Park Grid Mesh MeshFile Plan EdgeGo EdgeApply ScrewsKlipper Import Reset'.split(
 		' '
 	))
 		await expect(page.locator(`#b${name}`)).toBeDisabled();
