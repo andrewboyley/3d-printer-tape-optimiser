@@ -1,0 +1,13 @@
+services:
+  tape-planner:
+    build: .
+    image: tape-planner
+    ports:
+      - '${TAPE_PORT:-8080}:8080'
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      start_interval: 1s
