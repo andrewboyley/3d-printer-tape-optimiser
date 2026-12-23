@@ -1,3 +1,4 @@
+import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
 import { measureGrid } from '../../application/measure-grid.ts';
 import { placeStrip } from '../../application/pieces.ts';
@@ -6,7 +7,15 @@ import { createSession, type SessionState } from '../../domain/session/state.ts'
 import { commandBlockers, unavailableText } from './blockers.ts';
 import { heatColour, heightMapOf, heightUnder, interpolate } from './height-map.ts';
 import { linePlot } from './line-plot.ts';
-import { mapLayout, markerAt, rulerGuides, snapToBed, toBed, toCanvas } from './map-geometry.ts';
+import {
+	mapLayout,
+	markerAt,
+	rulerGuides,
+	snapToBed,
+	toBed,
+	toCanvas,
+	placeGuideLabel
+} from './map-geometry.ts';
 import { printerSummary } from './printer-summary.ts';
 import { fitRows, measurementRows, screwTweaks } from './reports.ts';
 import { needsRulerCheck, toRows, toScrews, withNewRow } from './screw-rows.ts';
@@ -17,7 +26,8 @@ import {
 	stackingOrder,
 	steppedKey,
 	stepperText,
-	stripAt
+	stripAt,
+	stackingNotes
 } from './strips.ts';
 import { stripTooltip } from './tooltip.ts';
 
@@ -243,5 +253,53 @@ describe('screw rows', () => {
 		const reach = { x0: 0, x1: 100, y0: 0, y1: 100 };
 		expect(needsRulerCheck({ name: 'a', x: '3', y: '50', probed: true }, reach)).toBe(true);
 		expect(needsRulerCheck({ name: 'a', x: '3', y: '50' }, reach)).toBe(false);
+	});
+});
+
+describe('guide labels', () => {
+	const size = { width: 20, height: 10 };
+	const place = (taken: { left: number; top: number; width: number; height: number }[]) =>
+		placeGuideLabel([0, 50], [200, 50], size, taken);
+
+	it('sit in the middle of the line when it is free', () => {
+		expect(place([])).toEqual({ left: 90, top: 45, ...size });
+	});
+
+	it('slide along the line past a strip number', () => {
+		const number = { left: 85, top: 40, width: 30, height: 22 };
+		const box = place([number])!;
+		expect(box.top).toBe(45);
+		expect(box.left >= 115 || box.left + box.width <= 85).toBe(true);
+	});
+
+	it('are left out when the whole line is covered', () => {
+		expect(place([{ left: -50, top: 40, width: 300, height: 22 }])).toBeNull();
+	});
+});
+
+describe('stacking notes', () => {
+	it('names what is below and what comes later', () => {
+		expect(stackingNotes(groups.planned[0], groups)).toEqual([
+			'sticks on top of ✓1',
+			'2 goes on top later'
+		]);
+	});
+});
+
+describe('arrow keys', () => {
+	const press = (key: string, editable = false, ctrlKey = false) => ({
+		key,
+		ctrlKey,
+		altKey: false,
+		metaKey: false,
+		shiftKey: false,
+		target: { closest: () => (editable ? {} : null) }
+	});
+
+	it('step from anywhere except form fields and shortcuts', () => {
+		const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'a'];
+		expect(keys.map((key) => stepDirection(press(key)))).toEqual([1, 1, -1, -1, undefined]);
+		expect(stepDirection(press('ArrowRight', true))).toBeUndefined();
+		expect(stepDirection(press('ArrowRight', false, true))).toBeUndefined();
 	});
 });

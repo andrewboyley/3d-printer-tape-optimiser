@@ -190,6 +190,26 @@ const overlaps = (a: Rect, b: Rect): boolean =>
 	a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
 /**
+ * @param group - A strip.
+ * @param groups - All strips.
+ * @returns What it sticks on top of, and what goes on top of it later.
+ */
+export function stackingNotes(group: StripGroup, groups: StripGroups): string[] {
+	const order = stackingOrder(groups);
+	const at = order.findIndex((other) => other.key === group.key);
+	const overlapping = (others: StripGroup[]) =>
+		others
+			.filter((other) => other.key !== group.key && overlaps(group.rect, other.rect))
+			.map((other) => other.label);
+	const under = overlapping(order.slice(0, at));
+	const over = overlapping(order.slice(at + 1));
+	return [
+		...(under.length ? [`sticks on top of ${under.join(', ')}`] : []),
+		...(over.length ? [`${over.join(', ')} ${over.length > 1 ? 'go' : 'goes'} on top later`] : [])
+	];
+}
+
+/**
  * @param group - Strip to describe.
  * @param groups - All strips, to report what overlaps it.
  * @param rollWidth - Full tape width.
@@ -201,19 +221,10 @@ export function describeStrip(
 	rollWidth: number
 ): StripDescription {
 	const shape = stripShape(group.rect, rollWidth);
-	const order = stackingOrder(groups);
-	const at = order.findIndex((other) => other.key === group.key);
-	const overlapping = (others: StripGroup[]) =>
-		others
-			.filter((other) => other.key !== group.key && overlaps(group.rect, other.rect))
-			.map((other) => other.label);
-	const under = overlapping(order.slice(0, at));
-	const over = overlapping(order.slice(at + 1));
 	const notes = [
 		shape.halfWidth && 'half width: cut the roll lengthwise',
 		group.items.length > 1 && `${group.items.length} layers stacked exactly on top of each other`,
-		under.length > 0 && `sticks on top of ${under.join(', ')}`,
-		over.length > 0 && `${over.join(', ')} ${over.length > 1 ? 'go' : 'goes'} on top later`
+		...stackingNotes(group, groups)
 	];
 	return {
 		size: `${shape.length} × ${shape.width} mm, runs ${shape.direction}`,

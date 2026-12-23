@@ -6,12 +6,14 @@ import type { Point, Rect } from '../../domain/types.ts';
 export const MAP_MARGIN = 34;
 const MIN_SCALE = 0.5;
 const MIN_MAP_HEIGHT = 340;
-const HEIGHT_USED_ELSEWHERE = 270;
 const NARROW_WINDOW = 1000;
 const NARROW_MAP_HEIGHT = 540;
 const GUIDE_MIN_DISTANCE = 0.5;
 const MARKER_HIT_RADIUS = 12;
 const SCREW_SNAP = 0.5;
+const LABEL_SLIDE = 2;
+// Room for the header, stepper and strip panel above the map.
+const HEIGHT_USED_ELSEWHERE = 430;
 
 /** How bed mm map to canvas px. */
 export interface MapLayout {
@@ -118,4 +120,48 @@ export function snapToBed({ bedWidth, bedDepth }: MapLayout, [x, y]: Point): Poi
 	const snap = (value: number, max: number) =>
 		Math.round(Math.min(max, Math.max(0, value)) / SCREW_SNAP) * SCREW_SNAP;
 	return [snap(x, bedWidth), snap(y, bedDepth)];
+}
+
+/** A box on the canvas. */
+export interface Box {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}
+
+const intersects = (a: Box, b: Box): boolean =>
+	a.left < b.left + b.width &&
+	b.left < a.left + a.width &&
+	a.top < b.top + b.height &&
+	b.top < a.top + a.height;
+
+/**
+ * Finds room for a distance label on its guide line: the middle, else the nearest free spot along it.
+ *
+ * @param from - Start of the line in canvas px.
+ * @param to - End of the line.
+ * @param size - Label size.
+ * @param taken - Boxes that must stay readable.
+ * @returns The label's box, or `null` if the whole line is taken.
+ */
+export function placeGuideLabel(
+	[x0, y0]: Point,
+	[x1, y1]: Point,
+	{ width, height }: Pick<Box, 'width' | 'height'>,
+	taken: readonly Box[]
+): Box | null {
+	const length = Math.hypot(x1 - x0, y1 - y0);
+	for (let offset = 0; offset <= length / 2; offset += LABEL_SLIDE)
+		for (const along of offset ? [offset, -offset] : [0]) {
+			const t = 0.5 + (length ? along / length : 0);
+			const box = {
+				left: x0 + (x1 - x0) * t - width / 2,
+				top: y0 + (y1 - y0) * t - height / 2,
+				width,
+				height
+			};
+			if (!taken.some((other) => intersects(box, other))) return box;
+		}
+	return null;
 }
