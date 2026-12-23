@@ -15,15 +15,15 @@ Opening statement, 2026-12-23. Code snapshot: `b743352` (includes the tape price
 
 ## What owners report
 
-| Printer / bed | Reported shape | Source |
-|---|---|---|
-| Ender 3 V3 | 0.47 mm range; paper shims helped one area and upset others | [Creality forum](https://forum.creality.com/t/ender-3-v3-very-warped-bed/8133) |
-| Bambu X1/P1 (early units) | 0.3–1.1 mm sag; aluminium tape used; later units much better (0.07 mm) | [Bambu forum p.4](https://forum.bambulab.com/t/warped-bed-seems-like-a-common-qc-issue/4313?page=4), [p.77](https://forum.bambulab.com/t/warped-bed-seems-like-a-common-qc-issue/4313?page=77) |
-| Creality K2 Plus | ~0.7 mm "taco"; Kapton took one to ~0.3 mm | [Creality forum](https://forum.creality.com/t/whats-crealitys-tollerance-for-warped-beds/29330), [K2 thread](https://forum.creality.com/t/k2-taco-heat-bed/32055) |
-| Sovol SV06 / SV08 | 0.55–2 mm; shims at mounts plus Kapton reached ~0.16 mm | [SV06](https://forum.sovol3d.com/t/bed-tramming/6058), [SV08](https://forum.sovol3d.com/t/taco-bed-btt-eddy-belt-tension-and-all-the-things/7689?page=2) |
-| Prusa XL (segmented) | ~1 mm or more; fixed at the tile mounts, not by surface tape | [warp thread](https://forum.prusa3d.com/forum/original-prusa-xl-tool-changer-hardware-firmware-and-software-help/remove-the-warped-bow-in-heat-bed/), [fix thread](https://forum.prusa3d.com/forum/original-prusa-xl-tool-changer-user-mods-octoprint-enclosures-nozzles/permanent-fixed-for-bent-print-bed-on-prusa-xl/) |
-| Voron | 0.4 mm → under 0.06 mm with Kapton on the magnet | [before](http://www.neufeld.newton.ks.us/electronics/?p=2182), [after](https://www.teamfdm.com/forums/topic/1171-how-flat-is-flat-bed-deviations/) |
-| Elegoo Neptune 4 Pro | 0.665 → 0.164 mm, 5.8 m of tape, 1.5 h | [printer-hub](https://printer-hub.com/posts/elegoo-neptune-4-pro-known-issues) (aggregator, weak) |
+| Printer / bed             | Reported shape                                                         | Source                                                                                                                                                                                                                                                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ender 3 V3                | 0.47 mm range; paper shims helped one area and upset others            | [Creality forum](https://forum.creality.com/t/ender-3-v3-very-warped-bed/8133)                                                                                                                                                                                                                                            |
+| Bambu X1/P1 (early units) | 0.3–1.1 mm sag; aluminium tape used; later units much better (0.07 mm) | [Bambu forum p.4](https://forum.bambulab.com/t/warped-bed-seems-like-a-common-qc-issue/4313?page=4), [p.77](https://forum.bambulab.com/t/warped-bed-seems-like-a-common-qc-issue/4313?page=77)                                                                                                                            |
+| Creality K2 Plus          | ~0.7 mm "taco"; Kapton took one to ~0.3 mm                             | [Creality forum](https://forum.creality.com/t/whats-crealitys-tollerance-for-warped-beds/29330), [K2 thread](https://forum.creality.com/t/k2-taco-heat-bed/32055)                                                                                                                                                         |
+| Sovol SV06 / SV08         | 0.55–2 mm; shims at mounts plus Kapton reached ~0.16 mm                | [SV06](https://forum.sovol3d.com/t/bed-tramming/6058), [SV08](https://forum.sovol3d.com/t/taco-bed-btt-eddy-belt-tension-and-all-the-things/7689?page=2)                                                                                                                                                                  |
+| Prusa XL (segmented)      | ~1 mm or more; fixed at the tile mounts, not by surface tape           | [warp thread](https://forum.prusa3d.com/forum/original-prusa-xl-tool-changer-hardware-firmware-and-software-help/remove-the-warped-bow-in-heat-bed/), [fix thread](https://forum.prusa3d.com/forum/original-prusa-xl-tool-changer-user-mods-octoprint-enclosures-nozzles/permanent-fixed-for-bent-print-bed-on-prusa-xl/) |
+| Voron                     | 0.4 mm → under 0.06 mm with Kapton on the magnet                       | [before](http://www.neufeld.newton.ks.us/electronics/?p=2182), [after](https://www.teamfdm.com/forums/topic/1171-how-flat-is-flat-bed-deviations/)                                                                                                                                                                        |
+| Elegoo Neptune 4 Pro      | 0.665 → 0.164 mm, 5.8 m of tape, 1.5 h                                 | [printer-hub](https://printer-hub.com/posts/elegoo-neptune-4-pro-known-issues) (aggregator, weak)                                                                                                                                                                                                                         |
 
 These are self-selected posts, so they show what is possible, not a success rate.
 
@@ -54,42 +54,42 @@ So 0.003 is plausible for a good machine and optimistic for a typical one. Singl
 
 235 mm bed, 12×12 grid over 10–225 mm, 48 mm roll, 4 layers, plan model h 0.05 / ℓ 30. Each cell is **RMS / p-p in mm**, scored on a dense 44×44 grid with the average removed. Synthetic shapes, tape behaving exactly as modelled unless stated.
 
-| Shape | Before | After, ideal | Strips | True h=0.07 | True ℓ=10 | True ℓ=60 |
-|---|---|---|---|---|---|---|
-| Bowl 0.2 | .037/.167 | .009/.057 | 8 | – | – | – |
-| Bowl 0.4 | .074/.335 | .019/.127 | 21 | .011/.076 | .035/.146 | .049/.233 |
-| Dome 0.3 | .055/.251 | .036/.191 | 25 (cap) | .030/.177 | .028/.189 | .057/.262 |
-| Saddle 0.3 | .044/.251 | .017/.170 | 15 | – | – | – |
-| Corner droop 0.3 | .055/.292 | .023/.223 | 12 | .022/.230 | .028/.281 | .044/.263 |
-| Local dip 0.15 (25 mm sigma) | .028/.150 | .014/.092 | 4 | – | – | – |
-| Flat | 0 | 0 | 0 | – | – | – |
+| Shape                        | Before    | After, ideal | Strips   | True h=0.07 | True ℓ=10 | True ℓ=60 |
+| ---------------------------- | --------- | ------------ | -------- | ----------- | --------- | --------- |
+| Bowl 0.2                     | .037/.167 | .009/.057    | 8        | –           | –         | –         |
+| Bowl 0.4                     | .074/.335 | .019/.127    | 21       | .011/.076   | .035/.146 | .049/.233 |
+| Dome 0.3                     | .055/.251 | .036/.191    | 25 (cap) | .030/.177   | .028/.189 | .057/.262 |
+| Saddle 0.3                   | .044/.251 | .017/.170    | 15       | –           | –         | –         |
+| Corner droop 0.3             | .055/.292 | .023/.223    | 12       | .022/.230   | .028/.281 | .044/.263 |
+| Local dip 0.15 (25 mm sigma) | .028/.150 | .014/.092    | 4        | –           | –         | –         |
+| Flat                         | 0         | 0            | 0        | –           | –         | –         |
 
 (Shape names give the nominal size; the RMS is after removing the average over the probed area.)
 
-| Sensitivity | Result |
-|---|---|
-| Noise 0.003 / 0.01 / 0.02 mm, bowl 0.2 | .008/.054, .008/.056, .008/.056 |
-| Same, corner droop 0.3 | .023/.223, .024/.223, .024/.225 |
-| Threshold set *to* σ=0.01 / 0.02, bowl 0.2 | .020/.107, .037/.167 (plans nothing) |
-| Placement error SD 2 / 3 / 6 mm, bowl 0.4 | .019, .020, .020 RMS |
-| Grid 3 / 5 / 7 / 12, bowl 0.4 | true .020–.021 RMS; *predicted* .046 → .025 |
-| Grid 3 / 5 / 12, local dip | true .022, .015, .014 RMS; 3×3 predicts .002 |
-| Max layers 2 / 4 / 8, bowl 0.4 | .046/.231, .019/.127, .008/.068 |
-| First 4 / 8 / 12 strips, bowl 0.4 | .048/.233, .035/.193, .023/.136 |
-| Tape used (bowl 0.2 / bowl 0.4 / dome) | 1.7 / 3.0 / 3.3 m |
+| Sensitivity                                | Result                                       |
+| ------------------------------------------ | -------------------------------------------- |
+| Noise 0.003 / 0.01 / 0.02 mm, bowl 0.2     | .008/.054, .008/.056, .008/.056              |
+| Same, corner droop 0.3                     | .023/.223, .024/.223, .024/.225              |
+| Threshold set _to_ σ=0.01 / 0.02, bowl 0.2 | .020/.107, .037/.167 (plans nothing)         |
+| Placement error SD 2 / 3 / 6 mm, bowl 0.4  | .019, .020, .020 RMS                         |
+| Grid 3 / 5 / 7 / 12, bowl 0.4              | true .020–.021 RMS; _predicted_ .046 → .025  |
+| Grid 3 / 5 / 12, local dip                 | true .022, .015, .014 RMS; 3×3 predicts .002 |
+| Max layers 2 / 4 / 8, bowl 0.4             | .046/.231, .019/.127, .008/.068              |
+| First 4 / 8 / 12 strips, bowl 0.4          | .048/.233, .035/.193, .023/.136              |
+| Tape used (bowl 0.2 / bowl 0.4 / dome)     | 1.7 / 3.0 / 3.3 m                            |
 
 ### Calibration
 
 "Line" is the app's step 3; "grid" is a full re-mesh after all strips. True h = 0.07, ℓ = 35, noise per probe as shown. Values are 10th / median / 90th percentile.
 
-| Case | h | ℓ | Rejected |
-|---|---|---|---|
-| Line, bowl 0.4, 0.003 | .050/.070/.133 | 27.5/35/50 | 0% |
-| Line, bowl 0.4, 0.01 | .035/.075/.94 | 17.5/35/100 | 8% |
-| Line, corner droop, 0.003 | .002/.067/.40 | 15/32.5/72.5 | 15% |
-| Line, corner droop, 0.01 | −.15/.036/1.10 | 5/25/100 | 48% |
-| Grid, bowl 0.4, 0.01 | .065/.070/.075 | 32.5/35/37.5 | 0% |
-| Grid, dome, 0.01 | .045/.068/.095 | 30/35/37.5 | 0% |
+| Case                      | h              | ℓ            | Rejected |
+| ------------------------- | -------------- | ------------ | -------- |
+| Line, bowl 0.4, 0.003     | .050/.070/.133 | 27.5/35/50   | 0%       |
+| Line, bowl 0.4, 0.01      | .035/.075/.94  | 17.5/35/100  | 8%       |
+| Line, corner droop, 0.003 | .002/.067/.40  | 15/32.5/72.5 | 15%      |
+| Line, corner droop, 0.01  | −.15/.036/1.10 | 5/25/100     | 48%      |
+| Grid, bowl 0.4, 0.01      | .065/.070/.075 | 32.5/35/37.5 | 0%       |
+| Grid, dome, 0.01          | .045/.068/.095 | 30/35/37.5   | 0%       |
 
 On a compliant plate (ℓ = 10) the line scan is excellent: h .061–.081 at 0.01. The failure is that h and ℓ are hard to separate when the step is spread wider than the scan can see, alongside a free plane. The only guard is `0.005 < h < 1`, so h = 0.9 with ℓ = 100 is accepted.
 
@@ -120,13 +120,13 @@ If the true plate is h .07 / ℓ 12 while the app assumes .05 / 30, the first pa
 
 ## Ranked changes
 
-1. **Heat by default, or ask before measuring.** Prompt for print temperature (suggest 60 °C) and ≥10 min soak; in hosted mode ask for the mesh's temperature and soak and store it. *Impact: high.* It guards against planning the wrong shape. I have no simulation for its size; the sources disagree on how much beds move (negligible on one [8 mm Voron plate](https://github.com/Deutherius/VGB), visible elsewhere).
-2. **Make calibration trustworthy.** Fit with a prior on h (entered tape thickness) and ℓ, or bound them tightly; report an interval; reject weak fits; suggest a longer or second scan line, or calibrate from the first full re-mesh after a few strips. *Impact: high.* Avoids h≈1 or ℓ=100 models and 15–48% rejections.
-3. **Stage placement: place about 4 strips, re-mesh, re-plan.** Caps the damage of a wrong first guess, since the grid fit is accurate. *Impact: high on stiff or unusual plates.* Costs probe time.
-4. **Tram first.** Show screw turns before planning when screws are known and tilt exceeds ~0.05 mm; default tilt on in that case. *Impact: high on screw-bed printers* (p-p .156 → .044 in the tilt case).
-5. **Measure the noise.** Probe one point 10 times and the mesh twice; warn if they disagree. *Impact: medium.*
-6. **Warn on coarse meshes** (under 7×7) and tell Marlin/Prusa users how to raise density. *Impact: medium for local faults, low for broad ones.*
-7. **State what tape cannot fix:** high spots, rigid plates, more than ~4 layers of error. Predict residual p-p against a 0.1–0.2 mm target and suggest mount shimming when it is missed. *Impact: medium*, mostly saved evenings.
+1. **Heat by default, or ask before measuring.** Prompt for print temperature (suggest 60 °C) and ≥10 min soak; in hosted mode ask for the mesh's temperature and soak and store it. _Impact: high._ It guards against planning the wrong shape. I have no simulation for its size; the sources disagree on how much beds move (negligible on one [8 mm Voron plate](https://github.com/Deutherius/VGB), visible elsewhere).
+2. **Make calibration trustworthy.** Fit with a prior on h (entered tape thickness) and ℓ, or bound them tightly; report an interval; reject weak fits; suggest a longer or second scan line, or calibrate from the first full re-mesh after a few strips. _Impact: high._ Avoids h≈1 or ℓ=100 models and 15–48% rejections.
+3. **Stage placement: place about 4 strips, re-mesh, re-plan.** Caps the damage of a wrong first guess, since the grid fit is accurate. _Impact: high on stiff or unusual plates._ Costs probe time.
+4. **Tram first.** Show screw turns before planning when screws are known and tilt exceeds ~0.05 mm; default tilt on in that case. _Impact: high on screw-bed printers_ (p-p .156 → .044 in the tilt case).
+5. **Measure the noise.** Probe one point 10 times and the mesh twice; warn if they disagree. _Impact: medium._
+6. **Warn on coarse meshes** (under 7×7) and tell Marlin/Prusa users how to raise density. _Impact: medium for local faults, low for broad ones._
+7. **State what tape cannot fix:** high spots, rigid plates, more than ~4 layers of error. Predict residual p-p against a 0.1–0.2 mm target and suggest mount shimming when it is missed. _Impact: medium_, mostly saved evenings.
 8. **Do not** spend effort on finer placement steps or placement precision. ±6 mm changed RMS by about 0.001 mm.
 
 ## Limits of this assessment

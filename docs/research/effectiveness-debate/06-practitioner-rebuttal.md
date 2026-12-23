@@ -6,17 +6,17 @@ Code is the `b743352` snapshot. All new numbers are **simulations**, given as RM
 
 The loop uses the app's own session code: mesh, place every planned strip, re-mesh, refit, re-plan. It starts from h 0.05 and ℓ 30. Figures are 5-seed means with 0.003 mm probe noise (12×12 grid, 4 layers).
 
-| True plate, bowl 0.4 (bare .074/.335) | 1 round | 2 rounds | 3 rounds | 4 strips first, then round 2 | Bare sheet, learned model |
-|---|---|---|---|---|---|
-| As modelled | .019/.127 | same | same | .019/.128 | .019/.128 |
-| h −40% | .041/.210 | same | same | .040/.210 | .040/.210 |
-| h +40% | .011/.075 | same | same | .008/.070 | .007/.067 |
-| ℓ −50% | .025/.141 | .024/.143 | same | .016/.135 | .016/.135 |
-| ℓ +50% | .035/.179 | same | same | .035/.177 | .035/.176 |
-| h +40%, ℓ −50% | .039/.146 | .022/.111 (38 strips) | same | **.008/.080** (22) | .009/.086 |
-| h −40%, ℓ +50% | .051/.241 | same | same | .050/.240 | .050/.240 |
-| ℓ 20 across, 45 deep | .026/.147 | .026/.149 | same | .027/.154 | .026/.147 |
-| Each extra layer adds 30% less | .034/.177 | .036/.187 | same | .034/.179 | .033/.177 |
+| True plate, bowl 0.4 (bare .074/.335) | 1 round   | 2 rounds              | 3 rounds | 4 strips first, then round 2 | Bare sheet, learned model |
+| ------------------------------------- | --------- | --------------------- | -------- | ---------------------------- | ------------------------- |
+| As modelled                           | .019/.127 | same                  | same     | .019/.128                    | .019/.128                 |
+| h −40%                                | .041/.210 | same                  | same     | .040/.210                    | .040/.210                 |
+| h +40%                                | .011/.075 | same                  | same     | .008/.070                    | .007/.067                 |
+| ℓ −50%                                | .025/.141 | .024/.143             | same     | .016/.135                    | .016/.135                 |
+| ℓ +50%                                | .035/.179 | same                  | same     | .035/.177                    | .035/.176                 |
+| h +40%, ℓ −50%                        | .039/.146 | .022/.111 (38 strips) | same     | **.008/.080** (22)           | .009/.086                 |
+| h −40%, ℓ +50%                        | .051/.241 | same                  | same     | .050/.240                    | .050/.240                 |
+| ℓ 20 across, 45 deep                  | .026/.147 | .026/.149             | same     | .027/.154                    | .026/.147                 |
+| Each extra layer adds 30% less        | .034/.177 | .036/.187             | same     | .034/.179                    | .033/.177                 |
 
 What an owner ends up with:
 
@@ -58,12 +58,12 @@ What an owner ends up with:
 
 ## Still disputed, and the test that settles it
 
-| Question | Test |
-|---|---|
+| Question                                                  | Test                                                                                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Does taping visibly improve the first layer with mesh on? | Same printer, same 7×7+ mesh settings; print a full-bed single layer before and after and measure thickness at 25 points |
-| Do real plates follow h, ℓ? | Stick one strip, mesh before and after, three repeats; inspect the residual after fitting. Repeat with 1–4 layers |
-| Does a thermal and sheet-removal cycle swamp a layer? | Five heat, mesh, cool, lift, refit cycles with **no** tape; compare the spread with 0.05 mm |
-| Is the probe map the bed? | Compare the mesh with a dial indicator or straightedge after twist compensation |
+| Do real plates follow h, ℓ?                               | Stick one strip, mesh before and after, three repeats; inspect the residual after fitting. Repeat with 1–4 layers        |
+| Does a thermal and sheet-removal cycle swamp a layer?     | Five heat, mesh, cool, lift, refit cycles with **no** tape; compare the spread with 0.05 mm                              |
+| Is the probe map the bed?                                 | Compare the mesh with a dial indicator or straightedge after twist compensation                                          |
 
 ## Revised ranked changes
 
@@ -73,4 +73,4 @@ What an owner ends up with:
 4. **Drop the line scan as the recommended route**, or bound its fit and show the uncertainty.
 5. **State the limit and check it outside the probe:** level screws first, report when layers are capped, and finish with a printed first-layer test.
 
-*Simulation limits: the mismatched plates are still separable beam shapes (the layer saturation is a crude stand-in). Real lift-off, twist and thermal drift were not modelled.*
+_Simulation limits: the mismatched plates are still separable beam shapes (the layer saturation is a crude stand-in). Real lift-off, twist and thermal drift were not modelled._

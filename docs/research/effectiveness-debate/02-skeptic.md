@@ -39,7 +39,7 @@ The planner treats every non-planar millimetre as plate shape ([planner.ts:111-1
 
 The app switches the bed off after each probing run ([probe-points.ts:67-71](../../../src/lib/application/probe-points.ts)), and the user must cool it to lift the sheet ([printer-summary.ts:5](../../../src/lib/ui/view-model/printer-summary.ts)). Every before/after pair therefore spans a full thermal cycle. The fit absorbs only an offset and tilt per round ([fit.ts:75-91](../../../src/lib/domain/fit.ts)), so any change in bowl or twist is attributed to the tape.
 
-**The temperature guard fails for pasted meshes.** Fitting requires equal `bedTemperature` ([measurements.ts:34](../../../src/lib/domain/session/measurements.ts)). A pasted mesh records the bed *target at paste time*, or 0 with no printer connected ([import-mesh-text.ts:53](../../../src/lib/application/import-mesh-text.ts)). In the hosted app, a cold mesh and a 100 °C mesh both say 0 and get fitted together.
+**The temperature guard fails for pasted meshes.** Fitting requires equal `bedTemperature` ([measurements.ts:34](../../../src/lib/domain/session/measurements.ts)). A pasted mesh records the bed _target at paste time_, or 0 with no printer connected ([import-mesh-text.ts:53](../../../src/lib/application/import-mesh-text.ts)). In the hosted app, a cold mesh and a 100 °C mesh both say 0 and get fitted together.
 
 ## 4. Signal against noise
 
@@ -48,10 +48,10 @@ The signal is about 0.05 mm per layer. The stop rule assumes 0.003 mm noise and 
 I ran the repo's own `fitTapeModel` on synthetic line scans (38 points, full-length 48 mm strip, true h = 0.05 mm, ℓ = 30 mm, independent Gaussian noise on each probe):
 
 | Probe noise (SD) | Accepted fits with h more than 30% wrong |
-| --- | --- |
-| 0.002 mm | 14% (138/1000) |
-| 0.005 mm | 47% (471/1000) |
-| 0.010 mm | 69% (653/946) |
+| ---------------- | ---------------------------------------- |
+| 0.002 mm         | 14% (138/1000)                           |
+| 0.005 mm         | 47% (471/1000)                           |
+| 0.010 mm         | 69% (653/946)                            |
 
 The acceptance window is 0.005 to 1 mm ([fitting.ts:14-33](../../../src/lib/domain/session/fitting.ts)), so these pass silently. The cause is structural: h, ℓ and a free plane trade off along a single short line. The project's own worked example shows it, fitting [h = 0.087 against a true 0.070](../../how-it-works.md) from the line scan (how-it-works.md:9, 147-148). Later whole-grid rounds improve this, but only after the tape is already on.
 
@@ -71,13 +71,13 @@ A 12×12 grid ([settings.ts:59-60](../../../src/lib/domain/settings.ts)) over ab
 
 ## 6. When an owner should use something else
 
-| Situation | Better first move |
-| --- | --- |
-| Gantry, twist or wheel problem | Fix mechanically, then [twist compensation](https://www.klipper3d.org/Axis_Twist_Compensation.html) |
+| Situation                          | Better first move                                                                                                                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gantry, twist or wheel problem     | Fix mechanically, then [twist compensation](https://www.klipper3d.org/Axis_Twist_Compensation.html)                                                                                                                        |
 | Screws or mounts bending the plate | Loosen, use [compliant or kinematic mounts](https://github.com/tanaes/whopping_Voron_mods/blob/main/kinematic_bed/README.md) ([mixed results](https://www.printables.com/model/1332137-k2-plus-kinematic-style-bed-mount)) |
-| Large or thermal warp | Cast tooling plate, which [holds shape better](https://drmrehorst.blogspot.com/2017/07/3-point-print-bed-leveling-vs-4-point.html), or warranty replacement |
-| One stable low spot | A [piece of paper or tape by hand](https://help.prusa3d.com/article/first-layer-issues_1804), which Prusa itself calls a temporary fix |
-| Small warp, mesh working | Do nothing |
+| Large or thermal warp              | Cast tooling plate, which [holds shape better](https://drmrehorst.blogspot.com/2017/07/3-point-print-bed-leveling-vs-4-point.html), or warranty replacement                                                                |
+| One stable low spot                | A [piece of paper or tape by hand](https://help.prusa3d.com/article/first-layer-issues_1804), which Prusa itself calls a temporary fix                                                                                     |
+| Small warp, mesh working           | Do nothing                                                                                                                                                                                                                 |
 
 Cast plate is not perfect either: one owner saw [0.05 mm doming after two years](https://forum.makerforums.info/t/originally-shared-by-brandon-satterfield-i-have-been-playing-with-many-different-materials-with/48957/11).
 
@@ -94,4 +94,4 @@ Shimming under a plate works, and owners report large gains by hand ([Team FDM](
 3. Ask for the bed temperature when a mesh is pasted.
 4. Show uncertainty on h and ℓ, and refuse weak line-scan fits.
 
-*Simulation note: the figures in section 4 come from a throwaway copy of `src/lib/domain` (constructor syntax changed so Node could run it, logic unchanged), with seeded synthetic data. They show sensitivity, not behaviour on real hardware.*
+_Simulation note: the figures in section 4 come from a throwaway copy of `src/lib/domain` (constructor syntax changed so Node could run it, logic unchanged), with seeded synthetic data. They show sensitivity, not behaviour on real hardware._

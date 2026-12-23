@@ -25,15 +25,15 @@ Vendors point the same way at the low end. Prusa's [first-layer article](https:/
 
 These are owner reports, not controlled trials. They are consistent across machines and authors.
 
-| Report | Before | After | Method |
-|---|---|---|---|
-| [Alex2Lab, K2 Pro](https://forum.creality.com/t/one-month-with-the-k2-pro-combo-tuning-bed-leveling-and-first-impressions/46770) | 0.9 mm, then 0.3 mm with screws | **0.09 mm** | Aluminium strips placed from a mesh with a small script |
-| [Iron3Dad, K2 Plus](https://forum.creality.com/t/dialing-in-the-k2-plus-to-a-56-micron-bed-deviation-the-madness-the-method/33290) | 0.89 mm | **0.056 mm** | Aluminium and Kapton tape, many hours |
-| [neufeld, spring steel on magnet](https://www.teamfdm.com/forums/topic/1171-how-flat-is-flat-bed-deviations/) | not stated | **< 0.06 mm** | Kapton, about 0.06 mm per layer |
-| [grizmin, Bambu X1](https://forum.bambulab.com/t/warped-bed-seems-like-a-common-qc-issue/4313?page=35) | 0.7 mm dip | **~0.15 mm** | Aluminium tape |
-| [shigurezuki, K2](https://shigurezuki.jp/articles/3d-printer-bed-mesh-adjustment/) | 0.75 mm | **~0.3 mm** | ~0.1 mm aluminium tape, 5–6 rounds |
-| [K2 Plus owner](https://forum.creality.com/t/any-way-to-reduce-the-height-of-the-bed-sides-k2plus/35640) | 1.5 mm | **~0.3 mm** | Screws plus Kapton |
-| [Sparkx i7 owner](https://forum.creality.com/t/mesh-bed-and-abl/53650) | 0.4 mm after screws | **0.2–0.3 mm** | Household foil |
+| Report                                                                                                                             | Before                          | After          | Method                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------- | ------------------------------------------------------- |
+| [Alex2Lab, K2 Pro](https://forum.creality.com/t/one-month-with-the-k2-pro-combo-tuning-bed-leveling-and-first-impressions/46770)   | 0.9 mm, then 0.3 mm with screws | **0.09 mm**    | Aluminium strips placed from a mesh with a small script |
+| [Iron3Dad, K2 Plus](https://forum.creality.com/t/dialing-in-the-k2-plus-to-a-56-micron-bed-deviation-the-madness-the-method/33290) | 0.89 mm                         | **0.056 mm**   | Aluminium and Kapton tape, many hours                   |
+| [neufeld, spring steel on magnet](https://www.teamfdm.com/forums/topic/1171-how-flat-is-flat-bed-deviations/)                      | not stated                      | **< 0.06 mm**  | Kapton, about 0.06 mm per layer                         |
+| [grizmin, Bambu X1](https://forum.bambulab.com/t/warped-bed-seems-like-a-common-qc-issue/4313?page=35)                             | 0.7 mm dip                      | **~0.15 mm**   | Aluminium tape                                          |
+| [shigurezuki, K2](https://shigurezuki.jp/articles/3d-printer-bed-mesh-adjustment/)                                                 | 0.75 mm                         | **~0.3 mm**    | ~0.1 mm aluminium tape, 5–6 rounds                      |
+| [K2 Plus owner](https://forum.creality.com/t/any-way-to-reduce-the-height-of-the-bed-sides-k2plus/35640)                           | 1.5 mm                          | **~0.3 mm**    | Screws plus Kapton                                      |
+| [Sparkx i7 owner](https://forum.creality.com/t/mesh-bed-and-abl/53650)                                                             | 0.4 mm after screws             | **0.2–0.3 mm** | Household foil                                          |
 
 The practice is widespread enough to have its own tools and guides: the [k2-improvements script](https://github.com/jamincollins/k2-improvements/blob/main/bed_leveling/README.md) that draws tape maps from a mesh, [cebess's foil-map program](https://cebess.wordpress.com/2025/11/11/fine-tuning-your-3d-printer-bed-using-aluminum-foil-and-fluidd/), and [Mint's shimming guide](https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide). Mint rates 0.25–0.45 mm as noticeable warp and suggests shimming for it. Prusa owners do the same class of fix with [shims under the Core One bed](https://github.com/wejn/prusa-mbl), with a result the author calls "night and day", and with [washers on the XL](https://forum.prusa3d.com/forum/original-prusa-xl-tool-changer-user-mods-octoprint-enclosures-nozzles/permanent-fixed-for-bent-print-bed-on-prusa-xl/). Those two are hard shims, not tape, but they confirm that positive-only shimming from measurements works.
 
@@ -59,12 +59,12 @@ The project's demo predicts an RMS of 0.057 mm and measures 0.058 mm. **That is 
 
 ## Your probe is good enough
 
-| Probe | Repeatability |
-|---|---|
-| [Beacon RevH](https://3dprinterhardware.com/probes/beacon3d/beacon-revh/) | < 0.35 µm typical standard deviation (rated) |
-| [Cartographer touch](https://docs.cartographer3d.com/cartographer-probe/features/touch/) | 0.0008 mm standard deviation (example) |
-| [BLTouch](https://3dprintbeast.com/bltouch-accuracy/) | 0.005 mm (manufacturer figure, as cited) |
-| [Klipper's documented example](https://www.klipper3d.org/Probe_Calibrate.html) | 0.006 mm standard deviation, 0.0125 mm range |
+| Probe                                                                                    | Repeatability                                |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [Beacon RevH](https://3dprinterhardware.com/probes/beacon3d/beacon-revh/)                | < 0.35 µm typical standard deviation (rated) |
+| [Cartographer touch](https://docs.cartographer3d.com/cartographer-probe/features/touch/) | 0.0008 mm standard deviation (example)       |
+| [BLTouch](https://3dprintbeast.com/bltouch-accuracy/)                                    | 0.005 mm (manufacturer figure, as cited)     |
+| [Klipper's documented example](https://www.klipper3d.org/Probe_Calibrate.html)           | 0.006 mm standard deviation, 0.0125 mm range |
 
 [Ellis' guide](https://ellis3dp.com/Print-Tuning-Guide/articles/troubleshooting/first_layer_squish_consistency_issues/first_layer_inconsistency.html) treats ≤ 0.004 mm as comfortable. A 0.05 mm tape layer is about 8–10 times the noise of even the weaker figures. The probe can see each strip.
 

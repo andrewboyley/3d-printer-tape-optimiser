@@ -28,7 +28,7 @@ I fetched the cited pages. The main before/after figures are on them. These need
 
 - **Summary range.** "From 0.7–0.9 mm down to 0.06–0.3 mm" does not describe every row. Starts ran from 0.4 to 1.5 mm, and one row had none.
 - **Sparkx foil.** 0.4 to 0.2–0.3 mm is [as posted](https://forum.creality.com/t/mesh-bed-and-abl/53650), but I omitted that another user in the thread tried foil and it went badly. The poster's stated foil thickness, 0.002 mm, is implausible.
-- **Prusa paper shim.** Prusa calls it a [*temporary* solution](https://help.prusa3d.com/article/first-layer-issues_1804). I dropped that word.
+- **Prusa paper shim.** Prusa calls it a [_temporary_ solution](https://help.prusa3d.com/article/first-layer-issues_1804). I dropped that word.
 - **80 µm magnet error.** [The source](https://help.prusa3d.com/article/mesh-bed-leveling_112163) is about three of 49 points on Prusa's MK3 family, not inductive probes in general.
 - **3M 425 tape, 0.12 mm.** My 3M link now returns 403. The figure is confirmed in [this 3M tape guide](https://assets.testequity.com/te1/Documents/pdf/3m_products/3M_E4E-Engineered-Tapes-Reference-Guide_Brochure_0226.pdf).
 - **Household foil, 0.016 mm.** It is on the Mint page, but that guide is weak evidence and I found no primary source.
@@ -46,12 +46,12 @@ I fetched the cited pages. The main before/after figures are on them. These need
 
 ## Still disputed
 
-| Question | Test that would settle it |
-|---|---|
+| Question                                          | Test that would settle it                                                                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Does taping improve the first layer with mesh on? | Print the same nine patches before and after, same mesh density and Z offset; measure thickness with a micrometer. Compare spread across patches. |
-| Do real plates behave like the model? | Apply a plan to several beds; compare predicted and measured residuals on a denser grid than was used to plan. |
-| Does the gain survive heat and peel cycles? | Re-mesh at print temperature after 1, 10 and 30 days, with sheet removals; compare with the between-run spread before taping. |
-| Is the flatter map real? | Check before and after with a dial indicator or straightedge, independent of the probe. |
+| Do real plates behave like the model?             | Apply a plan to several beds; compare predicted and measured residuals on a denser grid than was used to plan.                                    |
+| Does the gain survive heat and peel cycles?       | Re-mesh at print temperature after 1, 10 and 30 days, with sheet removals; compare with the between-run spread before taping.                     |
+| Is the flatter map real?                          | Check before and after with a dial indicator or straightedge, independent of the probe.                                                           |
 
 ## Top 3 improvements
 
