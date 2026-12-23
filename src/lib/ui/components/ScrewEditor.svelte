@@ -124,7 +124,6 @@
 			setting="threadPitch"
 			label="Pitch (mm per turn)"
 			step={0.05}
-			min={0.05}
 			hint="How far the screw travels in one full turn, mm"
 		/>
 	</span>

@@ -1,53 +1,66 @@
 <!--
-	@component A labelled number input bound to one setting; unusable input is reverted.
-	Props: `id`, `setting` (key), `label`, and optional `hint`, `step` and `min`.
+	@component A labelled number input bound to one setting. A refused value stays visible with the
+	reason under it, and the setting keeps its last good value.
+	Props: `id`, `setting` (key), `label`, and optional `hint` and `step`.
 -->
 <script lang="ts">
 	import { updateSettings } from '../../application/session-files.ts';
-	import type { Settings } from '../../domain/settings.ts';
+	import { LIMITS } from '../../domain/settings.ts';
 	import { useUi } from '../state/ui.ts';
-
-	type NumberKey = {
-		[K in keyof Settings]: Settings[K] extends number ? K : never;
-	}[keyof Settings];
 
 	let {
 		id,
 		setting,
 		label,
 		hint,
-		step,
-		min
+		step
 	}: {
 		id: string;
-		setting: NumberKey;
+		setting: keyof typeof LIMITS;
 		label: string;
 		hint?: string;
 		step?: number;
-		min?: number;
 	} = $props();
 	const { app } = useUi();
+	const limit = $derived(LIMITS[setting]);
+	const value = $derived(app.session.settings[setting]);
+	let error = $state('');
+
+	// A value set elsewhere replaces what was typed, so its error goes too.
+	$effect(() => {
+		void value;
+		error = '';
+	});
 
 	function change(input: HTMLInputElement) {
+		// `Number('')` is 0; an empty or half typed number must be refused instead.
+		const typed = input.value === '' ? NaN : Number(input.value);
 		try {
-			if (input.value !== '')
-				app.call((context) => updateSettings(context, { [setting]: Number(input.value) }));
-		} catch (error) {
-			app.log.notify((error as Error).message);
+			app.call((context) => updateSettings(context, { [setting]: typed }));
+		} catch (failure) {
+			error = (failure as Error).message;
+			return;
 		}
+		error = '';
 		input.value = String(app.session.settings[setting]);
 	}
 </script>
 
-<label title={hint}>
-	{label}
-	<input
-		{id}
-		type="number"
-		{step}
-		{min}
-		title={hint}
-		value={app.session.settings[setting]}
-		onchange={(event) => change(event.currentTarget)}
-	/>
-</label>
+<span class="setting">
+	<label title={hint}>
+		{label}
+		<input
+			{id}
+			type="number"
+			step={limit.integer ? 1 : step}
+			min={limit.min}
+			max={limit.max}
+			title={hint}
+			{value}
+			aria-invalid={error ? 'true' : undefined}
+			aria-describedby={error ? `${id}_error` : undefined}
+			onchange={(event) => change(event.currentTarget)}
+		/>
+	</label>
+	<span id="{id}_error" class="err" role="alert">{error}</span>
+</span>

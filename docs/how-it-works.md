@@ -120,9 +120,14 @@ on a bed of area $A_\text{bed}$ is scored by
 
 $$\Delta + c\thinspace N \sigma^2 \frac{A}{A_\text{bed}}$$
 
-with $N$ probed points, probe noise $\sigma$ = 0.003 mm and $c$ the **Tape saving** setting (10 by default,
-0 ignores tape use). On simulated beds 10 saved up to 17% of the tape and cost less than 0.002 mm of RMS;
-from about 50 the bed ends up clearly less flat.
+with $N$ probed points, probe noise $\sigma$ = 0.003 mm and $c$ set by the **Tape saving** choice: Flattest
+($c$ = 0, ignores tape use), Balanced (10, the default), Less tape (30) or Least tape (100). On simulated
+beds 10 saved up to 17% of the tape and cost less than 0.002 mm of RMS; from about 50 the bed ends up
+clearly less flat.
+
+Changing a setting the plan uses plans again at once while no tape is stuck on and no line scan is open.
+After that the plan stays as it is and says that the settings changed, until you press **Re-plan** or
+measure again.
 
 It stops when no strip, after paying for its tape, would lower the sum of squares by more than probe
 noise would explain, $N \sigma^2$, and at 25 strips in any case.

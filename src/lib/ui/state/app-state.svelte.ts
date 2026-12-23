@@ -4,7 +4,9 @@ import type { Capabilities } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
 import { plannedGrid } from '../../application/measure-grid.ts';
 import { printerReadiness } from '../../application/guards.ts';
+import { planTape } from '../../application/pieces.ts';
 import type { MeasurementControl } from '../../application/probe-points.ts';
+import { replanDue } from '../../domain/session/fitting.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
 import { progressOf, type Progress } from '../view-model/steps.ts';
@@ -31,6 +33,8 @@ export class AppState {
 	progress = $state('');
 	/** Present while a measurement can be stopped. */
 	private stopper = $state.raw<AbortController | null>(null);
+
+	private planQueued = false;
 
 	/**
 	 * @param context - The application.
@@ -144,5 +148,17 @@ export class AppState {
 		this.tracker = progressOf(this.session, printerReadiness(this.context));
 		const reach = currentReach(this.context);
 		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
+		if (replanDue(this.session) && !this.busy) void this.planAgain();
+	}
+
+	/** A change made while this waits or plans is either included or queues another run. */
+	private async planAgain(): Promise<void> {
+		if (this.planQueued) return;
+		this.planQueued = true;
+		await this.compute('Planning…', (context) => {
+			// Tape may have been placed while the message was being painted.
+			if (replanDue(context.store.state) && !context.activity.isBusy) planTape(context);
+		});
+		this.planQueued = false;
 	}
 }

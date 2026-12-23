@@ -412,6 +412,24 @@ details.i > summary.term {
 	color: #b00;
 	font-size: 12px;
 }
+.setting {
+	display: inline-block;
+	vertical-align: top;
+}
+/* Wraps to the field's width instead of widening it. */
+.setting .err {
+	display: block;
+	width: 0;
+	min-width: 100%;
+}
+.choices {
+	border: 0;
+	margin: 6px 0;
+	padding: 0;
+}
+.choices label {
+	display: block;
+}
 .badge {
 	display: inline-block;
 	background: #fff0c2;
