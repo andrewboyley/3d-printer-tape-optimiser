@@ -1,8 +1,9 @@
 <!--
-	@component Step 1: probe the grid or import Klipper's mesh, grid settings and history. No props.
+	@component Step 1: probe the grid or import Klipper's mesh (from the printer or a file), grid settings and history. No props.
 -->
 <script lang="ts">
 	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
+	import { importMeshFile } from '../../application/import-mesh-file.ts';
 	import { measureGrid, plannedGrid } from '../../application/measure-grid.ts';
 	import { gridEstimate, gridSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
@@ -17,6 +18,14 @@
 	const estimate = $derived(
 		gridEstimate(plannedGrid(app.live).points.length, app.session.settings)
 	);
+	let meshFile: HTMLInputElement;
+
+	async function loadMeshFile() {
+		const chosen = meshFile.files?.[0];
+		if (chosen)
+			await app.run(async (context) => importMeshFile(context, await chosen.text(), chosen.name));
+		meshFile.value = '';
+	}
 </script>
 
 <StepCard step={1} title="Measure the bed" infoLabel="About measuring">
@@ -37,10 +46,30 @@
 		No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting, re-run
 		it with the same settings after taping and import again.
 	</InfoTip>
+	<div>
+		<CommandButton id="bMeshFile" why={app.blockers.meshFile} onclick={() => meshFile.click()}>
+			Upload a Klipper mesh file…
+		</CommandButton>
+		<input
+			type="file"
+			id="fMeshFile"
+			accept=".cfg,.json,.txt"
+			hidden
+			bind:this={meshFile}
+			onchange={loadMeshFile}
+		/>
+		<InfoTip label="About mesh files">
+			No connection needed. After <code>BED_MESH_CALIBRATE</code> and <code>SAVE_CONFIG</code>,
+			download <code>printer.cfg</code> from Mainsail or Fluidd (Machine / Configuration files), or
+			save <code>http://&lt;printer&gt;/printer/objects/query?bed_mesh</code> as a JSON file. Check the
+			bed settings match your printer first.
+		</InfoTip>
+	</div>
 	<WhyLine
 		commands={[
 			['bGrid', 'Measure grid', app.blockers.grid],
-			['bMesh', "Use Klipper's current bed mesh", app.blockers.mesh]
+			['bMesh', "Use Klipper's current bed mesh", app.blockers.mesh],
+			['bMeshFile', 'Upload a Klipper mesh file', app.blockers.meshFile]
 		]}
 	/>
 	<details class="sub">

@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Upload a probed Klipper mesh (`printer.cfg` or Moonraker JSON) without a printer connection.
+
 ## [0.1.0] - 2026-12-23
 
 First public release.

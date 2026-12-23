@@ -37,6 +37,7 @@ the one view module that may import infrastructure. Tests and
 | `fit`                  | Closed-loop fit of h and ℓ                                |
 | `geometry`             | Bed, probe and nozzle frames; screw and limit conversions |
 | `sampling`             | Grid and line-scan points                                 |
+| `klipper-mesh-file`    | Read a mesh from `printer.cfg` or Moonraker JSON          |
 | `screws`               | Thread pitches, turns, entry validation                   |
 | `settings`             | Settings, defaults, rules for changing them               |
 | `session/state`        | Session state and derived values                          |
@@ -62,7 +63,9 @@ the one view module that may import infrastructure. Tests and
 | `probe-points`        | Probing with heat, soak, progress, abort                        |
 | `record-whole-bed`    | The single path for grid and mesh results                       |
 | `measure-grid`        | Use case `measureGrid`                                          |
+| `record-mesh`         | Validation and recording shared by both mesh imports            |
 | `import-klipper-mesh` | Use case `importKlipperMesh`                                    |
+| `import-mesh-file`    | Use case `importMeshFile`, no printer needed                    |
 | `calibrate-line`      | Use cases `measureLineBefore`, `measureLineAfter`               |
 | `pieces`              | `placeStrip`, `removeStrip`, `correctStripPosition`, `planTape` |
 | `connect-printer`     | Use case `connectPrinter`                                       |

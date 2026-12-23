@@ -1,0 +1,17 @@
+{
+	"result": {
+		"status": {
+			"bed_mesh": {
+				"profile_name": "default",
+				"mesh_min": [10, 10],
+				"mesh_max": [220, 220],
+				"probed_matrix": [
+					[0, 0.1, 0],
+					[0, 0.2, 0],
+					[0, 0.1, 0]
+				],
+				"profiles": {}
+			}
+		}
+	}
+}

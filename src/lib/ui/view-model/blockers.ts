@@ -12,6 +12,7 @@ export interface Blockers {
 	idleEnd: string;
 	grid: string;
 	mesh: string;
+	meshFile: string;
 	plan: string;
 	lineBefore: string;
 	lineAfter: string;
@@ -38,6 +39,7 @@ export function commandBlockers(context: AppContext): Blockers {
 		idleEnd: anywhere,
 		grid: homed,
 		mesh: anywhere,
+		meshFile: busy,
 		plan: busy || (measured ? '' : 'measure the bed first'),
 		lineBefore: homed || lineBeforeReason(context),
 		lineAfter: homed || lineAfterReason(context),

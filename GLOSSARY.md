@@ -9,7 +9,7 @@ All lengths are millimetres.
 | Pending              | A placed piece that no measurement has included yet; only these can be removed |
 | Layer                | Identical or overlapping strips stack; `maxLayers` limits each 10 mm cell      |
 | Grid                 | Regular set of probe points over the bed, in bed coordinates                   |
-| Mesh                 | Klipper's `bed_mesh`, imported in place of probing a grid                      |
+| Mesh                 | Klipper's `bed_mesh`, from the printer or a file, in place of probing a grid   |
 | Measurement          | Heights on a grid at a bed temperature                                         |
 | Baseline             | First measurement of a set of points; later ones are compared with it          |
 | Round                | One before/after comparison and the pieces added in between; input to the fit  |
