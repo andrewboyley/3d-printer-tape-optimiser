@@ -56,7 +56,7 @@ test('fewest pieces and no lengthwise cuts plan again', async ({ page, printer }
 	await measureGrid(page);
 	const pieces = async () =>
 		Number(/After the (\d+) planned/.exec(await page.locator('#planStats').innerText())![1]);
-	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await openDetails(page.locator('details.sub:has(#s_tapeCost)'));
 	const before = await pieces();
 
 	await page.getByRole('radio', { name: /^Fewest pieces/ }).check();
