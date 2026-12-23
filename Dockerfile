@@ -9,7 +9,7 @@ COPY tsconfig.json vite.config.ts ./
 COPY src ./src
 RUN pnpm build
 
-FROM nginxinc/nginx-unprivileged:1.30-alpine-slim
+FROM nginxinc/nginx-unprivileged:1.31-alpine-slim
 LABEL org.opencontainers.image.title="Bed tape planner" \
 	org.opencontainers.image.description="Plans where to tape under a 3D printer's build plate to flatten the bed" \
 	org.opencontainers.image.source="https://github.com/andrewboyley/3d-printer-tape-optimiser" \
