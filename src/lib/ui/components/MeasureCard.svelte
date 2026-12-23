@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
-	import { measureGrid, plannedGrid } from '../../application/measure-grid.ts';
+	import { measureGrid } from '../../application/measure-grid.ts';
 	import { gridEstimate, gridSummary } from '../view-model/summaries.ts';
 	import { HOSTED } from '../hosted.ts';
 	import { useUi } from '../state/ui.ts';
@@ -17,9 +17,7 @@
 	import WhyLine from './WhyLine.svelte';
 
 	const { app } = useUi();
-	const estimate = $derived(
-		gridEstimate(plannedGrid(app.live).points.length, app.session.settings)
-	);
+	const estimate = $derived(gridEstimate(app.gridPoints, app.session.settings));
 </script>
 
 <StepCard step={1} title="Measure the bed" infoLabel="About measuring">

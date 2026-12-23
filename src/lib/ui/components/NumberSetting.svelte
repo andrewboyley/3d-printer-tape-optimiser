@@ -30,7 +30,8 @@
 
 	function change(input: HTMLInputElement) {
 		try {
-			if (input.value !== '') updateSettings(app.live, { [setting]: Number(input.value) });
+			if (input.value !== '')
+				app.call((context) => updateSettings(context, { [setting]: Number(input.value) }));
 		} catch (error) {
 			app.log.notify((error as Error).message);
 		}

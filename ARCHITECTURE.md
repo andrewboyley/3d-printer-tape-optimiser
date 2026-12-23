@@ -101,7 +101,9 @@ pixel positions and wording, which only this view needs. It may import `domain` 
 never Svelte state, so it is tested without a browser.
 
 Components get the view state from Svelte context (`state/ui`), call use cases for every change and
-never see an adapter; ESLint enforces that.
+never see an adapter; ESLint enforces that. They reach use cases only through `AppState`: `run`
+reports a failure, `call` hands the result or error to the caller. They read its mirrored fields and
+never hold the application context.
 
 ## Adding an adapter
 

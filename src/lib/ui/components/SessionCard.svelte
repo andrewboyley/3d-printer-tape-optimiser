@@ -12,7 +12,7 @@
 
 	function download() {
 		const link = document.createElement('a');
-		const blob = new Blob([exportSession(app.live)], { type: 'application/json' });
+		const blob = new Blob([app.call(exportSession)], { type: 'application/json' });
 		link.href = URL.createObjectURL(blob);
 		link.download = `tape-session-${new Date().toISOString().slice(0, 16)}.json`;
 		link.click();
