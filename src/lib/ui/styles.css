@@ -649,11 +649,17 @@ details.i > summary.term {
 	header .bar {
 		gap: 6px 4px;
 	}
+	/* Gives way first, so wide system fonts do not wrap the bar. */
 	header h1 {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		font-size: 14px;
 		white-space: nowrap;
 	}
 	#conn {
+		flex: none;
 		min-width: 0;
 	}
 	/* Hidden visually, still announced. */
