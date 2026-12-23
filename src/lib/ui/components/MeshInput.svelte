@@ -26,8 +26,9 @@
 
 	const read = $derived.by((): { preview?: MeshPreview; error?: string } => {
 		if (!text.trim()) return {};
+		void app.session; // the default area follows earlier meshes and the bed settings
 		try {
-			return { preview: previewMesh(app.live, text) };
+			return { preview: app.call((context) => previewMesh(context, text)) };
 		} catch (error) {
 			return { error: (error as Error).message };
 		}
