@@ -30,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- While the tape figures are guesses and the plan has more than four strips, the app advises
+  measuring again after the first four.
 - Plans use less tape: a strip has to earn the tape it takes, not only beat probe noise.
 - "Placed" is now "Mark placed", and the main action of each step is a filled button.
 - Tape thickness and sheet bridging ℓ moved to "Advanced: starting guesses" under "Tape settings".

@@ -3,6 +3,7 @@
 -->
 <script lang="ts">
 	import { fitRows } from '../view-model/reports.ts';
+	import { STRIPS_BEFORE_REMEASURE } from '../view-model/steps.ts';
 	import { useUi } from '../state/ui.ts';
 	import StepCard from './StepCard.svelte';
 
@@ -17,7 +18,8 @@
 			? 'Re-measure the same grid (step 1).'
 			: 'Probe a mesh with the same settings and paste it (step 1).'}
 		The difference from the previous grid is used to fit the tape model, then the plan is recomputed from
-		the new measurement.
+		the new measurement. Do this after the first {STRIPS_BEFORE_REMEASURE} strips too: a wrong first guess
+		is corrected before you use more tape.
 	{/snippet}
 	<div id="fitInfo" class="scroll">
 		{#if rows.length}

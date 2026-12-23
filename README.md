@@ -63,6 +63,12 @@ Marlin bilinear, Marlin mesh bed leveling and Prusa output do not say where the 
 app asks for the probed area in printer coordinates. Check what it prefills. Use the same area and
 mesh size before and after taping.
 
+### Stick four strips first
+
+The first plan rests on guessed tape figures. Stick four strips, put the sheet back, measure again,
+then follow the new plan. In simulation this avoided wasted strips when the guesses were wrong; it has
+not been tried on a real printer. Plans of four strips or fewer can be stuck in one go.
+
 ## Features
 
 |                    |                                                                                       |
@@ -292,7 +298,8 @@ base the sheet sits on; otherwise tape under the plate.
 
 **It says it cannot connect.** Check `cors_domains` above, and that you opened the app over `http://`.
 
-**Do I need to calibrate?** No. The plan then rests on guesses, and the verify step corrects them.
+**Do I need to calibrate?** No. The plan then rests on guesses, and measuring again after the first four
+strips corrects them.
 
 **Is my data sent anywhere?** No. A copy you run talks only to the printer address you type. The online copy reads your mesh in
 the browser and does not upload it anywhere.

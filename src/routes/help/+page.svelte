@@ -411,6 +411,12 @@
 		<section id="verify">
 			<h2>Verification</h2>
 			<p>
+				The first plan rests on guesses. So stick <b>four strips</b>, put the sheet back, measure
+				again and follow the new plan. In simulation this avoided wasted strips when the guesses
+				were wrong; it has not been tried on a real printer. Plans of four strips or fewer can be
+				stuck in one go.
+			</p>
+			<p>
 				Stick the rest on and measure the same points again, by probing or by pasting a new mesh.
 				The app compares, refits and plans whatever is still worth adding. Tape you have stuck but
 				not yet measured is included in the next plan using the model's prediction.

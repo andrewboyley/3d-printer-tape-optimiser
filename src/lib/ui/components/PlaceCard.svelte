@@ -2,6 +2,7 @@
 	@component Step 4: the strips to place, in order, and those already placed. No props.
 -->
 <script lang="ts">
+	import { STRIPS_BEFORE_REMEASURE } from '../view-model/steps.ts';
 	import { printerSummary } from '../view-model/printer-summary.ts';
 	import { useUi } from '../state/ui.ts';
 	import PieceCard from './PieceCard.svelte';
@@ -18,7 +19,8 @@
 		{printerControl ? 'Park first.' : ''} Tape goes under the printing surface: with a removable sheet,
 		lift it off and tape the base it sits on; otherwise tape under the plate. Smooth, no bubbles, edges
 		butted, not overlapped. Measure with a ruler from the bed's LEFT and FRONT edges. Put the sheet back
-		the same way round.
+		the same way round. Until the tape has been measured, stick {STRIPS_BEFORE_REMEASURE} strips, measure
+		again, then follow the new plan.
 	{/snippet}
 	<div id="heatWarn" aria-live="polite">
 		{#if warning}<span class="warn">{warning}</span>{/if}
@@ -26,6 +28,9 @@
 	<div class="muted">
 		Positions are the strip's left and front sides, measured from the bed's LEFT and FRONT edges.
 	</div>
+	{#if app.tracker.measureNow}
+		<div class="next">Next: {app.tracker.next}</div>
+	{/if}
 	<h3><span title="Planned pieces: stick them on from the top down">To place, in order</span></h3>
 	<div id="plannedList">
 		{#each app.groups.planned as group (group.items[0].id)}
