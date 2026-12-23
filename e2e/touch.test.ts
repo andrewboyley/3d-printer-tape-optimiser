@@ -141,6 +141,11 @@ test.describe('phone', () => {
 		expect(count).toBeGreaterThan(50);
 		expect(small).toEqual([]);
 		expect(overlaps).toEqual([]);
+		await page.getByRole('radio', { name: '3D', exact: true }).check();
+		await expect(page.locator('#bed3d')).toHaveAttribute('data-ready');
+		const in3d = await audit(page);
+		expect(in3d.small).toEqual([]);
+		expect(in3d.overlaps).toEqual([]);
 		const fonts = await page
 			.locator('input:not([type=radio], [type=checkbox], [type=file]), select, textarea')
 			.evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)));

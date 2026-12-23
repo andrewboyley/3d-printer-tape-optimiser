@@ -103,7 +103,7 @@ describe('surface', () => {
 describe('strip patches', () => {
 	const groups = groupStrips(
 		[{ ...piece(1, 0, 50, 0, 48), pending: false }],
-		[piece(2, 20, 120, 20, 68), piece(3, 20, 120, 20, 68, 2), piece(4, 100, 148, 20, 80, 3)]
+		[piece(2, 20, 120, 20, 68, 1), piece(3, 20, 120, 20, 68, 1), piece(4, 100, 148, 20, 80, 2)]
 	);
 	const patches = stripPatches(groups, map, bed, 100);
 	const byLabel = (label: string) => patches.find((patch) => patch.text.startsWith(label))!;

@@ -71,6 +71,7 @@ mesh size before and after taping.
 | **Plan**           | Real strips of your roll, full or half width, within a layer limit                    |
 | **Place**          | Step through strips one at a time, with ruler distances from the left and front edges |
 | **Calibrate**      | Fits how much your tape and plate really rise from before/after measurements          |
+| **See in 3D**      | Turn the bed around, heights exaggerated, to see which corner is low                  |
 | **Screws**         | Turns in degrees for each levelling screw                                             |
 | **Keep**           | Saved in the browser; export and import as a file                                     |
 | **Phone friendly** | Follow the steps next to the printer                                                  |

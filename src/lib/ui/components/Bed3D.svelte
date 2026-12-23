@@ -33,6 +33,8 @@
 	const TURN = Math.PI / 12;
 	const TILT = Math.PI / 18;
 	const ZOOM = 1.2;
+	/** Half the extra width of a height or edge label, in px. */
+	const WIDE = 24;
 	/** Below this width in px the card counts as narrow. */
 	const NARROW = 500;
 
@@ -50,9 +52,12 @@
 
 	const bed = $derived(app.session.settings);
 	const heights = $derived(map.heights);
-	// From the measured heights in every mode, so that the predicted surface is seen to be flatter.
+	// From the last measurement alone, so that placed and planned tape are seen to flatten the bed.
 	const factor = $derived(
-		exaggeration(heightMapOf(app.session, 'measured')?.scale ?? 0, app.session.settings)
+		exaggeration(
+			heightMapOf({ ...app.session, placed: [] }, 'measured')?.scale ?? 0,
+			app.session.settings
+		)
 	);
 	const surface = $derived(heights && surfaceOf(heights, bed, factor, map.mode === 'tape'));
 	const patches = $derived(stripPatches(app.groups, heights, bed, factor));
@@ -111,12 +116,20 @@
 			text: (name === 'corner' ? '' : `${name} `) + signedHeight(value),
 			at: at(x, y, value)
 		}));
-		// The names and heights matter most: the strip numbers move out of their way.
+		// The names and heights matter most: the strip numbers move out of their way. These labels are
+		// wider than a number, so their ends are kept clear too.
+		const middles = strips.map((strip) => scene!.project(strip.label));
 		const numbers = spreadLabels(
-			strips.map((strip) => scene!.project(strip.label)),
-			[front, left, ...marks.map((mark) => mark.at)]
+			middles,
+			[front, left, ...marks.map((mark) => mark.at)].flatMap(([x, y]): Point[] => [
+				[x - WIDE, y],
+				[x, y],
+				[x + WIDE, y]
+			])
 		);
-		const placed = new Map(strips.map((strip, i) => [strip.key, { ...strip, at: numbers[i] }]));
+		const placed = new Map(
+			strips.map((strip, i) => [strip.key, { ...strip, at: numbers[i], from: middles[i] }])
+		);
 		// The selected and then the highlighted number on top, as on the 2D map.
 		const badges = paintOrder(stackingOrder(app.groups), selected, map.hovered).flatMap(
 			({ key }) => placed.get(key) ?? []
@@ -264,6 +277,15 @@
 			{/key}
 			{#if overlay}
 				<div class="over">
+					<!-- Ties a number that had to move aside to its strip. -->
+					<svg width="100%" height="100%">
+						{#each overlay.strips as { key, at, from } (key)}
+							{#if at !== from && Math.hypot(at[0] - from[0], at[1] - from[1]) > 1}
+								<line x1={from[0]} y1={from[1]} x2={at[0]} y2={at[1]} />
+								<circle cx={from[0]} cy={from[1]} r="2.5" />
+							{/if}
+						{/each}
+					</svg>
 					<span class="edge front" style:transform={place(overlay.front)}>FRONT (you)</span>
 					<span class="edge left" style:transform={place(overlay.left)}>LEFT</span>
 					{#each overlay.spots as spot (spot.key)}
@@ -367,6 +389,13 @@
 		left: 0;
 		white-space: nowrap;
 	}
+	line {
+		stroke: #000;
+		stroke-width: 1;
+	}
+	.spot {
+		z-index: 2;
+	}
 	.edge {
 		font-weight: bold;
 		font-size: 12px;
@@ -389,7 +418,6 @@
 	.spot.corner {
 		font-size: 11px;
 		border-radius: 8px;
-		z-index: 2;
 	}
 	.number {
 		min-width: 22px;

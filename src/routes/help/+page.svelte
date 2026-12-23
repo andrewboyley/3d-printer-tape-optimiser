@@ -227,6 +227,10 @@
 				By default only the average height (the offset) is removed. If you allow the plan to assume
 				the screws will be turned, the tilt goes too.
 			</p>
+			<p>
+				The bed map's <b>3D</b> switch shows these heights drawn many times taller; the factor is written
+				in its corner. Strips the heights already include lie flat, other planned strips float just above.
+			</p>
 			{@render figure(
 				'plane',
 				'The height map as probed, with the offset removed, and with offset and tilt removed',

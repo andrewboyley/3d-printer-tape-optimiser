@@ -94,7 +94,7 @@ export function createBedScene(
 	controls.touches = { ONE: null, TWO: TOUCH.DOLLY_ROTATE };
 	canvas.style.touchAction = 'pan-x pan-y';
 	const holdTwoFingers = (event: TouchEvent) => {
-		if (event.touches.length > 1) event.preventDefault();
+		if (event.touches.length > 1 && event.cancelable) event.preventDefault();
 	};
 	canvas.addEventListener('touchmove', holdTwoFingers, { passive: false });
 
@@ -158,14 +158,16 @@ export function createBedScene(
 	return {
 		/** Replaces what is drawn. */
 		show(next: SceneContent): void {
-			release(content);
-			scene.remove(content);
+			const old = content;
+			scene.remove(old);
 			({ group: content, targets } = build(next));
 			scene.add(content);
 			const changed = shown?.bedWidth !== next.bed.bedWidth || shown.bedDepth !== next.bed.bedDepth;
 			shown = next.bed;
 			if (changed) refit(next.bed, false);
 			else paint();
+			// Only now: freeing the last user of a shader first would compile it again.
+			release(old);
 		},
 		resize(width: number, height: number): void {
 			size.set(width, height);
