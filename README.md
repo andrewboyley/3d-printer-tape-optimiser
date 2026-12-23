@@ -71,6 +71,7 @@ mesh size before and after taping.
 | **Plan**           | Real strips of your roll, full or half width, within a layer limit                    |
 | **Place**          | Step through strips one at a time, with ruler distances from the left and front edges |
 | **Calibrate**      | Fits how much your tape and plate really rise from before/after measurements          |
+| **See in 3D**      | Turn the bed around, heights exaggerated, to see which corner is low                  |
 | **Screws**         | Turns in degrees for each levelling screw                                             |
 | **Keep**           | Saved in the browser; export and import as a file                                     |
 | **Phone friendly** | Follow the steps next to the printer                                                  |
@@ -315,4 +316,6 @@ The method draws on Hetényi's _Beams on Elastic Foundation_,
 [COBEM 2007](https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf), the Klipper [Bed Mesh](https://www.klipper3d.org/Bed_Mesh.html) and [G-Codes](https://www.klipper3d.org/G-Codes.html) documentation and
 the [Mint shimming guide](https://docs.mint.gg/guides/3d-printing-warped-heat-bed-silicone-spacers-and-aluminum-foil-shimming-guide).
 
+The 3D view is drawn with [three.js](https://threejs.org/) (MIT). Every build lists the licences of
+the code it ships in [`third-party-licenses.txt`](https://bed-tape-planner.netlify.app/third-party-licenses.txt).
 The demo video is made with [HyperFrames](https://hyperframes.heygen.com/) (Apache-2.0).

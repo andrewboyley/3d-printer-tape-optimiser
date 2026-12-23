@@ -106,7 +106,7 @@ the one view module that may import infrastructure. Tests and
 | `hints`        | Explanations of terms that several components show                    |
 | `view-model/*` | Pure functions from session and printer status to what is shown       |
 | `state/*`      | Reactive mirror of the application and of what the user is looking at |
-| `canvas/*`     | Painting the bed map and line plot                                    |
+| `canvas/*`     | Painting the bed map and line plot; `bed-scene` draws 3D with three   |
 | `components/*` | Svelte components                                                     |
 
 View logic lives in `ui/view-model`, not in `domain` or `application`: it decides labels, colours,
@@ -121,6 +121,9 @@ Components get the view state from Svelte context (`state/ui`), call use cases f
 never see an adapter; ESLint enforces that. They reach use cases only through `AppState`: `run`
 reports a failure, `call` hands the result or error to the caller. They read its mirrored fields and
 never hold the application context.
+
+The 3D view (`Bed3D.svelte`, `canvas/bed-scene`) is its own chunk, loaded when first opened
+([ADR 0006](docs/adr/0006-three-js-for-the-3d-view.md)).
 
 ## Adding an adapter
 

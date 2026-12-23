@@ -41,6 +41,30 @@ test('the example mesh can be tried without a printer', async ({ page }) => {
 	await expect(page.locator('#tapeLength')).toBeVisible();
 });
 
+test('ships the licences of its bundled packages', async ({ request }) => {
+	const text = await (await request.get('/third-party-licenses.txt')).text();
+	expect(text).toContain('three.js authors');
+});
+
+test('the 3D view works under the policy', async ({ page }) => {
+	const violations: string[] = [];
+	await page.exposeFunction('violation', (what: string) => violations.push(what));
+	await page.addInitScript(() =>
+		addEventListener('securitypolicyviolation', (event) =>
+			(window as never as { violation(what: string): void }).violation(
+				`${event.violatedDirective} ${event.blockedURI}`
+			)
+		)
+	);
+	await page.goto('/');
+	await page.locator('#bMeshExample').click();
+	await page.locator('#bMeshRead').click();
+	await page.getByRole('radio', { name: '3D', exact: true }).check();
+	await expect(page.locator('#bed3d')).toHaveAttribute('data-ready');
+	await expect(page.locator('.bed3d .number').first()).toBeVisible();
+	expect(violations).toEqual([]);
+});
+
 test('serves the prerendered help page', async ({ page }) => {
 	const response = await page.goto('/help');
 	expect(await response!.text()).toContain('class="katex-display"');

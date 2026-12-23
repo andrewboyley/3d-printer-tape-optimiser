@@ -60,6 +60,15 @@ RMS is the typical error; peak to peak is the worst gap. The app fits by least s
 minimum-zone method used in metrology ([COBEM 2007](https://abcm.org.br/anais/cobem/2007/pdf/COBEM2007-2183.pdf)), which gives the smallest possible
 peak to peak.
 
+### The 3D view
+
+The bed map's **3D** switch shows the same heights as the map, drawn a round number of times taller
+(the factor is written in the corner) over a flat plane at 0, and nothing outside the measured area.
+The factor comes from the last measurement, so tape and the prediction are seen to flatten the bed.
+Strips already counted in the shown heights lie flat in the surface: placed ones always, planned ones
+in the predicted view. Other planned strips float just above it, one step per layer; those gaps are
+not to scale.
+
 ## 3. The tape model
 
 The plate is stiff. It does not follow the outline of the tape: it starts lifting before the edge and

@@ -33,3 +33,4 @@ All lengths are millimetres.
 | Reference screw      | First screw; never turned, the others are adjusted to it                       |
 | Effective heights    | Latest measurement plus the predicted rise of pending pieces                   |
 | Capability           | What a build of the app can do; only the hosted one cannot reach a printer     |
+| Height exaggeration  | How many times taller than real the 3D view draws heights                      |

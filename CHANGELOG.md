@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A 3D view of the bed beside the 2D map, with heights drawn many times taller, the strips on top
+  and the lowest and highest spots marked. It is downloaded only when first opened.
+- `third-party-licenses.txt` in every build, with the licences of the code it ships.
 - A help page with diagrams, figures, formulas and an interactive plot of the tape model.
 - A hosted copy at <https://bed-tape-planner.netlify.app> that plans from a pasted bed mesh.
 - Page description, social preview, icons and web app manifest.
