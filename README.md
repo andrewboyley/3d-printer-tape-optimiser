@@ -19,7 +19,7 @@ download is needed.
 | `pnpm format`   | Rewrite files with Prettier                   |
 | `pnpm test`     | Vitest unit and use-case tests                |
 | `pnpm test:e2e` | Build, preview and run Playwright             |
-| `pnpm verify`   | Check, lint, test, build and e2e, in order    |
+| `pnpm verify`   | Check, lint, test, then e2e (which builds)    |
 | `pnpm build`    | Static single-page app in `build/`            |
 | `pnpm preview`  | Serve the build locally                       |
 
