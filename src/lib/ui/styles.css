@@ -802,6 +802,10 @@ details.i > summary.term {
 	#stripPanel {
 		min-height: 11.5rem;
 	}
+	/* The stepper right above says the same; the map needs the line. */
+	#stripPanel .t {
+		display: none;
+	}
 	#stepper .muted {
 		display: none;
 	}
