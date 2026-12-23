@@ -5,7 +5,7 @@ import { planStrips, type PlanOptions } from './planner.ts';
 import { BED_POINTS, randomNoise, surfaceHeight, TRUE_MODEL } from './testing/synthetic-bed.ts';
 import { DEFAULT_SETTINGS } from './settings.ts';
 import { predictedRise } from './tape-model.ts';
-import type { Rect } from './types.ts';
+import type { Point, Rect } from './types.ts';
 
 const OPTIONS: PlanOptions = {
 	height: 0.05,
@@ -89,6 +89,14 @@ describe('planStrips', () => {
 			);
 		expect(widths(true)).toContain(24);
 		expect([...widths(false)]).toEqual([48]);
+	});
+
+	it('plans from points that do not form a grid', () => {
+		// Only a hand-made session file can hold such points.
+		const scattered = BED_POINTS.map(([x, y], i): Point => [x + (i % 7), y - (i % 5)]);
+		const heights = scattered.map(([x, y]) => surfaceHeight(x, y));
+		const plan = planStrips(scattered, heights, [], OPTIONS);
+		expect(plan.after.rms).toBeLessThan(0.7 * plan.before.rms);
 	});
 
 	it('lists the largest strips first', () => {

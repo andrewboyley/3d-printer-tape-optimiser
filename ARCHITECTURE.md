@@ -42,6 +42,7 @@ the one view module that may import infrastructure. Tests and
 | `tape-model`           | Response of the plate to tape                             |
 | `plane`                | Plane basis, residual, flatness, least-squares plane      |
 | `strip-candidates`     | Every strip that can be cut and placed                    |
+| `score-table`          | Quick scores of all candidates on a grid of points        |
 | `layer-coverage`       | Layer limit per 10 mm cell                                |
 | `planner`              | Greedy matching pursuit with swap refinement              |
 | `fit`                  | Closed-loop fit of h and ℓ                                |
