@@ -39,7 +39,7 @@ export default defineConfig(
 	},
 	{
 		files: ['src/lib/domain/**/*.ts'],
-		ignores: ['**/*.test.ts'],
+		ignores: ['**/*.test.ts', '**/testing/**'],
 		rules: restrictImports(
 			outerLayers('application', 'infrastructure', 'ui', 'routes'),
 			frameworkImports,
@@ -48,7 +48,7 @@ export default defineConfig(
 	},
 	{
 		files: ['src/lib/application/**/*.ts'],
-		ignores: ['**/*.test.ts'],
+		ignores: ['**/*.test.ts', '**/testing/**'],
 		rules: restrictImports(outerLayers('infrastructure', 'ui', 'routes'), frameworkImports)
 	}
 );
