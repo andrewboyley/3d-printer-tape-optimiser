@@ -42,7 +42,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   heater target or 0. A different temperature is pointed out before the mesh is recorded.
 - Plans use less tape: a strip has to earn the tape it takes, not only beat probe noise.
 - "Placed" is now "Mark placed", and the main action of each step is a filled button.
-- "Remove" on a placed strip is now "Peeled off", so it is not mistaken for "Undo".
+- "Remove" on a placed strip is now "Peeled off", and puts that layer back in the plan.
+- The next strip's button stays blue while the app advises measuring first.
 - Tape thickness and sheet bridging ℓ moved to "Advanced: starting guesses" under "Tape settings".
 - Bigger controls on touch screens, and the phone step tracker names the current step.
 - On phones the map's view choice is below the map.

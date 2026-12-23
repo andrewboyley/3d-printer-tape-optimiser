@@ -4,7 +4,7 @@ import { measureLineAfter, measureLineBefore } from './calibrate-line.ts';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { importKlipperMesh } from './import-klipper-mesh.ts';
 import { measureGrid, plannedGrid } from './measure-grid.ts';
-import { placeStrip, planTape, removeStrip, unplaceStrip } from './pieces.ts';
+import { placeStrip, planTape, unplaceStrip } from './pieces.ts';
 import { probePoints } from './probe-points.ts';
 import { updateSettings } from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
@@ -45,7 +45,7 @@ describe('guards', () => {
 		const running = measureGrid(context);
 		await expect(measureGrid(context)).rejects.toThrow('Busy');
 		expect(() => placeStrip(context, 1)).toThrow(NotReadyError);
-		expect(() => removeStrip(context, 1)).toThrow(NotReadyError);
+		expect(() => unplaceStrip(context, 1)).toThrow(NotReadyError);
 		expect(() => planTape(context)).toThrow(NotReadyError);
 		await running;
 		expect(context.activity.isBusy).toBe(false);
@@ -262,7 +262,7 @@ describe('line calibration', () => {
 		const { id } = context.store.state.planned[0];
 		placeStrip(context, id);
 		await measureLineAfter(context);
-		removeStrip(context, id);
+		unplaceStrip(context, id);
 		expect(context.store.state.rounds).toEqual([]);
 		expect(context.store.state.lineScan).toBeNull();
 		expect(context.store.state.fitted).toBeNull();

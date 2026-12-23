@@ -134,4 +134,30 @@ test('place cards: notes, correcting and removing a placed strip', async ({ page
 
 	await card.getByRole('button', { name: 'Peeled off ✓2' }).click();
 	await expect(page.locator('#placedList .piece')).toHaveCount(1);
+	await expect(planned).toHaveCount(3);
+	await expect(planned.first().locator('.num')).toHaveText('2');
+});
+
+test('one layer peeled off a stack goes back into the plan', async ({ page }) => {
+	await page.reload();
+	await page.locator('#bMeshExample').click();
+	await page.locator('#bMeshRead').click();
+	const planned = page.locator('#plannedList .piece');
+	const all = planned.getByRole('button', { name: 'Mark all 2 placed' }).first();
+	const stack = planned.filter({ has: page.getByRole('button', { name: 'Mark all 2 placed' }) });
+	const number = (await stack.first().locator('.num').innerText()).trim();
+	const count = await planned.count();
+	await all.click();
+	await expect(planned).toHaveCount(count - 1);
+
+	await page.getByRole('button', { name: `Peeled off ✓${number}, layer 1` }).click();
+	await expect(planned).toHaveCount(count);
+	const back = planned.filter({ has: page.getByLabel(`Select strip ${number}`, { exact: true }) });
+	await expect(back.getByRole('button', { name: 'Mark placed' })).toBeVisible();
+	await expect(page.locator('#placedList .piece')).toHaveCount(1);
+	await back.getByRole('button', { name: 'Mark placed' }).click();
+	await expect(planned).toHaveCount(count - 1);
+	await expect(
+		page.locator('#placedList').getByRole('button', { name: /^Peeled off/ })
+	).toHaveCount(2);
 });

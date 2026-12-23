@@ -218,7 +218,7 @@ test('a result far from the tape figures asks for one new measurement', async ({
 	await expect(page.locator('#fitInfo tbody tr')).toContainText('(not used)');
 	await expect(page.locator('#steps li.current')).toHaveText('5 Verify');
 	await expect(page.locator('#stripPanel .next')).toContainText('measure again');
-	await expect(page.locator('#bSelStart')).not.toHaveClass(/primary/);
+	await expect(page.locator('#stripPanel')).toContainText('measure again before adding more');
 
 	const flat = printer.surface;
 	printer.surface = (x, y) => flat(x, y) + 0.001;
