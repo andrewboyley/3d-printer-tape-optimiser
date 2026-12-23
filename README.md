@@ -15,6 +15,10 @@
 </p>
 
 <p align="center">
+  <a href="https://bed-tape-planner.netlify.app"><strong>Try it online</strong></a>
+</p>
+
+<p align="center">
   <a href="docs/assets/demo.mp4"><img alt="Demo: connect, measure the bed, read the plan, place the strips and measure again" src="docs/assets/demo.gif" width="900"></a>
   <br>
   <sub><a href="docs/assets/demo.mp4">Watch the full-quality video</a> · recorded against a simulated printer</sub>
@@ -26,7 +30,27 @@ A warped build plate ruins first layers, and bed mesh compensation only bends th
 Tape under the plate fixes the shape itself, but finding where to put it by trial and error takes
 evenings. This app probes the bed, tells you which strips to stick where, and checks the result.
 
-It works with any Klipper printer that has a Z probe and Moonraker, and runs on your own computer.
+It works with any Klipper printer that has a Z probe and Moonraker.
+
+## Two ways to use it
+
+|                                    | [Online](https://bed-tape-planner.netlify.app) | On your own computer                |
+| ---------------------------------- | ---------------------------------------------- | ----------------------------------- |
+| Bed data                           | You upload a mesh file                         | Probed or imported from the printer |
+| Planning                           | Yes                                            | Yes                                 |
+| Probing, calibration scans, screws | No                                             | Yes                                 |
+| Install                            | None                                           | pnpm or Docker                      |
+
+The online copy cannot reach your printer: browsers block an HTTPS page from talking to it over plain
+HTTP, and Moonraker only accepts origins it trusts.
+
+### Getting the mesh file
+
+Run `BED_MESH_CALIBRATE` on the printer, then either:
+
+- run `SAVE_CONFIG` and download `printer.cfg` from Mainsail or Fluidd (the mesh is in the
+  `#*# [bed_mesh ...]` block at the end), or
+- open `http://<printer>/printer/objects/query?bed_mesh` and save the JSON.
 
 ## Features
 
@@ -43,7 +67,7 @@ It works with any Klipper printer that has a Z probe and Moonraker, and runs on 
 
 ## Quick start
 
-Pick one.
+To run it yourself, pick one.
 
 **pnpm** (Node 24):
 
@@ -69,6 +93,8 @@ docker run -d --restart unless-stopped -p 8080:8080 tape-planner
 No printer at hand? `pnpm demo` starts the app with a simulated one, on your computer only.
 
 ## Connecting to your printer
+
+For a copy you run yourself.
 
 > [!CAUTION]
 > The app moves your printer. Keep the bed clear while measuring and stay nearby. **EMERGENCY STOP** is
@@ -230,6 +256,12 @@ and fit (including parity with the original planner), the session file codec and
 Moonraker adapter against a fake websocket server, and the built app in a browser with a fake
 Moonraker. No test talks to a real printer.
 
+## Deploying to Netlify
+
+Connect the repository to a Netlify site; [`netlify.toml`](netlify.toml) sets the build command
+(`pnpm build:hosted`), the published directory and the headers. The public copy is at
+<https://bed-tape-planner.netlify.app>.
+
 ## FAQ
 
 **Which printers work?** Klipper with a Z probe (BLTouch, inductive, load cell) and Moonraker.
@@ -244,7 +276,8 @@ base the sheet sits on; otherwise tape under the plate.
 
 **Do I need to calibrate?** No. The plan then rests on guesses, and the verify step corrects them.
 
-**Is my data sent anywhere?** No. The app talks only to the printer address you type.
+**Is my data sent anywhere?** No. A copy you run talks only to the printer address you type. The online copy reads your mesh file in
+the browser and does not upload it anywhere.
 
 ## Contributing
 

@@ -1,6 +1,7 @@
 # 3. Run locally, served as static files
 
-Status: accepted (2026-12-23). Supersedes the hosted deployment that ADR 0001 had in mind.
+Status: accepted (2026-12-23). Supersedes the hosted deployment that ADR 0001 had in mind. Partially superseded by
+[ADR 0004](0004-hosted-mesh-upload-mode.md): a hosted copy without a printer connection exists.
 
 ## Context
 

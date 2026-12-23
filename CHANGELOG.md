@@ -3,6 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A hosted copy at <https://bed-tape-planner.netlify.app> that plans from an uploaded Klipper bed mesh.
+- Page description, social preview, icons and web app manifest.
+
 ## [0.1.0] - 2026-12-23
 
 First public release.
