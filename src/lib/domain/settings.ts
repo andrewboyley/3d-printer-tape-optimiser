@@ -21,6 +21,8 @@ export interface Settings extends BedGeometry, GridRequest {
 	/** Starting guess of the bridging length ℓ. */
 	bridgingLength: number;
 	maxLayers: number;
+	/** How much a strip must improve flatness for the tape it uses; 0 ignores tape use. */
+	tapeCost: number;
 	/** Whether the plan may assume the screws remove tilt. */
 	allowTilt: boolean;
 	/** Strip length and position increment. */
@@ -50,6 +52,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
 	tapeHeight: 0.05,
 	bridgingLength: 30,
 	maxLayers: 4,
+	// On simulated beds 10 costs at most about 0.002 mm RMS; from 50 on, flatness clearly suffers.
+	tapeCost: 10,
 	allowTilt: false,
 	placementStep: 10,
 	gridFromX: 0,
@@ -82,6 +86,9 @@ export const POSITIVE_SETTINGS = [
 	'threadPitch'
 ] as const satisfies readonly (keyof Settings)[];
 
+/** Settings that may be zero but not less. */
+export const NON_NEGATIVE_SETTINGS = ['tapeCost'] as const satisfies readonly (keyof Settings)[];
+
 const GEOMETRY_KEYS: readonly (keyof Settings)[] = ['bedWidth', 'bedDepth', 'originX', 'originY'];
 const PROBE_KEYS: readonly (keyof Settings)[] = ['probeOffsetX', 'probeOffsetY'];
 
@@ -91,7 +98,7 @@ const PROBE_KEYS: readonly (keyof Settings)[] = ['probeOffsetX', 'probeOffsetY']
  * @param settings - Current settings.
  * @param patch - Values to change.
  * @returns New settings.
- * @throws {@link ValidationError} If a number is not finite or not positive where it must be, or a
+ * @throws {@link ValidationError} If a number is not finite, or not positive or negative where that is unusable, or a
  * screw name is unusable.
  * @example changeSettings(settings, { bedWidth: 220 }).geometryKnown // true
  */
@@ -116,6 +123,8 @@ function assertValidSettings(patch: Partial<Settings>): void {
 		if (value !== undefined && !(value > 0))
 			throw new ValidationError(`Setting ${key} must be above zero`);
 	}
+	for (const key of NON_NEGATIVE_SETTINGS)
+		if ((patch[key] ?? 0) < 0) throw new ValidationError(`Setting ${key} must not be negative`);
 	for (const screw of patch.screws ?? []) {
 		const error = screwNameError(screw.name);
 		if (error) throw new ValidationError(`Screw name: ${error}`);

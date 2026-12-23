@@ -5,7 +5,12 @@
 import { SessionFormatError } from './errors.ts';
 import { dropStaleRounds } from './session/fitting.ts';
 import { createSession, type SessionState, type Transition } from './session/state.ts';
-import { DEFAULT_SETTINGS, POSITIVE_SETTINGS, type Settings } from './settings.ts';
+import {
+	DEFAULT_SETTINGS,
+	NON_NEGATIVE_SETTINGS,
+	POSITIVE_SETTINGS,
+	type Settings
+} from './settings.ts';
 import { migrateLegacyScrews } from './session-migration.ts';
 import { assertSessionFile, type SessionFile } from './session-schema.ts';
 
@@ -21,6 +26,7 @@ export const SETTING_KEYS: Readonly<Record<keyof Settings, string>> = {
 	tapeHeight: 'h',
 	bridgingLength: 'l',
 	maxLayers: 'maxLayers',
+	tapeCost: 'tapeCost', // not in the original planner, which ignores it
 	allowTilt: 'tilt',
 	placementStep: 'step',
 	gridFromX: 'gx0',
@@ -98,7 +104,8 @@ function load(data: unknown): Transition {
 	assertSessionFile(
 		data,
 		storedDefaults,
-		POSITIVE_SETTINGS.map((key) => SETTING_KEYS[key])
+		POSITIVE_SETTINGS.map((key) => SETTING_KEYS[key]),
+		NON_NEGATIVE_SETTINGS.map((key) => SETTING_KEYS[key])
 	);
 	return dropStaleRounds(fromFile(data));
 }

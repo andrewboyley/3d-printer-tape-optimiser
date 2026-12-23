@@ -119,16 +119,18 @@ function must(ok: boolean, part: string): void {
  * @param data - Parsed file content.
  * @param defaults - Default of every known setting by stored name; gives the expected types.
  * @param positive - Stored names of settings that must be above zero.
+ * @param nonNegative - Stored names of settings that may be zero but not less.
  * @throws {@link SessionFormatError} Naming the first part that is wrong.
  */
 export function assertSessionFile(
 	data: unknown,
 	defaults: Record<string, unknown>,
-	positive: readonly string[]
+	positive: readonly string[],
+	nonNegative: readonly string[]
 ): asserts data is SessionFile {
 	must(isObject(data) && isObject(data.settings), 'settings');
 	const file = data as Fields & { settings: Fields };
-	assertSettings(file.settings, defaults, positive);
+	assertSettings(file.settings, defaults, positive, nonNegative);
 	must(isArrayOf(file.grids, isGrid), 'grids');
 	must(isArrayOf(file.placed, isPiece), 'placed pieces');
 	must(isArrayOf(file.planned, isPiece), 'planned pieces');
@@ -143,7 +145,8 @@ export function assertSessionFile(
 function assertSettings(
 	settings: Fields,
 	defaults: Record<string, unknown>,
-	positive: readonly string[]
+	positive: readonly string[],
+	nonNegative: readonly string[]
 ): void {
 	for (const [name, value] of Object.entries(settings)) {
 		if (!(name in defaults)) continue;
@@ -153,4 +156,6 @@ function assertSettings(
 	}
 	for (const name of positive)
 		must(!(name in settings) || (settings[name] as number) > 0, `setting ${name}`);
+	for (const name of nonNegative)
+		must(!(name in settings) || (settings[name] as number) >= 0, `setting ${name}`);
 }

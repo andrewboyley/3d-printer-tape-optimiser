@@ -118,10 +118,11 @@ passes).
 Tape has a **price**, so of two strips that help about equally the smaller one wins. A strip of area $A$
 on a bed of area $A_\text{bed}$ is scored by
 
-$$\Delta + 10\thinspace N \sigma^2 \frac{A}{A_\text{bed}}$$
+$$\Delta + c\thinspace N \sigma^2 \frac{A}{A_\text{bed}}$$
 
-with $N$ probed points and probe noise $\sigma$ = 0.003 mm. On simulated beds this saved up to 17% of the
-tape and cost less than 0.002 mm of RMS.
+with $N$ probed points, probe noise $\sigma$ = 0.003 mm and $c$ the **Tape saving** setting (10 by default,
+0 ignores tape use). On simulated beds 10 saved up to 17% of the tape and cost less than 0.002 mm of RMS;
+from about 50 the bed ends up clearly less flat.
 
 It stops when no strip, after paying for its tape, would lower the sum of squares by more than probe
 noise would explain, $N \sigma^2$, and at 25 strips in any case.

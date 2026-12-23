@@ -3,7 +3,7 @@
  * `test-fixtures/original-index.html` and used as the reference oracle.
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fitTapeModel } from './fit.ts';
 import { planStrips, type PlanOptions } from './planner.ts';
 import { measurementGrid } from './sampling.ts';
@@ -13,12 +13,6 @@ import { placePiece, removePiece } from './session/pieces.ts';
 import { createSession, screwPlan, type SessionState } from './session/state.ts';
 import { changeSettings } from './settings.ts';
 import { BED_POINTS, randomNoise, surfaceHeight, tapedHeights } from './testing/synthetic-bed.ts';
-
-// The original ignores how much tape it uses, so sessions here plan with free tape too.
-vi.mock('./planner.ts', async (load) => ({
-	...(await load<typeof import('./planner.ts')>()),
-	TAPE_COST: 0
-}));
 
 const html = readFileSync(
 	new URL('../../../test-fixtures/original-index.html', import.meta.url),
@@ -41,7 +35,7 @@ const options: PlanOptions = {
 	step: 10,
 	maxStrips: 25,
 	noise: 0.003,
-	tapeCost: 0,
+	tapeCost: 0, // the original ignores how much tape it uses
 	region: { x0: 10, x1: 265, y0: 10, y1: 300 }
 };
 
@@ -105,6 +99,7 @@ describe('session', () => {
 		});
 		let state: SessionState = createSession();
 		state.settings = changeSettings(state.settings, {
+			tapeCost: 0,
 			allowTilt: true,
 			screws: [
 				{ name: 'a', x: 20, y: 30 },
@@ -146,6 +141,7 @@ describe('session', () => {
 		const comparable = (text: string) => {
 			const file = JSON.parse(text);
 			for (const measurement of file.grids) measurement.t = 0;
+			delete file.settings.tapeCost; // the original has no such setting
 			return file;
 		};
 		expect(comparable(encodeSession(state))).toEqual(comparable(original.export()));

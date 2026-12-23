@@ -105,6 +105,19 @@
 		<InfoTip label="About layers">
 			Identical or overlapping strips stack, one layer each. The limit applies to every 10 mm cell
 			of the bed.
+		</InfoTip>
+		<NumberSetting
+			id="s_tapeCost"
+			setting="tapeCost"
+			label="Tape saving (0 = off)"
+			step={5}
+			min={0}
+			hint="How much a strip must improve flatness to be worth its tape; higher uses less tape and leaves the bed less flat"
+		/>
+		<InfoTip label="About tape saving" right>
+			0 plans the flattest bed whatever it takes. 10 saves some tape for almost no loss. From about
+			50 the bed ends up clearly less flat. Press Re-plan to see the tape used and the predicted
+			flatness.
 		</InfoTip><br />
 		<label title={TILT_HINT}>
 			<input

@@ -16,12 +16,6 @@ import { buildStripCandidates } from './strip-candidates.ts';
 import { decayRate, stepResponse, tapeResponse } from './tape-model.ts';
 import type { Point, Rect, Strip, TapeModel } from './types.ts';
 
-/**
- * Default {@link PlanOptions.tapeCost}. On simulated beds 10 saves tape for about 0.002 mm RMS at most;
- * from 50 on, flatness clearly suffers.
- */
-export const TAPE_COST = 10;
-
 /** Everything the planner needs to know besides the measurement. */
 export interface PlanOptions extends TapeModel {
 	rollWidth: number;

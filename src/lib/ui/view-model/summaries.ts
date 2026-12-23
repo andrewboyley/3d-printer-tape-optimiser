@@ -22,7 +22,7 @@ export const gridSummary = (s: Settings): string =>
 
 /** @returns Summary of the tape settings. */
 export const tapeSummary = (s: Settings): string =>
-	`${s.tapeWidth} mm roll · ${s.tapeHeight} mm · ℓ ${s.bridgingLength} mm · max ${s.maxLayers} layers · tilt ${s.allowTilt ? 'on' : 'off'}`;
+	`${s.tapeWidth} mm roll · ${s.tapeHeight} mm · ℓ ${s.bridgingLength} mm · max ${s.maxLayers} layers · tape saving ${s.tapeCost} · tilt ${s.allowTilt ? 'on' : 'off'}`;
 
 /** @returns Summary of the session card. */
 export const sessionSummary = (state: SessionState): string =>

@@ -1,7 +1,7 @@
 /** @module Keeping the fitted model and the plan consistent with the recorded pieces and rounds. */
 import { fitTapeModel } from '../fit.ts';
 import { formatHeight } from '../format.ts';
-import { planStrips, TAPE_COST } from '../planner.ts';
+import { planStrips } from '../planner.ts';
 import {
 	effectiveHeights,
 	piecesById,
@@ -66,7 +66,7 @@ export function replan(state: SessionState): SessionState {
 		step: settings.placementStep,
 		maxStrips: MAX_STRIPS_PER_PLAN,
 		noise: settings.probeNoise,
-		tapeCost: TAPE_COST,
+		tapeCost: settings.tapeCost,
 		region: latest
 	});
 	const planned = plan.strips.map((strip, i) => ({ ...strip, id: state.nextId + i }));

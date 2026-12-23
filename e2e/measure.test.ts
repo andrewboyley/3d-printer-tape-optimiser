@@ -29,6 +29,25 @@ test('measuring the grid probes every point and plans', async ({ page, printer }
 	await expect(page.locator('#readout')).toContainText(/predicted [+-]?\d/);
 });
 
+test('a higher tape saving plans less tape', async ({ page, printer }) => {
+	await connectAndHome(page, printer);
+	await measureGrid(page);
+	const metres = async () => parseFloat(await page.locator('#tapeLength').innerText());
+	const saving = page.locator('#s_tapeCost');
+	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await expect(saving).toHaveValue('10');
+	const before = await metres();
+
+	await saving.fill('-5');
+	await saving.press('Tab');
+	await expect(saving).toHaveValue('10');
+
+	await saving.fill('200');
+	await saving.press('Tab');
+	await page.locator('#bPlan').click();
+	await expect.poll(metres).toBeLessThan(before);
+});
+
 test('while measuring, other commands are blocked and it can be stopped', async ({
 	page,
 	printer,

@@ -54,6 +54,7 @@ describe('session files', () => {
 		['a short height list', broken((f) => f.grids[0].z.pop())],
 		['a missing coordinate', broken((f) => (f.placed[0].x1 = null))],
 		['a zero step', broken((f) => (f.settings.step = 0))],
+		['a negative tape cost', broken((f) => (f.settings.tapeCost = -1))],
 		[
 			'markup in a screw name',
 			broken((f) => (f.settings.screws = [{ name: '<img>', x: 1, y: 1 }]))

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fitTapeModel } from './fit.ts';
 import { flatness, planeResidual } from './plane.ts';
-import { planStrips, TAPE_COST, type PlanOptions } from './planner.ts';
+import { planStrips, type PlanOptions } from './planner.ts';
 import { BED_POINTS, randomNoise, surfaceHeight, TRUE_MODEL } from './testing/synthetic-bed.ts';
+import { DEFAULT_SETTINGS } from './settings.ts';
 import { predictedRise } from './tape-model.ts';
 import type { Rect } from './types.ts';
 
@@ -17,7 +18,7 @@ const OPTIONS: PlanOptions = {
 	step: 10,
 	maxStrips: 25,
 	noise: 0.003,
-	tapeCost: TAPE_COST,
+	tapeCost: DEFAULT_SETTINGS.tapeCost,
 	region: { x0: 10, x1: 265, y0: 10, y1: 300 }
 };
 
