@@ -10,8 +10,9 @@ peak-to-peak, against 0.0263 and 0.138 for those best plans: 0.0008 mm and 0.003
 and re-planning, which the app already lets you do, gains 0.0023 mm RMS in simulation, about three
 times what a much harder search gains in the same test.
 
-One lead is worth a follow-up but is not proven: planning the first round for a range of tape heights
-and bridging lengths, rather than one guess ([robust planning](#robust-planning-an-open-lead)).
+Planning for a range of tape behaviour, rather than one guess, is a real gain if all tape goes on at
+once, but none once the bed is measured again after four strips, which the app now advises
+([robust planning](#robust-planning-only-without-measuring-again)).
 
 ## What "score" means
 
@@ -194,7 +195,7 @@ So the gain from searching harder mostly goes once the tape is far from the mode
 lowers peak-to-peak only when the tape is as modelled (0.129 against 0.137 mm, better in 26 of 29). At
 30% off it is no better (+0.001 mm, mixed), and at 50% off it is worse (+0.005 mm).
 
-### Robust planning: an open lead
+### Robust planning: only without measuring again
 
 The robust plan minimises the average error over nine tape models ($h$ and ℓ each at 70, 100 and 130%).
 
@@ -205,14 +206,25 @@ The robust plan minimises the average error over nine tape models ($h$ and ℓ e
 | off by 50%  | −0.0021 mm  | −0.0038 to −0.0005      | 26 / 0                                 |
 
 The 50% row is the fair one, since the 30% test matches the scenarios it was built from. It also used
-fewer strips (10.2 against 12.4) and improved all 8 bed shapes at both error levels. For a first plan,
-before anything is fitted, that looks worth having. Two things are not known:
+fewer strips (10.2 against 12.4) and improved all 8 bed shapes at both error levels.
 
-- **Is it just using less tape?** No run tried the present planner with a higher tape price, so this is
-  open. It is the first thing to test, because that would be a one-number change.
-- **What would it cost?** It was not timed. Each scoring step covers nine tape models, so expect several
-  times the arithmetic. It was also run with large neighbourhood search (600 rounds), not with the
-  app's greedy search.
+Two questions were left, answered by a later run (`price.ts`, results in
+[results/price.out](results/price.out)) in which every variant uses the planner's own greedy-and-swap
+search. Paired change in mm RMS against the planner; "better / worse" counts cases by over 0.0005 mm.
+
+| first plan              | as modelled | off by 30%      | off by 50%      | four strips, measure, re-plan (64 runs) |
+| ----------------------- | ----------- | --------------- | --------------- | --------------------------------------- |
+| tape price 20 (now 10)  | +0.0007     | +0.0002, 1 / 4  | −0.0001, 6 / 5  | +0.0001, 4 / 8                          |
+| tape price 40           | +0.0022     | +0.0011, 1 / 17 | +0.0004, 8 / 10 | +0.0001, 6 / 9                          |
+| robust over nine models | +0.0008     | −0.0008, 22 / 1 | −0.0017, 29 / 0 | +0.0002, 3 / 15                         |
+
+- **It is not just using less tape.** A higher tape price does not match it.
+- **It costs about nine times the time:** 1.0 s against 0.11 s median with the fast scoring routine.
+- **It does not help when the bed is measured after four strips.** The refit corrects the guess, and what
+  is left is the robust plan's loss when the model is right. In that test $h$ and ℓ were off by up to
+  40% and the refit was the plain one, not the pulled fit from `fit-limits`.
+
+So it is not worth adding while the app advises measuring after four strips.
 
 ## Optimise harder, or measure again?
 
@@ -237,6 +249,26 @@ badly wrong tape models pull the mean. Staged is not clearly better than verify 
 in 9 runs, worse in 5) and costs four grid probes instead of about three. These refits used whole grids,
 not the app's line scan.
 
+### Why four strips?
+
+Four began as a rule of thumb. `batch.ts` ([results/batch.out](results/batch.out)) compares other numbers:
+8 beds with 24 worlds each, tape off by up to 40%, the pulled fit with limits, then the rest of the plan
+and one more round. A strip is one numbered place, with all its layers. Shown are the 154 runs whose
+plan had more than four strips.
+
+| strips before measuring | RMS mm | error in $h$, median / 90th | layers used |
+| ----------------------- | ------ | --------------------------- | ----------- |
+| 1                       | 0.0172 | 7% / 21%                    | 13.6        |
+| 2                       | 0.0173 | 5% / 14%                    | 13.6        |
+| 3                       | 0.0174 | 4% / 13%                    | 13.6        |
+| 4                       | 0.0175 | 3% / 11%                    | 13.7        |
+| 5                       | 0.0174 | 3% / 9%                     | 14.0        |
+| 8                       | 0.0178 | 3% / 7%                     | 14.8        |
+| all                     | 0.0180 | 3% / 8%                     | 16.4        |
+
+Two to five are about equally flat. Fewer teach the fit less, more use more tape before a wrong guess is
+corrected. Four is a fair middle, not an optimum.
+
 ## Fitting h and ℓ from one line
 
 400 trials per row, one line across the largest strip, strip placed 2.5 mm off. "Prior" is the same grid
@@ -258,7 +290,7 @@ here.
 
 1. **Keep the optimiser as it is.**
 2. Encourage the second measurement (verify). Largest measured gain, and already in the app.
-3. Test a higher tape price against robust planning; adopt one of them for the first plan if it holds up.
+3. Robust planning only for someone who will not measure again: a real gain there, none otherwise.
 4. Improve the calibration fit (being done on `fit-limits`).
 5. Only if the last percent on paper matters: the compound moves, in a Web Worker.
 6. Not worth it: a solver package in the browser, a peak-to-peak objective, beam search.
