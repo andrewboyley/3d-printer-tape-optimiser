@@ -1,6 +1,6 @@
 # 1. Client-only app made of independent modules
 
-Status: accepted (2026-12-23)
+Status: accepted (2026-12-23); hosting superseded by [ADR 0003](0003-run-locally-as-static-files.md)
 
 ## Context
 
