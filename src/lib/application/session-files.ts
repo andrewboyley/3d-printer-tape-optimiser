@@ -1,5 +1,6 @@
 /** @module Use cases on the session as a whole: settings, export, import, reset. */
 import { decodeSessionFile, encodeSession } from '../domain/session-codec.ts';
+import { recordPlanInputs } from '../domain/session/fitting.ts';
 import { createSession } from '../domain/session/state.ts';
 import { changeSettings, type Settings } from '../domain/settings.ts';
 import type { AppContext } from './context.ts';
@@ -11,7 +12,8 @@ import { requireIdle } from './guards.ts';
  * @throws {@link ValidationError} For unusable values; nothing changes.
  */
 export function updateSettings({ store }: AppContext, patch: Partial<Settings>): void {
-	store.replace({ ...store.state, settings: changeSettings(store.state.settings, patch) });
+	const settings = changeSettings(store.state.settings, patch);
+	store.replace({ ...recordPlanInputs(store.state), settings });
 }
 
 /**

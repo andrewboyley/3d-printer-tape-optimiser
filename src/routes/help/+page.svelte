@@ -341,9 +341,10 @@
 				'A is the area of the strip: the more of the bed it covers, the more it has to help.'
 			)}
 			<p>
-				The factor {@html m.c} is the <b>Tape saving</b> setting in step 2. At 0 the planner ignores how
-				much tape it uses; 10, the default, saves some tape for almost no loss of flatness; from about
-				50 the bed ends up clearly less flat.
+				The factor {@html m.c} comes from the <b>Tape saving</b> choice in step 2: Flattest (0) ignores
+				how much tape is used; Balanced (10), the default, saves some tape for almost no loss of flatness;
+				Less tape (30) and Least tape (100) save more, and from about 50 the bed ends up clearly less
+				flat. A changed setting plans again at once while no tape is stuck on; after that, press Re-plan.
 			</p>
 			<p>
 				A strip is only worth adding if, after paying for its tape, it helps by more than probe

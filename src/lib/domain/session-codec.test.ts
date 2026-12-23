@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SessionFormatError } from './errors.ts';
 import { measurementGrid } from './sampling.ts';
 import { decodeSessionFile, decodeStoredSession, encodeSession } from './session-codec.ts';
+import { planStale } from './session/fitting.ts';
 import { recordMeasurement } from './session/measurements.ts';
 import { placePiece } from './session/pieces.ts';
 import { createSession, type SessionState } from './session/state.ts';
@@ -62,6 +63,25 @@ describe('session files', () => {
 		['an unknown round kind', broken((f) => (f.rounds[0].kind = 'x'))]
 	])('rejects %s', (_, text) => {
 		expect(() => decodeSessionFile(text)).toThrow('Not a tape session');
+	});
+
+	it('still opens values that could no longer be entered', () => {
+		const old = broken((f) => Object.assign(f.settings, { maxLayers: 0, h: 5, BW: 23500 }));
+		expect(decodeSessionFile(old).state.settings).toMatchObject({
+			maxLayers: 0,
+			tapeHeight: 5,
+			bedWidth: 23500
+		});
+	});
+
+	it('remembers what a plan was made with, and copes without', () => {
+		const changed = (file: string) => {
+			const { state } = decodeStoredSession(file);
+			return planStale({ ...state, settings: { ...state.settings, maxLayers: 1 } });
+		};
+		expect(changed(saved)).toBe(true);
+		expect(changed(broken((f) => delete f.planStats.inputs))).toBe(false);
+		expect(changed(broken((f) => (f.planStats.inputs = 'junk')))).toBe(false);
 	});
 
 	it('cleans stale ids left by older versions', () => {

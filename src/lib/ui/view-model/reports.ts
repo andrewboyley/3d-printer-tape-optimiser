@@ -80,7 +80,9 @@ export function fitRows(state: SessionState): FitRow[] {
  * @returns The screw turns the plan assumes, one line each; empty unless tilt may be removed.
  */
 export function screwTweaks(state: SessionState): string[] {
-	const { allowTilt, screws } = state.settings;
+	const { screws } = state.settings;
+	// What the plan on screen assumed, even if the setting has changed since.
+	const allowTilt = state.planSummary?.inputs?.allowTilt ?? state.settings.allowTilt;
 	if (!allowTilt || screws.length < MIN_SCREWS_FOR_TILT) return [];
 	return (screwPlan(state) ?? [])
 		.slice(1)
@@ -88,4 +90,47 @@ export function screwTweaks(state: SessionState): string[] {
 			({ name, rise, direction, degrees }) =>
 				`${name}: ${rise > 0 ? 'raise' : 'lower'} ${formatHeight(Math.abs(rise))} mm = ${direction} from above, ${degrees}°`
 		);
+}
+
+/**
+ * @returns Metres of roll the planned pieces use, at the roll width they were planned for;
+ * half-width strips count half.
+ */
+export const tapeMetres = ({ planned, planSummary, settings }: SessionState): number =>
+	planned.reduce((sum, s) => sum + (s.x1 - s.x0) * (s.y1 - s.y0), 0) /
+	(planSummary?.inputs?.tapeWidth ?? settings.tapeWidth) /
+	1000;
+
+/** A plan with what it takes to compare it with another. */
+export const planFigures = (session: SessionState) => ({
+	summary: session.planSummary,
+	metres: tapeMetres(session),
+	measurement: session.measurements.at(-1),
+	placed: session.placed
+});
+
+/**
+ * @returns What another tape saving did to the plan, or `''` when the two plans differ in more than
+ * that or show the same figures.
+ */
+export function planChange(
+	previous: ReturnType<typeof planFigures> | null,
+	next: ReturnType<typeof planFigures>
+): string {
+	const before = previous?.summary?.inputs;
+	const after = next.summary?.inputs;
+	if (!previous?.summary || !next.summary || !before || !after) return '';
+	const others = Object.keys(after).filter((key) => key !== 'tapeCost') as (keyof typeof after)[];
+	if (before.tapeCost === after.tapeCost || others.some((key) => before[key] !== after[key]))
+		return '';
+	if (previous.measurement !== next.measurement || previous.placed !== next.placed) return '';
+	const parts: string[] = [];
+	const metres = Number(next.metres.toFixed(1)) - Number(previous.metres.toFixed(1));
+	if (Math.abs(metres) > 0.05)
+		parts.push(`${Math.abs(metres).toFixed(1)} m ${metres < 0 ? 'less' : 'more'} tape`);
+	const rms =
+		Number(formatHeight(next.summary.after.rms)) - Number(formatHeight(previous.summary.after.rms));
+	if (Math.abs(rms) > 0.0005)
+		parts.push(`RMS ${formatHeight(Math.abs(rms))} mm ${rms < 0 ? 'better' : 'worse'}`);
+	return parts.length ? `Compared with the plan before: ${parts.join(', ')}.` : '';
 }

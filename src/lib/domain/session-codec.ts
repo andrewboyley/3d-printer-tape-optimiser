@@ -190,7 +190,8 @@ const planSummaryToFile = (summary: PlanSummary): StoredPlanStats => ({
 	before: summary.before,
 	after: summary.after,
 	e: summary.residual,
-	candidates: summary.candidateCount
+	candidates: summary.candidateCount,
+	inputs: summary.inputs
 });
 
 function fromFile(file: SessionFile): SessionState {
@@ -265,7 +266,8 @@ const planSummaryFromFile = (stats: StoredPlanStats): PlanSummary => ({
 	before: stats.before,
 	after: stats.after,
 	residual: stats.e,
-	candidateCount: stats.candidates
+	candidateCount: stats.candidates,
+	...(isObject(stats.inputs) && { inputs: stats.inputs })
 });
 
 /** Above every stored id, even if the file's counter is missing or behind. */

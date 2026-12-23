@@ -5,8 +5,9 @@
 	import { planTape } from '../../application/pieces.ts';
 	import { updateSettings } from '../../application/session-files.ts';
 	import { formatHeight } from '../../domain/format.ts';
+	import { planStale, replanDue } from '../../domain/session/fitting.ts';
 	import { tapeModelOf } from '../../domain/session/state.ts';
-	import { screwTweaks } from '../view-model/reports.ts';
+	import { screwTweaks, tapeMetres } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import { TERMS } from '../hints.ts';
@@ -15,6 +16,7 @@
 	import InfoTip from './InfoTip.svelte';
 	import NumberSetting from './NumberSetting.svelte';
 	import StepCard from './StepCard.svelte';
+	import TapeSaving from './TapeSaving.svelte';
 
 	const { app } = useUi();
 	const { printerControl } = app.capabilities;
@@ -23,11 +25,10 @@
 	const session = $derived(app.session);
 	const model = $derived(tapeModelOf(session));
 	const tweaks = $derived(screwTweaks(session));
-	const tapeMetres = $derived(
-		session.planned.reduce((sum, s) => sum + (s.x1 - s.x0) * (s.y1 - s.y0), 0) /
-			session.settings.tapeWidth /
-			1000
-	);
+	const metres = $derived(tapeMetres(session));
+	// A plan about to be redone unasked needs no message.
+	const stale = $derived(planStale(session) && !replanDue(session));
+	const tilt = $derived(session.planSummary?.inputs?.allowTilt ?? session.settings.allowTilt);
 	const summary = $derived(session.measurements.length ? session.planSummary : null);
 </script>
 
@@ -69,6 +70,9 @@
 			onclick={() => app.compute('Planning…', planTape)}
 			caption="Re-plan"
 		/>
+		<span id="planStale" class="warn" role="status">
+			{stale ? 'Settings changed: re-plan to use them.' : ''}
+		</span>
 	</CommandGroup>
 	<details class="sub">
 		<summary title="Roll, starting guesses and limits the plan uses">
@@ -92,19 +96,7 @@
 			Identical or overlapping strips stack, one layer each. The limit applies to every 10 mm cell
 			of the bed.
 		</InfoTip>
-		<NumberSetting
-			id="s_tapeCost"
-			setting="tapeCost"
-			label="Tape saving (0 = off)"
-			step={5}
-			min={0}
-			hint="How much a strip must improve flatness to be worth its tape; higher uses less tape and leaves the bed less flat"
-		/>
-		<InfoTip label="About tape saving" right>
-			0 plans the flattest bed whatever it takes. 10 saves some tape for almost no loss. From about
-			50 the bed ends up clearly less flat. Press Re-plan to see the tape used and the predicted
-			flatness.
-		</InfoTip><br />
+		<TapeSaving />
 		<label title={TILT_HINT}>
 			<input
 				type="checkbox"
@@ -144,7 +136,7 @@
 	<div id="planStats">
 		{#if summary}
 			<div class="stats">
-				Flatness now (plane removed{session.settings.allowTilt ? ', tilt allowed' : ''}):
+				Flatness now (plane removed{tilt ? ', tilt allowed' : ''}):
 				<InfoTip term="RMS" text={TERMS.rms} />
 				<b>{formatHeight(summary.before.rms)}</b>,
 				<InfoTip term="peak-to-peak" text={TERMS.peakToPeak} />
@@ -155,7 +147,7 @@
 				mm (predicted).
 				{#if session.planned.length}
 					<span title="Length of roll the planned pieces use; half-width strips count half">
-						Uses about <b id="tapeLength">{tapeMetres.toFixed(1)} m</b> of tape.
+						Uses about <b id="tapeLength">{metres.toFixed(1)} m</b> of tape.
 					</span>
 				{/if}
 				<span class="muted" title="Strip sizes and positions the planner compared">
