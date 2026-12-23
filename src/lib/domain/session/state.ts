@@ -1,0 +1,137 @@
+/** @module The session: everything that is saved, and the values derived from it. */
+import type { FittedModel } from '../fit.ts';
+import { fitPlane, type Flatness, type PlaneFreedom } from '../plane.ts';
+import { screwAdjustments, type ScrewAdjustment } from '../screws.ts';
+import { DEFAULT_SETTINGS, type Settings } from '../settings.ts';
+import type { Grid } from '../sampling.ts';
+import { predictedRise } from '../tape-model.ts';
+import type { Piece, Point, TapeModel } from '../types.ts';
+
+/** How a whole-bed measurement or comparison was obtained. */
+export type MeasurementKind = 'grid' | 'mesh';
+
+/** A whole-bed measurement. */
+export interface Measurement extends Grid {
+	/** Epoch milliseconds. */
+	takenAt: number;
+	heights: number[];
+	bedTemperature: number;
+	/** Where it came from, when not probed by this app. */
+	source?: string;
+}
+
+/** A strip stuck on the bed. */
+export interface PlacedPiece extends Piece {
+	/** True until a measurement has included it. */
+	pending: boolean;
+}
+
+/** A before/after comparison usable for fitting. */
+export interface Round {
+	kind: MeasurementKind | 'line';
+	points: Point[];
+	rise: number[];
+	addedIds: number[];
+}
+
+/** The calibration line across one strip. */
+export interface LineScan {
+	points: Point[];
+	before: number[];
+	/** Pieces already on the bed when "before" was measured. */
+	placedIdsBefore: number[];
+	pieceId?: number;
+	after: number[] | null;
+	addedIds?: number[];
+}
+
+/** Predicted effect of the current plan. */
+export interface PlanSummary {
+	before: Pick<Flatness, 'rms' | 'pv'>;
+	after: Pick<Flatness, 'rms' | 'pv'>;
+	residual: number[];
+	candidateCount: number;
+}
+
+/** The whole saved state. Treat it as immutable: transitions return a new one. */
+export interface SessionState {
+	settings: Settings;
+	measurements: Measurement[];
+	placed: PlacedPiece[];
+	planned: Piece[];
+	rounds: Round[];
+	fitted: FittedModel | null;
+	lineScan: LineScan | null;
+	planSummary: PlanSummary | null;
+	nextId: number;
+}
+
+/** A new state plus what the user should be told about the change. */
+export interface Transition {
+	state: SessionState;
+	notices: string[];
+}
+
+/** @returns An empty session with default settings. */
+export const createSession = (): SessionState => ({
+	settings: { ...DEFAULT_SETTINGS, screws: [] },
+	measurements: [],
+	placed: [],
+	planned: [],
+	rounds: [],
+	fitted: null,
+	lineScan: null,
+	planSummary: null,
+	nextId: 1
+});
+
+/**
+ * @param state - Session.
+ * @returns The fitted model, or the starting guesses while nothing has been fitted.
+ */
+export const tapeModelOf = ({ fitted, settings }: SessionState): TapeModel =>
+	fitted
+		? { height: fitted.height, bridgingLength: fitted.bridgingLength }
+		: { height: settings.tapeHeight, bridgingLength: settings.bridgingLength };
+
+/**
+ * @param settings - Session settings.
+ * @returns What plans and flatness figures may subtract.
+ */
+export const planeFreedomOf = ({ allowTilt }: Settings): PlaneFreedom =>
+	allowTilt ? 'offset-and-tilt' : 'offset';
+
+/**
+ * @param state - Session.
+ * @param ids - Ids of placed pieces.
+ * @returns The pieces, in the order asked for.
+ */
+export const piecesById = (state: SessionState, ids: readonly number[]): PlacedPiece[] =>
+	ids.flatMap((id) => state.placed.filter((piece) => piece.id === id));
+
+/**
+ * @param state - Session.
+ * @returns The latest heights with the predicted rise of not yet measured tape added, or `null`
+ * without a measurement.
+ */
+export function effectiveHeights(state: SessionState): number[] | null {
+	const latest = state.measurements.at(-1);
+	if (!latest) return null;
+	const model = tapeModelOf(state);
+	const pending = state.placed.filter((piece) => piece.pending);
+	return latest.heights.map(
+		(height, i) => height + predictedRise(pending, latest.points[i], model)
+	);
+}
+
+/**
+ * @param state - Session.
+ * @returns How to turn the screws to remove the tilt, or `null` without a measurement.
+ */
+export function screwPlan(state: SessionState): ScrewAdjustment[] | null {
+	const latest = state.measurements.at(-1);
+	const heights = effectiveHeights(state);
+	if (!latest || !heights) return null;
+	const { screws, threadPitch, clockwiseRaises } = state.settings;
+	return screwAdjustments(screws, fitPlane(latest.points, heights), threadPitch, clockwiseRaises);
+}

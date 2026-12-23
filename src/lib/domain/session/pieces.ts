@@ -1,0 +1,73 @@
+/** @module Transitions on the pieces of tape. */
+import { ValidationError } from '../errors.ts';
+import type { Rect } from '../types.ts';
+import { dropStaleRounds, refit } from './fitting.ts';
+import type { SessionState, Transition } from './state.ts';
+
+/**
+ * @param state - Session.
+ * @param id - A planned piece; other ids are ignored.
+ * @returns The session with the piece placed and not yet measured.
+ */
+export function placePiece(state: SessionState, id: number): SessionState {
+	const piece = state.planned.find((planned) => planned.id === id);
+	if (!piece) return state;
+	return {
+		...state,
+		planned: state.planned.filter((planned) => planned !== piece),
+		placed: [...state.placed, { ...piece, pending: true }]
+	};
+}
+
+/**
+ * Removes a piece that has not been measured yet; measured pieces stay.
+ *
+ * @param state - Session.
+ * @param id - A placed piece.
+ * @returns The session without the piece and without anything that was measured on top of it.
+ */
+export function removePiece(state: SessionState, id: number): Transition {
+	if (!state.placed.some((piece) => piece.id === id && piece.pending))
+		return { state, notices: [] };
+	const { lineScan } = state;
+	const underBeforeScan = lineScan && !lineScan.after && lineScan.placedIdsBefore.includes(id);
+	return dropStaleRounds({
+		...state,
+		placed: state.placed.filter((piece) => piece.id !== id),
+		lineScan: underBeforeScan ? null : lineScan
+	});
+}
+
+/**
+ * Corrects the record of where a piece has been all along, so earlier rounds are refitted with it.
+ *
+ * @param state - Session.
+ * @param id - A placed piece; other ids are ignored.
+ * @param side - Which side to change.
+ * @param position - New position of that side in bed mm.
+ * @returns The corrected session.
+ * @throws {@link ValidationError} If the piece would have no area.
+ */
+export function movePieceSide(
+	state: SessionState,
+	id: number,
+	side: keyof Rect,
+	position: number
+): Transition {
+	const piece = state.placed.find((placed) => placed.id === id);
+	if (!piece) return { state, notices: [] };
+	const moved = { ...piece, [side]: position };
+	if (!(moved.x1 > moved.x0 && moved.y1 > moved.y0))
+		throw new ValidationError('Right must exceed left and back must exceed front');
+	const next = { ...state, placed: state.placed.map((p) => (p === piece ? moved : p)) };
+	const affected = state.rounds.filter((round) => round.addedIds.includes(id)).length;
+	if (!affected) return { state: next, notices: [] };
+	const refitted = refit(next);
+	return {
+		state: refitted.state,
+		notices: [
+			`✓${id} position corrected: refitting ${affected} earlier round(s) with the new position`,
+			...refitted.notices
+		]
+	};
+}
