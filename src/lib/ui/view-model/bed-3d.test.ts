@@ -194,6 +194,22 @@ describe('strip numbers', () => {
 		expect(placed[2]).toEqual([200, 100]);
 	});
 
+	it('stay inside the stage, and still apart', () => {
+		const stage = { width: 300, height: 200 };
+		const [first, second] = spreadLabels(
+			[
+				[299, 1],
+				[299, 1]
+			],
+			[],
+			stage
+		);
+		expect(first).toEqual([276, 12]);
+		expect(second[0]).toBeLessThanOrEqual(276);
+		expect(second[1]).toBeGreaterThanOrEqual(12);
+		expect(second).not.toEqual(first);
+	});
+
 	it('keep clear of labels that stay put', () => {
 		expect(spreadLabels([[100, 100]], [[100, 100]])).toEqual([[100, 78]]);
 	});

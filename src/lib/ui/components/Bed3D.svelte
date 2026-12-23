@@ -35,6 +35,8 @@
 	const ZOOM = 1.2;
 	/** Half the extra width of a height or edge label, in px. */
 	const WIDE = 24;
+	/** Middle of the exaggeration note, from the top, in px. */
+	const FACTOR_ROW = 16;
 	/** Below this width in px the card counts as narrow. */
 	const NARROW = 500;
 
@@ -96,8 +98,23 @@
 	const overlay = $derived.by(() => {
 		if (!scene || !frame) return null;
 		const at = (x: number, y: number, z = 0) => scene!.project(toWorld(bed, [x, y], z, factor));
-		const front = at(bed.bedWidth / 2, -EDGE_ROOM);
-		const left = at(-EDGE_ROOM, bed.bedDepth / 2);
+		const stage = { width: boxWidth, height };
+		// A label whose spot is out of the picture would point somewhere else if it were kept in.
+		const seen = ([x, y]: Point) => x >= 0 && y >= 0 && x <= stage.width && y <= stage.height;
+		const edges = [
+			{
+				name: 'front',
+				text: 'FRONT (you)',
+				at: at(bed.bedWidth / 2, -EDGE_ROOM),
+				from: at(bed.bedWidth / 2, 0)
+			},
+			{
+				name: 'left',
+				text: 'LEFT',
+				at: at(-EDGE_ROOM, bed.bedDepth / 2),
+				from: at(0, bed.bedDepth / 2)
+			}
+		].filter((edge) => seen(edge.from));
 		const spots = extremes?.spots;
 		const corners = extremes?.spots
 			? extremes.corners.map((corner) => ({ ...corner, name: 'corner' }))
@@ -109,36 +126,48 @@
 				? [{ ...spot, name }]
 				: [];
 		});
-		const marks = [...corners, ...inside].map(({ name, value, at: [x, y] }) => ({
-			key: `${name} ${x} ${y}`,
-			name,
-			low: value < 0,
-			text: (name === 'corner' ? '' : `${name} `) + signedHeight(value),
-			at: at(x, y, value)
-		}));
+		const marks = [...corners, ...inside]
+			.map(({ name, value, at: [x, y] }) => ({
+				key: `${name} ${x} ${y}`,
+				name,
+				low: value < 0,
+				text: (name === 'corner' ? '' : `${name} `) + signedHeight(value),
+				at: at(x, y, value)
+			}))
+			.filter((mark) => seen(mark.at));
+		// Where numbers overlap too much to read, a selection leaves only its own and the pointed one.
+		const only = boxWidth < NARROW && selected;
+		const shown = strips
+			.map((strip) => ({ ...strip, from: scene!.project(strip.label) }))
+			.filter(
+				(strip) =>
+					seen(strip.from) && (!only || strip.key === selected || strip.key === map.hovered)
+			);
 		// The names and heights matter most: the strip numbers move out of their way. These labels are
 		// wider than a number, so their ends are kept clear too.
-		const middles = strips.map((strip) => scene!.project(strip.label));
 		const wide = ([x, y]: Point, reach = WIDE): Point[] => [
 			[x - reach, y],
 			[x, y],
 			[x + reach, y]
 		];
-		const numbers = spreadLabels(middles, [
-			// The front edge has the longest name.
-			...wide(front, 2 * WIDE),
-			...[left, ...marks.map((mark) => mark.at)].flatMap((at) => wide(at))
-		]);
-		const placed = new Map(
-			strips.map((strip, i) => [strip.key, { ...strip, at: numbers[i], from: middles[i] }])
+		const numbers = spreadLabels(
+			shown.map((strip) => strip.from),
+			[
+				// The front edge has the longest name; the factor sits in the top left corner.
+				...edges.flatMap((edge) => wide(edge.at, edge.name === 'front' ? 2 * WIDE : WIDE)),
+				...marks.flatMap((mark) => wide(mark.at)),
+				...wide([2 * WIDE, FACTOR_ROW]),
+				...wide([5 * WIDE, FACTOR_ROW])
+			],
+			stage
 		);
+		const placed = new Map(shown.map((strip, i) => [strip.key, { ...strip, at: numbers[i] }]));
 		// The selected and then the highlighted number on top, as on the 2D map.
 		const badges = paintOrder(stackingOrder(app.groups), selected, map.hovered).flatMap(
 			({ key }) => placed.get(key) ?? []
 		);
 		return {
-			front,
-			left,
+			edges,
 			strips: badges,
 			spots: marks,
 			view: scene.view()
@@ -224,7 +253,10 @@
 		['−', 'Zoom out', () => scene?.zoom(ZOOM)]
 	] as const;
 
-	const place = ([x, y]: Point) => `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+	/** Centres a label on a point, but never lets it stick out of the stage. */
+	const place = ([x, y]: Point) =>
+		`translate(clamp(0px, calc(${x}px - 50%), calc(${boxWidth}px - 100%)), ` +
+		`clamp(0px, calc(${y}px - 50%), calc(${height}px - 100%)))`;
 </script>
 
 <svelte:window bind:innerWidth={windowWidth} bind:innerHeight={windowHeight} />
@@ -294,8 +326,9 @@
 							{/if}
 						{/each}
 					</svg>
-					<span class="edge front" style:transform={place(overlay.front)}>FRONT (you)</span>
-					<span class="edge left" style:transform={place(overlay.left)}>LEFT</span>
+					{#each overlay.edges as edge (edge.name)}
+						<span class="edge {edge.name}" style:transform={place(edge.at)}>{edge.text}</span>
+					{/each}
 					{#each overlay.spots as spot (spot.key)}
 						<span
 							class={['spot', spot.low ? 'low' : 'high', spot.name === 'corner' && 'corner']}
@@ -346,7 +379,11 @@
 			</button>
 			{#if app.groups.all.length}
 				<label title="Hide the strips to see the bed's shape; a selected strip stays visible">
-					<input type="checkbox" bind:checked={showStrips} />
+					<input
+						type="checkbox"
+						checked={showStrips}
+						onchange={(event) => (showStrips = event.currentTarget.checked)}
+					/>
 					Strips
 				</label>
 			{/if}

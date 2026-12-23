@@ -64,6 +64,7 @@ const NEAREST = 0.5;
 const FARTHEST = 1.5;
 const MAX_PIXEL_RATIO = 2;
 const FADED = 0.3;
+const PLANE = '#c0c5c9';
 /** How far outside the bed its edge names sit, in mm. */
 export const EDGE_ROOM = 14;
 /** Share of the canvas the bed fills at the start. */
@@ -272,16 +273,12 @@ function frame(group: Group, bed: BedSize): void {
 		corner(bedWidth, bedDepth),
 		corner(0, bedDepth)
 	];
+	// Painted first and hidden by everything drawn later, so that it never tints the surface.
 	const plane = triangles(
 		{ positions: [a, b, c, d].flat(), indices: [0, 1, 2, 0, 2, 3] },
-		new MeshBasicMaterial({
-			color: '#334',
-			opacity: 0.13,
-			transparent: true,
-			depthWrite: false,
-			side: DoubleSide
-		})
+		new MeshBasicMaterial({ color: PLANE, depthTest: false, depthWrite: false, side: DoubleSide })
 	);
+	plane.renderOrder = -1;
 	group.add(plane, line([a, b, c, d, a].flat(), { width: 1.5 }), line([...a, ...b], { width: 5 }));
 }
 

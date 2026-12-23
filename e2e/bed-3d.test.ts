@@ -40,8 +40,22 @@ test('three.js is loaded only once 3D is opened', async ({ page }) => {
 	expect(await loaded()).toContain('WebGLRenderer');
 });
 
+test('the build ships the licences of its bundled packages', async ({ request }) => {
+	const text = await (await request.get('/third-party-licenses.txt')).text();
+	for (const name of ['svelte', 'three', 'katex']) expect(text).toContain(`## ${name} - `);
+	expect(text).toContain('three.js authors');
+});
+
 test('switches to 3D and back, and shows what each mode shows', async ({ page }) => {
 	await importText(page, OVERLAPPING);
+	// Its own switch by the heading, apart from the choice of what to colour by.
+	const toggle = page.locator('#mapCard .head').getByRole('radiogroup', { name: 'Map or 3D view' });
+	await expect(toggle.getByRole('radio')).toHaveCount(2);
+	await toggle.getByRole('radio', { name: '2D' }).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(canvas(page)).toHaveAttribute('data-ready');
+	await page.keyboard.press('ArrowLeft');
+	await expect(page.locator('#bed')).toBeVisible();
 	await expect(option(page, '2D')).toBeChecked();
 	await show3d(page);
 	await expect(page.locator('#bed')).toHaveCount(0);
@@ -170,8 +184,54 @@ test('without WebGL it says so and offers 2D', async ({ page }) => {
 	await expect(page.locator('#bed')).toBeVisible();
 });
 
+/** Labels over the canvas that stick out of the stage. */
+const clipped = (page: Page) =>
+	page.locator('.bed3d .stage').evaluate((stage) => {
+		const box = stage.getBoundingClientRect();
+		const labels = [...stage.querySelectorAll('.over > span')];
+		const out = labels.filter((label) => {
+			const { left, right, top, bottom } = label.getBoundingClientRect();
+			return (
+				left < box.left - 0.5 ||
+				right > box.right + 0.5 ||
+				top < box.top - 0.5 ||
+				bottom > box.bottom + 0.5
+			);
+		});
+		return { count: labels.length, out: out.map((label) => label.textContent!.trim()) };
+	});
+
 test.describe('phone', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test('every label stays whole inside the view, also after turning and zooming', async ({
+		page
+	}) => {
+		await page.locator('#bMeshExample').tap();
+		await page.locator('#bMeshRead').tap();
+		await show3d(page);
+		const check = async () => {
+			const { count, out } = await clipped(page);
+			expect(count).toBeGreaterThan(0);
+			expect(out).toEqual([]);
+		};
+		await check();
+		for (const name of ['Turn left', 'Zoom in', 'Turn right', 'Tilt: look from lower down'])
+			for (let i = 0; i < 3; i++) {
+				await page.getByRole('button', { name }).tap();
+				await check();
+			}
+	});
+
+	test('with a strip selected only its number is shown', async ({ page }) => {
+		await page.locator('#bMeshExample').tap();
+		await page.locator('#bMeshRead').tap();
+		await show3d(page);
+		const numbers = page.locator('.bed3d .number');
+		expect(await numbers.count()).toBeGreaterThan(5);
+		await page.locator('#bSelStart').tap();
+		await expect(numbers).toHaveText(['1']);
+	});
 
 	test('one finger scrolls the page, two turn the bed, a tap selects', async ({ page }) => {
 		await importText(page, OVERLAPPING);

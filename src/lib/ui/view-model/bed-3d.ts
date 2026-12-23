@@ -269,20 +269,37 @@ const NEARBY = [-3, -2, -1, 0, 1, 2, 3]
 	.flatMap((i) => [-3, -2, -1, 0, 1, 2, 3].map((j) => [i * LABEL_WIDTH, j * LABEL_HEIGHT]))
 	.sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
 
+/** How close to the stage's edge the middle of a number may come. */
+const EDGE_X = 24;
+const EDGE_Y = 12;
+
 /**
  * Moves strip numbers that would cover each other to the nearest free place.
  *
  * @param middles - Where each number wants to be, in screen px.
  * @param fixed - Middles of other labels, which stay where they are.
+ * @param stage - Size of the drawing; numbers stay inside it.
  * @returns Where to put them, in the same order.
  */
-export function spreadLabels(middles: readonly Point[], fixed: readonly Point[] = []): Point[] {
+export function spreadLabels(
+	middles: readonly Point[],
+	fixed: readonly Point[] = [],
+	stage = { width: Infinity, height: Infinity }
+): Point[] {
 	const taken = [...fixed];
-	const free = (x: number, y: number) =>
+	const inside = stage.width < Infinity;
+	const clamp = (value: number, edge: number, size: number) =>
+		inside ? Math.min(size - edge, Math.max(edge, value)) : value;
+	const keep = ([x, y]: Point): Point => [
+		clamp(x, EDGE_X, stage.width),
+		clamp(y, EDGE_Y, stage.height)
+	];
+	const free = ([x, y]: Point) =>
 		taken.every(([a, b]) => Math.abs(a - x) >= LABEL_WIDTH || Math.abs(b - y) >= LABEL_HEIGHT);
-	for (const [x, y] of middles) {
-		const [dx, dy] = NEARBY.find(([i, j]) => free(x + i, y + j)) ?? [0, 0];
-		taken.push([x + dx, y + dy]);
+	for (const middle of middles) {
+		const [x, y] = keep(middle);
+		const places = NEARBY.map(([i, j]) => keep([x + i, y + j]));
+		taken.push(places.find(free) ?? [x, y]);
 	}
 	return taken.slice(fixed.length);
 }
