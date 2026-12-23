@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `printer.cfg`, Moonraker JSON), Marlin (bilinear, UBL, mesh bed leveling), Prusa `G81`,
   RepRapFirmware `heightmap.csv` or a plain grid of heights.
 - An example mesh, to try the app without a printer.
+- Pointing at a strip's number highlights that strip, on the map even where others lie over it, and
+  in the "sticks on top of" notes.
 - "Unmark all placed" puts every strip not yet measured back into the plan.
 - "Start over" by the bed map clears measurements and strips and keeps all settings. "Reset session"
   is now "Reset everything".

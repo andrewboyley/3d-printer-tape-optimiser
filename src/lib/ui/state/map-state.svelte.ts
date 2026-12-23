@@ -1,4 +1,6 @@
 /** @module What the user looks at on the map: view mode, hovered and selected strip. */
+import type { Attachment } from 'svelte/attachments';
+import { on } from 'svelte/events';
 import { placeStrip, unplaceStrip } from '../../application/pieces.ts';
 import { heightMapOf, type MapMode } from '../view-model/height-map.ts';
 import { steppedKey, type StripGroup } from '../view-model/strips.ts';
@@ -35,6 +37,37 @@ export class MapState {
 	/** The selected strip, if it still exists. */
 	get selected(): StripGroup | undefined {
 		return this.app.groups.all.find((group) => group.key === this.selectedKey);
+	}
+
+	/**
+	 * Highlights a strip while its element is under the mouse or has keyboard focus, and no longer
+	 * once the element is gone.
+	 *
+	 * @param key - The element's strip.
+	 * @returns An attachment for the element.
+	 */
+	highlight(key: () => string): Attachment<HTMLElement> {
+		return (node) => {
+			let shown: string | null = null;
+			const show = () => (this.hovered = shown = key());
+			const hide = () => {
+				if (!shown) return;
+				shown = null;
+				// Back to the card around it, if the mouse is still there.
+				const card = node.parentElement?.closest<HTMLElement>('[data-hi]');
+				this.hovered = card?.matches(':hover') ? card.dataset.hi! : null;
+			};
+			const off = [
+				on(node, 'pointerenter', (event) => event.pointerType === 'mouse' && show()),
+				on(node, 'pointerleave', hide),
+				on(node, 'focus', () => node.matches(':focus-visible') && show()),
+				on(node, 'blur', hide)
+			];
+			return () => {
+				for (const stop of off) stop();
+				if (shown && this.hovered === shown) this.hovered = null;
+			};
+		};
 	}
 
 	/** Forgets what was looked at, for a new bed. */

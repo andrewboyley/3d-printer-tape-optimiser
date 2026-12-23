@@ -14,6 +14,7 @@
 	} from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import PositionEditor from './PositionEditor.svelte';
+	import StripNote from './StripNote.svelte';
 
 	let { group }: { group: StripGroup } = $props();
 	const { app, map } = useUi();
@@ -34,13 +35,13 @@
 	style:--c={group.colour}
 	data-hi={group.key}
 	onclick={click}
-	onpointerenter={(event) => event.pointerType === 'mouse' && (map.hovered = group.key)}
-	onpointerleave={() => (map.hovered = null)}
+	{@attach map.highlight(() => group.key)}
 >
 	<button
 		class="num"
 		aria-label="Select strip {group.label}"
 		aria-pressed={selected}
+		{@attach map.highlight(() => group.key)}
 		title={group.placed ? 'Placed; click to show it on the map' : 'Show this strip on the map'}
 		onclick={() => map.toggle(group.key)}
 	>
@@ -53,7 +54,11 @@
 		<div class="where" title="Strip's left and front sides, from the bed's left and front edges">
 			left <b>{text.left}</b> · front <b>{text.front}</b> <span class="muted">mm</span>
 		</div>
-		{#if text.notes.length}<div class="note">{text.notes.join(' · ')}</div>{/if}
+		{#if text.notes.length}
+			<div class="note">
+				{#each text.notes as note, i (i)}{i ? ' · ' : ''}<StripNote {note} />{/each}
+			</div>
+		{/if}
 		{#if group.placed}
 			{#if isPending(group)}
 				<div class="note">

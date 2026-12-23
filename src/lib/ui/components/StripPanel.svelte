@@ -8,6 +8,7 @@
 	import { describeStrip, numberText, placeButtonText, undoIds } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import StripFigures from './StripFigures.svelte';
+	import StripNote from './StripNote.svelte';
 	import UnmarkAllButton from './UnmarkAllButton.svelte';
 
 	const { app, map } = useUi();
@@ -73,7 +74,9 @@
 		{/if}
 		{#if selected}
 			<StripFigures figures={map.figures(selected)} />
-			{#each notes as note (note)}<div class="note">{note}</div>{/each}
+			{#each notes as note, i (i)}
+				<div class="note"><StripNote {note} /></div>
+			{/each}
 		{:else if next}
 			<span class="muted">Or tap a strip on the map to see its details.</span>
 		{/if}

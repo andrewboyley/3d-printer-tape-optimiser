@@ -32,7 +32,10 @@ import {
 	stepperText,
 	undoIds,
 	stripAt,
-	stackingNotes
+	paintOrder,
+	stripUnder,
+	stackingNotes,
+	type Note
 } from './strips.ts';
 import { stripTooltip } from './tooltip.ts';
 
@@ -55,6 +58,40 @@ const session = (
 	placed: SessionState['placed'],
 	rounds: SessionState['rounds'] = []
 ): SessionState => ({ ...createSession(), placed, rounds });
+
+const noteText = ({ before, strips, after }: Note) =>
+	before + strips.map((group) => group.label).join(', ') + after;
+
+describe('pointing at the map', () => {
+	/** Badges of ✓1 and 2 overlap at x 8–10; both rectangles are elsewhere. */
+	const badge = (key: string, left: number) => ({ key, left, top: 0, width: 10, height: 10 });
+	const [two, three, one] = groups.all;
+	const badges = [badge(one.key, 0), badge(two.key, 8)];
+	/** Under strip 3, the topmost there. */
+	const bed = [60, 35] as const;
+
+	it('takes a strip number before the rectangle on top', () => {
+		expect(stripAt(groups, bed)).toBe(three);
+		expect(stripUnder(groups, badges, [2, 2], bed)).toBe(one);
+		expect(stripUnder(groups, badges, [50, 50], bed)).toBe(three);
+	});
+
+	it('takes the number painted on top, and it stays there once highlighted', () => {
+		const overlap = [9, 5] as const;
+		const hit = stripUnder(groups, badges, overlap, bed)!;
+		expect(hit).toBe(two);
+		const order = paintOrder([one, two, three], null, one.key);
+		expect(order).toEqual([two, three, one]);
+		const repainted = order.map((group) => badge(group.key, group === one ? 0 : 8));
+		expect(stripUnder(groups, repainted, overlap, bed)).toBe(one);
+		expect(stripUnder(groups, repainted, overlap, bed)).toBe(one);
+	});
+
+	it('paints the selected strip above the rest and the hovered one above that', () => {
+		expect(paintOrder([one, two, three], one.key, two.key)).toEqual([three, one, two]);
+		expect(paintOrder([one, two, three], one.key, one.key)).toEqual([two, three, one]);
+	});
+});
 
 describe('strips', () => {
 	it('stacks identical rectangles and labels them by their number', () => {
@@ -110,7 +147,8 @@ describe('strips', () => {
 	});
 
 	it('describes size, layers, half width and overlaps', () => {
-		expect(describeStrip(groups.planned[1], groups, 48)).toEqual({
+		const described = describeStrip(groups.planned[1], groups, 48);
+		expect({ ...described, notes: described.notes.map(noteText) }).toEqual({
 			size: '100 × 24 mm, runs left ↔ right',
 			left: '50',
 			front: '30',
@@ -119,7 +157,9 @@ describe('strips', () => {
 	});
 
 	it('says which strips go on top later', () => {
-		expect(describeStrip(groups.placed[0], groups, 48).notes).toEqual(['2, 3 go on top later']);
+		const [note] = describeStrip(groups.placed[0], groups, 48).notes;
+		expect(noteText(note)).toBe('2, 3 go on top later');
+		expect(note.strips).toEqual(groups.planned);
 	});
 
 	it('fills the tooltip with position, heights and raise', () => {
@@ -383,7 +423,7 @@ describe('guide labels', () => {
 
 describe('stacking notes', () => {
 	it('names what is below and what comes later', () => {
-		expect(stackingNotes(groups.planned[0], groups)).toEqual([
+		expect(stackingNotes(groups.planned[0], groups).map(noteText)).toEqual([
 			'sticks on top of ✓1',
 			'3 goes on top later'
 		]);

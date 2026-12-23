@@ -28,7 +28,7 @@ const audit = (page: Page) =>
 			.filter((e) => e.checkVisibility())
 			.map((e) => ({
 				name: e.id || e.getAttribute('aria-label') || e.textContent!.trim().slice(0, 30),
-				term: e.matches('summary.term'),
+				term: e.matches('summary.term, button.ref'),
 				square: e.matches('details.i > summary:not(.term), header a'),
 				box: e.getBoundingClientRect()
 			}));

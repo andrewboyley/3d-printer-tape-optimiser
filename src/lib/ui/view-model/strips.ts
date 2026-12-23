@@ -4,6 +4,7 @@ import { rectKey } from '../../domain/session/numbering.ts';
 import { unmarkablePieces } from '../../domain/session/pieces.ts';
 import type { PlacedPiece, SessionState } from '../../domain/session/state.ts';
 import type { Piece, Point, Rect } from '../../domain/types.ts';
+import type { Box } from './map-geometry.ts';
 
 const PALETTE = [
 	'#1f77b4',
@@ -150,6 +151,41 @@ export const stripAt = (groups: StripGroups, [x, y]: Point): StripGroup | undefi
 	);
 
 /**
+ * @param order - Strips bottom first.
+ * @param selected - The selected key, if any.
+ * @param hovered - The highlighted key, if any.
+ * @returns The order their numbers are painted in: the selected and then the highlighted one last.
+ */
+export function paintOrder(
+	order: readonly StripGroup[],
+	selected: string | null,
+	hovered: string | null
+): StripGroup[] {
+	const rank = ({ key }: StripGroup) => (key === hovered ? 2 : key === selected ? 1 : 0);
+	return order.toSorted((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * @param groups - All strips.
+ * @param badges - The strips' painted numbers in paint order, in canvas px.
+ * @param at - Pointer position in canvas px.
+ * @param point - The same position on the bed.
+ * @returns The strip whose number is there, the one painted on top first; else the topmost strip.
+ */
+export function stripUnder(
+	groups: StripGroups,
+	badges: readonly (Box & { key: string })[],
+	[x, y]: Point,
+	point: Point
+): StripGroup | undefined {
+	const badge = badges.findLast(
+		({ left, top, width, height }) =>
+			x >= left && x <= left + width && y >= top && y <= top + height
+	);
+	return badge ? groups.all.find((group) => group.key === badge.key) : stripAt(groups, point);
+}
+
+/**
  * @param groups - In stepping order.
  * @param selected - Currently selected key.
  * @param direction - Forwards or backwards.
@@ -228,29 +264,36 @@ export interface StripDescription {
 	left: string;
 	/** Front side from the FRONT edge. */
 	front: string;
-	notes: string[];
+	notes: Note[];
 }
 
 const overlaps = (a: Rect, b: Rect): boolean =>
 	a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+/** A remark about a strip: text, and the other strips it names in the middle of it. */
+export interface Note {
+	before: string;
+	strips: StripGroup[];
+	after: string;
+}
 
 /**
  * @param group - A strip.
  * @param groups - All strips.
  * @returns What it sticks on top of, and what goes on top of it later.
  */
-export function stackingNotes(group: StripGroup, groups: StripGroups): string[] {
+export function stackingNotes(group: StripGroup, groups: StripGroups): Note[] {
 	const order = stackingOrder(groups);
 	const at = order.findIndex((other) => other.key === group.key);
 	const overlapping = (others: StripGroup[]) =>
-		others
-			.filter((other) => other.key !== group.key && overlaps(group.rect, other.rect))
-			.map((other) => other.label);
+		others.filter((other) => other.key !== group.key && overlaps(group.rect, other.rect));
 	const under = overlapping(order.slice(0, at));
 	const over = overlapping(order.slice(at + 1));
 	return [
-		...(under.length ? [`sticks on top of ${under.join(', ')}`] : []),
-		...(over.length ? [`${over.join(', ')} ${over.length > 1 ? 'go' : 'goes'} on top later`] : [])
+		...(under.length ? [{ before: 'sticks on top of ', strips: under, after: '' }] : []),
+		...(over.length
+			? [{ before: '', strips: over, after: ` ${over.length > 1 ? 'go' : 'goes'} on top later` }]
+			: [])
 	];
 }
 
@@ -266,15 +309,17 @@ export function describeStrip(
 	rollWidth: number
 ): StripDescription {
 	const shape = stripShape(group.rect, rollWidth);
-	const notes = [
+	const remarks = [
 		shape.halfWidth && 'half width: cut the roll lengthwise',
-		group.items.length > 1 && `${group.items.length} layers stacked exactly on top of each other`,
-		...stackingNotes(group, groups)
+		group.items.length > 1 && `${group.items.length} layers stacked exactly on top of each other`
 	];
+	const notes = remarks
+		.filter((text) => text !== false)
+		.map((before): Note => ({ before, strips: [], after: '' }));
 	return {
 		size: `${shape.length} × ${shape.width} mm, runs ${shape.direction}`,
 		left: formatPosition(group.rect.x0),
 		front: formatPosition(group.rect.y0),
-		notes: notes.filter((note) => note !== false)
+		notes: [...notes, ...stackingNotes(group, groups)]
 	};
 }
