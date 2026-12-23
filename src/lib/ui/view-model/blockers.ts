@@ -67,7 +67,7 @@ function lineAfterReason(context: AppContext): string {
 	const unmeasured = measurementBlocker(context.store.state);
 	if (unmeasured) return unmeasured;
 	if (!lineScan) return "measure 'before' first";
-	if (lineScan.after) return 'already calibrated';
+	if (lineScan.after) return 'line already measured';
 	return piecesSinceLineScan(context.store.state).length
 		? ''
 		: `mark strip ${lineStripNumber(context.store.state)} placed first`;

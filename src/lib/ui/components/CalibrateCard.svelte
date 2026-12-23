@@ -1,10 +1,11 @@
 <!--
-	@component Step 3: line scan before and after sticking the first strip. No props.
+	@component Step 3, optional: line scan before and after sticking the first strip. No props.
 -->
 <script lang="ts">
 	import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 	import { lineScanPoints } from '../../domain/sampling.ts';
 	import { lineScanOpen, lineStripNumber } from '../../domain/session/state.ts';
+	import { fitRows } from '../view-model/reports.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -23,17 +24,17 @@
 	});
 </script>
 
-<StepCard step={3} title="Calibrate with the first piece" infoLabel="About calibration">
+<StepCard step={3} title="Calibrate with a line scan (optional)" infoLabel="About the line scan">
 	{#snippet info()}
-		{printerControl ? 'Recommended once. Measures' : 'With a connected printer, this measures'} a line
-		(5 mm steps) across the next strip before and after you stick it down, then fits the real tape height
-		and how far the build plate spreads it.
+		You can skip this: measuring the whole bed again after the first strips is more reliable. A line
+		scan probes one line across the next strip before and after you stick it down. It gives an early
+		check of the tape figures from one strip, but a single line is easily misled by probe noise, so
+		only use it with a steady probe.
 	{/snippet}
 	{#if printerControl}
 		<CommandGroup>
 			<CommandButton
 				id="bLineBefore"
-				primary={!app.session.lineScan}
 				why={app.blockers.lineBefore}
 				hint="Probes a line across {strip} before you stick it on"
 				onclick={() => app.measure(measureLineBefore)}
@@ -50,15 +51,19 @@
 		</CommandGroup>
 		<div id="lineInfo" title="Line-scan progress">
 			{#if app.session.lineScan?.after}
-				<span class="ok">Calibrated. See the line plot under the bed map.</span>
+				{#if fitRows(app.session).some((row) => row.kind === 'line' && !row.used)}
+					<span class="warn">Line measured but not used: see step 2.</span>
+				{:else}
+					<span class="ok">Line measured. See the line plot under the bed map.</span>
+				{/if}
 			{:else}
 				{lineInfo}
 			{/if}
 		</div>
 	{:else}
 		<div class="muted">
-			Line-scan calibration needs a connected printer, so skip this step. The plan uses the default
-			tape model, refined by the new mesh you paste after taping.
+			The line scan needs a connected printer, so skip this step. The plan uses your starting
+			guesses, refined by the new mesh you paste after taping.
 		</div>
 	{/if}
 </StepCard>

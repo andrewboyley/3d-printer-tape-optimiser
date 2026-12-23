@@ -1,5 +1,6 @@
 /** @module The five-step progress tracker: which step is next and what to do there. */
 import type { PrinterReadiness } from '../../application/guards.ts';
+import { owedMeasurement } from '../../domain/session/fitting.ts';
 import {
 	hasMeasurement,
 	isCalibrated,
@@ -16,7 +17,7 @@ import {
 export const STRIPS_BEFORE_REMEASURE = 4;
 
 /** How a step is shown. */
-export type StepState = 'current' | 'done' | 'locked' | 'todo';
+export type StepState = 'current' | 'done' | 'locked' | 'optional' | 'todo';
 
 /** One entry of the tracker. */
 export interface Step {
@@ -34,12 +35,13 @@ export interface Progress {
 	next: string;
 	/** What an empty bed map asks for. */
 	emptyMap: string;
-	/** Enough of a guessed plan is stuck: measuring is advised before more goes on. */
+	/** Measuring is advised before more tape goes on. */
 	measureNow: boolean;
 }
 
 const PEELED = 'Tape peeled off? Start over and measure again.';
 const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
+const LINE_SCAN = 3;
 
 /**
  * @param state - Session.
@@ -51,7 +53,8 @@ export function progressOf(state: SessionState, printer: PrinterReadiness): Prog
 	const locked = stepsLocked(state, printer);
 	const [current, next] = nextAction(state, printer);
 	const steps = NAMES.map((name, i): Step => {
-		const resting = done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
+		const open = i + 1 === LINE_SCAN ? 'optional' : 'todo';
+		const resting = done[i] ? 'done' : locked[i] ? 'locked' : open;
 		return {
 			number: i + 1,
 			name,
@@ -59,7 +62,9 @@ export function progressOf(state: SessionState, printer: PrinterReadiness): Prog
 			state: i + 1 === current ? 'current' : resting
 		};
 	});
-	const measureNow = remeasure(state, printer)?.left === 0;
+	const scanning = !printer.offline && lineScanOpen(state);
+	const measureNow =
+		remeasure(state, printer)?.left === 0 || (!scanning && !!owedMeasurement(state));
 	return { steps, current, next, emptyMap: emptyMapText(printer), measureNow };
 }
 
@@ -103,7 +108,8 @@ function stepsDone(state: SessionState, { offline }: PrinterReadiness): boolean[
 	return [
 		measured,
 		measured && !!state.planSummary,
-		isCalibrated(state),
+		// A scan whose result was not believed leaves the step open.
+		!!state.fitted,
 		!!state.planSummary && !planned && state.placed.length > 0 && !scanOpen,
 		state.rounds.length > 0 && !pending && !planned
 	];
@@ -139,8 +145,11 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		];
 	}
 	if (!state.planSummary) return [2, 'press Re-plan.'];
-	if (!offline && planned.length && !placed.length && !isCalibrated(state))
-		return [3, 'press "1. Measure before" (or skip: place the tape in step 4).'];
+	if (owedMeasurement(state))
+		return [
+			5,
+			`${measureAgain(state, printer)}${planned.length ? ', before adding more tape' : ''}.`
+		];
 	const first = remeasure(state, printer);
 	if (first?.left === 0)
 		return [

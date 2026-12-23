@@ -30,6 +30,16 @@ export interface BridgingSearch {
 	step: number;
 }
 
+/**
+ * What the fit is pulled towards. The less the measurements can tell, the more this decides.
+ */
+export interface FitPrior extends TapeModel {
+	/** How far off the height may well be, as a fraction of it. */
+	heightSpread: number;
+	/** How far off ℓ may well be, as a natural logarithm of the ratio. */
+	lengthSpread: number;
+}
+
 const DEFAULT_SEARCH: BridgingSearch = { min: 5, max: 100, step: 2.5 };
 const PLANE_TERMS = 3;
 const RIDGE = 1e-9;
@@ -43,20 +53,36 @@ const RIDGE = 1e-9;
  */
 export function fitTapeModel(
 	rounds: readonly FitRound[],
-	search: BridgingSearch = DEFAULT_SEARCH
+	search: BridgingSearch = DEFAULT_SEARCH,
+	prior?: FitPrior
 ): FittedModel | null {
 	if (!rounds.length) return null;
-	let best: { bridgingLength: number; height: number; error: number; samples: number } | null =
-		null;
+	// The noise of the measurements, as the unrestricted fit sees it: none leaves the prior no say.
+	const noise = prior ? fitTapeModel(rounds, search)!.rms : 0;
+	let best: (TapeModel & { error: number; score: number; samples: number }) | null = null;
 	for (let length = search.min; length <= search.max + 1e-9; length += search.step) {
 		const rows = designRows(rounds, length);
-		const solution = leastSquares(rows);
-		const error = rows.reduce((sum, { coefficients, target }) => {
-			const predicted = coefficients.reduce((total, x, j) => total + x * solution[j], 0);
-			return sum + (target - predicted) ** 2;
-		}, 0);
-		if (!best || error < best.error)
-			best = { bridgingLength: length, height: solution[0], error, samples: rows.length };
+		const pull = prior ? [heightPull(rows, prior, noise)] : [];
+		const solution = leastSquares([...rows, ...pull]);
+		const squares = (some: readonly Row[]) =>
+			some.reduce((sum, { coefficients, target }) => {
+				const predicted = coefficients.reduce((total, x, j) => total + x * solution[j], 0);
+				return sum + (target - predicted) ** 2;
+			}, 0);
+		const error = squares(rows);
+		const score = prior
+			? error +
+				squares(pull) +
+				(noise * (Math.log(length / prior.bridgingLength) / prior.lengthSpread)) ** 2
+			: error;
+		if (!best || score < best.score)
+			best = {
+				bridgingLength: length,
+				height: solution[0],
+				error,
+				score,
+				samples: rows.length
+			};
 	}
 	if (!best) return null;
 	return {
@@ -65,6 +91,13 @@ export function fitTapeModel(
 		rms: Math.sqrt(best.error / best.samples),
 		sampleCount: best.samples
 	};
+}
+
+/** The prior on h as one more equation, weighted like a measurement with the same noise. */
+function heightPull(rows: readonly Row[], prior: FitPrior, noise: number): Row {
+	const coefficients = new Array<number>(rows[0]?.coefficients.length ?? 1).fill(0);
+	coefficients[0] = noise / (prior.heightSpread * prior.height);
+	return { coefficients, target: noise / prior.heightSpread };
 }
 
 interface Row {

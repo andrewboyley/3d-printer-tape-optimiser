@@ -1,0 +1,386 @@
+
+### Line scan, noise 0.003
+h error median/90th, ℓ error median/90th, % rejected
+-- guess right
+none                   h 0/0  ℓ 0/0  rej -
+old app                h 32/198  ℓ 17/58  rej 8
+limits h 0.67-1.5      h 1/30  ℓ 0/25  rej 49
+limits h 0.5-1.6       h 8/40  ℓ 8/25  rej 40
+pull h .2              h 5/15  ℓ 8/17  rej 0
+pull h .25 (chosen)    h 7/19  ℓ 8/25  rej 0
+pull h .3              h 9/24  ℓ 8/17  rej 0
+pull h .25, l .5       h 7/20  ℓ 8/25  rej 0
+chosen + bowl 0.3      h 0/6  ℓ 0/8  rej 84
+chosen + bowl 0.6      h 0/12  ℓ 0/17  rej 70
+-- off 20%
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 33/254  ℓ 17/77  rej 9
+limits h 0.67-1.5      h 17/27  ℓ 17/25  rej 58
+limits h 0.5-1.6       h 20/35  ℓ 17/25  rej 47
+pull h .2              h 17/30  ℓ 10/25  rej 0
+pull h .25 (chosen)    h 16/32  ℓ 6/25  rej 0
+pull h .3              h 15/34  ℓ 10/25  rej 0
+pull h .25, l .5       h 16/33  ℓ 10/32  rej 0
+chosen + bowl 0.3      h 17/25  ℓ 17/25  rej 77
+chosen + bowl 0.6      h 17/25  ℓ 17/25  rej 63
+-- off 50%
+none                   h 100/100  ℓ 100/100  rej -
+old app                h 36/585  ℓ 33/122  rej 13
+limits h 0.67-1.5      h 54/100  ℓ 33/100  rej 84
+limits h 0.5-1.6       h 33/100  ℓ 33/100  rej 67
+pull h .2              h 36/96  ℓ 17/83  rej 8
+pull h .25 (chosen)    h 37/95  ℓ 17/83  rej 9
+pull h .3              h 37/96  ℓ 17/100  rej 12
+pull h .25, l .5       h 36/100  ℓ 17/50  rej 6
+chosen + bowl 0.3      h 33/100  ℓ 33/100  rej 61
+chosen + bowl 0.6      h 33/100  ℓ 33/100  rej 50
+-- tape 2x entered
+none                   h 50/50  ℓ 0/0  rej -
+old app                h 22/79  ℓ 8/33  rej 3
+limits h 0.67-1.5      h 50/50  ℓ 0/17  rej 85
+limits h 0.5-1.6       h 50/50  ℓ 0/17  rej 80
+pull h .2              h 40/50  ℓ 17/25  rej 8
+pull h .25 (chosen)    h 41/50  ℓ 17/25  rej 20
+pull h .3              h 42/50  ℓ 8/17  rej 28
+pull h .25, l .5       h 40/50  ℓ 17/25  rej 19
+chosen + bowl 0.3      h 50/50  ℓ 0/0  rej 93
+chosen + bowl 0.6      h 50/50  ℓ 0/17  rej 83
+-- tape 0.4x entered
+none                   h 150/150  ℓ 0/0  rej -
+old app                h 135/1615  ℓ 33/233  rej 19
+limits h 0.67-1.5      h 150/150  ℓ 0/17  rej 86
+limits h 0.5-1.6       h 150/150  ℓ 0/33  rej 77
+pull h .2              h 132/152  ℓ 33/58  rej 0
+pull h .25 (chosen)    h 123/152  ℓ 33/58  rej 1
+pull h .3              h 113/153  ℓ 25/50  rej 4
+pull h .25, l .5       h 137/156  ℓ 42/75  rej 1
+chosen + bowl 0.3      h 150/150  ℓ 0/42  rej 72
+chosen + bowl 0.6      h 150/150  ℓ 0/42  rej 59
+-- bed +0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 51/85  ℓ 31/72  rej 23
+limits h 0.67-1.5      h 25/25  ℓ 17/25  rej 89
+limits h 0.5-1.6       h 25/45  ℓ 17/27  rej 74
+pull h .2              h 23/38  ℓ 18/46  rej 11
+pull h .25 (chosen)    h 25/42  ℓ 18/46  rej 15
+pull h .3              h 25/45  ℓ 17/38  rej 20
+pull h .25, l .5       h 22/43  ℓ 27/88  rej 11
+chosen + bowl 0.3      h 25/33  ℓ 18/27  rej 66
+chosen + bowl 0.6      h 25/35  ℓ 18/35  rej 57
+-- bed -0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 112/696  ℓ 25/88  rej 18
+limits h 0.67-1.5      h 21/25  ℓ 17/25  rej 90
+limits h 0.5-1.6       h 25/25  ℓ 17/25  rej 87
+pull h .2              h 25/61  ℓ 15/25  rej 5
+pull h .25 (chosen)    h 26/67  ℓ 15/25  rej 10
+pull h .3              h 25/74  ℓ 15/25  rej 15
+pull h .25, l .5       h 26/69  ℓ 15/25  rej 10
+chosen + bowl 0.3      h 20/25  ℓ 17/25  rej 96
+chosen + bowl 0.6      h 20/25  ℓ 17/25  rej 92
+-- bed +0.02
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 40/144  ℓ 24/67  rej 9
+limits h 0.67-1.5      h 25/27  ℓ 17/25  rej 68
+limits h 0.5-1.6       h 25/37  ℓ 17/27  rej 53
+pull h .2              h 18/29  ℓ 15/35  rej 0
+pull h .25 (chosen)    h 18/31  ℓ 11/35  rej 1
+pull h .3              h 19/34  ℓ 11/31  rej 4
+pull h .25, l .5       h 19/31  ℓ 17/44  rej 2
+chosen + bowl 0.3      h 17/25  ℓ 17/25  rej 66
+chosen + bowl 0.6      h 17/26  ℓ 17/25  rej 51
+
+### Mesh after four strips, noise 0.003
+h error median/90th, ℓ error median/90th, % rejected
+-- guess right
+none                   h 0/0  ℓ 0/0  rej -
+old app                h 2/13  ℓ 0/8  rej 0
+limits h 0.67-1.5      h 2/12  ℓ 0/8  rej 2
+limits h 0.5-1.6       h 2/13  ℓ 0/8  rej 1
+pull h .2              h 2/10  ℓ 0/8  rej 0
+pull h .25 (chosen)    h 2/11  ℓ 0/8  rej 0
+pull h .3              h 2/12  ℓ 0/8  rej 0
+pull h .25, l .5       h 2/11  ℓ 0/8  rej 0
+chosen + bowl 0.3      h 2/10  ℓ 0/8  rej 5
+chosen + bowl 0.6      h 2/10  ℓ 0/8  rej 4
+-- off 20%
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 5/13  ℓ 4/6  rej 0
+limits h 0.67-1.5      h 5/13  ℓ 4/10  rej 4
+limits h 0.5-1.6       h 5/13  ℓ 4/6  rej 1
+pull h .2              h 5/13  ℓ 4/6  rej 0
+pull h .25 (chosen)    h 5/12  ℓ 4/6  rej 0
+pull h .3              h 5/11  ℓ 4/6  rej 0
+pull h .25, l .5       h 5/12  ℓ 4/6  rej 0
+chosen + bowl 0.3      h 5/13  ℓ 4/6  rej 4
+chosen + bowl 0.6      h 5/12  ℓ 4/6  rej 2
+-- off 50%
+none                   h 100/100  ℓ 100/100  rej -
+old app                h 2/24  ℓ 0/17  rej 0
+limits h 0.67-1.5      h 38/100  ℓ 33/100  rej 69
+limits h 0.5-1.6       h 7/100  ℓ 6/100  rej 34
+pull h .2              h 7/100  ℓ 6/100  rej 19
+pull h .25 (chosen)    h 7/100  ℓ 6/100  rej 24
+pull h .3              h 8/100  ℓ 6/100  rej 26
+pull h .25, l .5       h 8/100  ℓ 6/100  rej 23
+chosen + bowl 0.3      h 9/100  ℓ 6/100  rej 36
+chosen + bowl 0.6      h 7/100  ℓ 6/100  rej 28
+-- tape 2x entered
+none                   h 50/50  ℓ 0/0  rej -
+old app                h 1/10  ℓ 0/8  rej 0
+limits h 0.67-1.5      h 50/50  ℓ 0/0  rej 100
+limits h 0.5-1.6       h 50/50  ℓ 0/0  rej 100
+pull h .2              h 50/50  ℓ 0/0  rej 92
+pull h .25 (chosen)    h 50/50  ℓ 0/0  rej 97
+pull h .3              h 50/50  ℓ 0/0  rej 98
+pull h .25, l .5       h 50/50  ℓ 0/0  rej 97
+chosen + bowl 0.3      h 50/50  ℓ 0/0  rej 97
+chosen + bowl 0.6      h 50/50  ℓ 0/0  rej 97
+-- tape 0.4x entered
+none                   h 150/150  ℓ 0/0  rej -
+old app                h 7/26  ℓ 8/17  rej 0
+limits h 0.67-1.5      h 150/150  ℓ 0/0  rej 97
+limits h 0.5-1.6       h 150/150  ℓ 0/0  rej 92
+pull h .2              h 150/150  ℓ 0/25  rej 79
+pull h .25 (chosen)    h 150/150  ℓ 0/25  rej 83
+pull h .3              h 150/150  ℓ 0/25  rej 85
+pull h .25, l .5       h 150/150  ℓ 0/25  rej 82
+chosen + bowl 0.3      h 150/150  ℓ 0/17  rej 89
+chosen + bowl 0.6      h 150/150  ℓ 0/17  rej 87
+-- bed +0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 29/64  ℓ 27/51  rej 11
+limits h 0.67-1.5      h 25/28  ℓ 17/27  rej 59
+limits h 0.5-1.6       h 25/38  ℓ 25/38  rej 36
+pull h .2              h 25/47  ℓ 25/44  rej 27
+pull h .25 (chosen)    h 25/47  ℓ 25/44  rej 28
+pull h .3              h 25/47  ℓ 25/44  rej 28
+pull h .25, l .5       h 25/47  ℓ 25/44  rej 28
+chosen + bowl 0.3      h 17/25  ℓ 17/27  rej 63
+chosen + bowl 0.6      h 25/33  ℓ 17/31  rej 42
+-- bed -0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 251/1182  ℓ 81/171  rej 0
+limits h 0.67-1.5      h 25/25  ℓ 17/25  rej 90
+limits h 0.5-1.6       h 25/25  ℓ 17/25  rej 88
+pull h .2              h 25/53  ℓ 17/35  rej 80
+pull h .25 (chosen)    h 25/38  ℓ 17/35  rej 82
+pull h .3              h 25/31  ℓ 17/35  rej 85
+pull h .25, l .5       h 25/37  ℓ 17/35  rej 82
+chosen + bowl 0.3      h 25/25  ℓ 17/25  rej 97
+chosen + bowl 0.6      h 25/25  ℓ 17/25  rej 89
+-- bed +0.02
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 20/36  ℓ 17/31  rej 2
+limits h 0.67-1.5      h 21/31  ℓ 17/25  rej 31
+limits h 0.5-1.6       h 19/34  ℓ 17/31  rej 10
+pull h .2              h 18/34  ℓ 17/31  rej 5
+pull h .25 (chosen)    h 18/34  ℓ 17/31  rej 7
+pull h .3              h 19/34  ℓ 17/31  rej 8
+pull h .25, l .5       h 19/34  ℓ 17/31  rej 7
+chosen + bowl 0.3      h 17/25  ℓ 17/24  rej 30
+chosen + bowl 0.6      h 19/34  ℓ 17/25  rej 10
+
+### Line scan, noise 0.01
+h error median/90th, ℓ error median/90th, % rejected
+-- guess right
+none                   h 0/0  ℓ 0/0  rej -
+old app                h 43/660  ℓ 25/92  rej 27
+limits h 0.67-1.5      h 0/15  ℓ 0/17  rej 82
+limits h 0.5-1.6       h 0/31  ℓ 0/33  rej 76
+pull h .2              h 2/7  ℓ 8/17  rej 0
+pull h .25 (chosen)    h 3/10  ℓ 8/25  rej 0
+pull h .3              h 5/14  ℓ 8/17  rej 0
+pull h .25, l .5       h 3/10  ℓ 17/33  rej 0
+chosen + bowl 0.3      h 0/4  ℓ 0/8  rej 79
+chosen + bowl 0.6      h 0/5  ℓ 0/17  rej 74
+-- off 20%
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 48/624  ℓ 27/101  rej 24
+limits h 0.67-1.5      h 17/25  ℓ 17/25  rej 80
+limits h 0.5-1.6       h 22/25  ℓ 17/25  rej 76
+pull h .2              h 19/28  ℓ 15/35  rej 0
+pull h .25 (chosen)    h 19/29  ℓ 15/35  rej 0
+pull h .3              h 19/32  ℓ 15/35  rej 0
+pull h .25, l .5       h 20/30  ℓ 17/46  rej 0
+chosen + bowl 0.3      h 20/25  ℓ 17/25  rej 75
+chosen + bowl 0.6      h 20/25  ℓ 17/25  rej 70
+-- off 50%
+none                   h 100/100  ℓ 100/100  rej -
+old app                h 65/595  ℓ 33/100  rej 25
+limits h 0.67-1.5      h 51/100  ℓ 33/100  rej 89
+limits h 0.5-1.6       h 33/100  ℓ 33/100  rej 84
+pull h .2              h 63/103  ℓ 28/100  rej 3
+pull h .25 (chosen)    h 44/104  ℓ 33/100  rej 3
+pull h .3              h 45/106  ℓ 33/100  rej 3
+pull h .25, l .5       h 40/105  ℓ 22/100  rej 0
+chosen + bowl 0.3      h 44/100  ℓ 33/100  rej 68
+chosen + bowl 0.6      h 44/100  ℓ 33/100  rej 59
+-- tape 2x entered
+none                   h 50/50  ℓ 0/0  rej -
+old app                h 50/234  ℓ 25/83  rej 17
+limits h 0.67-1.5      h 50/50  ℓ 0/25  rej 84
+limits h 0.5-1.6       h 50/50  ℓ 0/33  rej 80
+pull h .2              h 47/50  ℓ 17/33  rej 0
+pull h .25 (chosen)    h 46/51  ℓ 17/33  rej 0
+pull h .3              h 45/51  ℓ 17/25  rej 1
+pull h .25, l .5       h 46/51  ℓ 25/33  rej 0
+chosen + bowl 0.3      h 50/50  ℓ 0/8  rej 86
+chosen + bowl 0.6      h 50/50  ℓ 0/8  rej 82
+-- tape 0.4x entered
+none                   h 150/150  ℓ 0/0  rej -
+old app                h 150/1936  ℓ 25/233  rej 39
+limits h 0.67-1.5      h 150/150  ℓ 0/0  rej 93
+limits h 0.5-1.6       h 150/150  ℓ 0/0  rej 90
+pull h .2              h 144/155  ℓ 17/42  rej 0
+pull h .25 (chosen)    h 140/158  ℓ 17/42  rej 0
+pull h .3              h 136/161  ℓ 17/33  rej 0
+pull h .25, l .5       h 145/159  ℓ 25/67  rej 0
+chosen + bowl 0.3      h 150/150  ℓ 0/25  rej 70
+chosen + bowl 0.6      h 150/150  ℓ 0/25  rej 66
+-- bed +0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 44/167  ℓ 31/86  rej 30
+limits h 0.67-1.5      h 25/25  ℓ 17/25  rej 88
+limits h 0.5-1.6       h 25/27  ℓ 17/25  rej 84
+pull h .2              h 19/26  ℓ 17/46  rej 0
+pull h .25 (chosen)    h 19/28  ℓ 17/46  rej 0
+pull h .3              h 19/31  ℓ 17/46  rej 0
+pull h .25, l .5       h 20/28  ℓ 25/67  rej 0
+chosen + bowl 0.3      h 19/25  ℓ 25/31  rej 65
+chosen + bowl 0.6      h 19/25  ℓ 17/32  rej 58
+-- bed -0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 45/645  ℓ 25/88  rej 33
+limits h 0.67-1.5      h 21/25  ℓ 24/25  rej 86
+limits h 0.5-1.6       h 25/25  ℓ 25/25  rej 83
+pull h .2              h 20/35  ℓ 17/31  rej 0
+pull h .25 (chosen)    h 20/39  ℓ 17/31  rej 0
+pull h .3              h 21/44  ℓ 17/31  rej 0
+pull h .25, l .5       h 20/39  ℓ 17/38  rej 0
+chosen + bowl 0.3      h 21/25  ℓ 17/25  rej 87
+chosen + bowl 0.6      h 21/25  ℓ 17/25  rej 80
+-- bed +0.02
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 43/413  ℓ 31/86  rej 25
+limits h 0.67-1.5      h 25/25  ℓ 17/25  rej 83
+limits h 0.5-1.6       h 25/29  ℓ 17/27  rej 77
+pull h .2              h 19/27  ℓ 15/35  rej 0
+pull h .25 (chosen)    h 19/28  ℓ 15/35  rej 0
+pull h .3              h 19/30  ℓ 15/35  rej 0
+pull h .25, l .5       h 19/28  ℓ 17/51  rej 0
+chosen + bowl 0.3      h 19/25  ℓ 17/25  rej 71
+chosen + bowl 0.6      h 19/25  ℓ 17/25  rej 63
+
+### Mesh after four strips, noise 0.01
+h error median/90th, ℓ error median/90th, % rejected
+-- guess right
+none                   h 0/0  ℓ 0/0  rej -
+old app                h 9/35  ℓ 8/25  rej 1
+limits h 0.67-1.5      h 7/21  ℓ 8/17  rej 8
+limits h 0.5-1.6       h 7/24  ℓ 8/17  rej 6
+pull h .2              h 5/14  ℓ 8/8  rej 0
+pull h .25 (chosen)    h 6/16  ℓ 8/8  rej 0
+pull h .3              h 7/17  ℓ 8/8  rej 0
+pull h .25, l .5       h 6/17  ℓ 8/17  rej 0
+chosen + bowl 0.3      h 5/14  ℓ 0/8  rej 17
+chosen + bowl 0.6      h 5/15  ℓ 8/8  rej 8
+-- off 20%
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 9/44  ℓ 6/24  rej 0
+limits h 0.67-1.5      h 9/25  ℓ 6/17  rej 17
+limits h 0.5-1.6       h 9/25  ℓ 6/17  rej 9
+pull h .2              h 8/23  ℓ 4/15  rej 0
+pull h .25 (chosen)    h 8/23  ℓ 4/15  rej 0
+pull h .3              h 8/23  ℓ 4/15  rej 0
+pull h .25, l .5       h 8/25  ℓ 4/17  rej 0
+chosen + bowl 0.3      h 10/25  ℓ 6/17  rej 22
+chosen + bowl 0.6      h 8/25  ℓ 6/17  rej 10
+-- off 50%
+none                   h 100/100  ℓ 100/100  rej -
+old app                h 10/77  ℓ 11/33  rej 2
+limits h 0.67-1.5      h 36/100  ℓ 33/100  rej 73
+limits h 0.5-1.6       h 33/100  ℓ 33/100  rej 47
+pull h .2              h 22/86  ℓ 11/50  rej 4
+pull h .25 (chosen)    h 19/92  ℓ 11/50  rej 9
+pull h .3              h 17/100  ℓ 11/50  rej 15
+pull h .25, l .5       h 17/93  ℓ 11/50  rej 5
+chosen + bowl 0.3      h 33/100  ℓ 33/50  rej 40
+chosen + bowl 0.6      h 23/100  ℓ 17/50  rej 29
+-- tape 2x entered
+none                   h 50/50  ℓ 0/0  rej -
+old app                h 4/19  ℓ 0/8  rej 0
+limits h 0.67-1.5      h 50/50  ℓ 0/0  rej 98
+limits h 0.5-1.6       h 50/50  ℓ 0/0  rej 97
+pull h .2              h 50/50  ℓ 0/17  rej 82
+pull h .25 (chosen)    h 50/50  ℓ 0/17  rej 85
+pull h .3              h 50/50  ℓ 0/17  rej 87
+pull h .25, l .5       h 50/50  ℓ 0/17  rej 85
+chosen + bowl 0.3      h 50/50  ℓ 0/0  rej 92
+chosen + bowl 0.6      h 50/50  ℓ 0/0  rej 91
+-- tape 0.4x entered
+none                   h 150/150  ℓ 0/0  rej -
+old app                h 22/123  ℓ 17/50  rej 2
+limits h 0.67-1.5      h 150/150  ℓ 0/17  rej 90
+limits h 0.5-1.6       h 150/150  ℓ 0/33  rej 76
+pull h .2              h 87/150  ℓ 25/50  rej 17
+pull h .25 (chosen)    h 116/150  ℓ 17/42  rej 35
+pull h .3              h 140/150  ℓ 8/42  rej 46
+pull h .25, l .5       h 117/150  ℓ 25/58  rej 30
+chosen + bowl 0.3      h 150/150  ℓ 0/33  rej 57
+chosen + bowl 0.6      h 150/150  ℓ 0/42  rej 50
+-- bed +0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 30/65  ℓ 27/51  rej 11
+limits h 0.67-1.5      h 25/31  ℓ 17/27  rej 58
+limits h 0.5-1.6       h 25/38  ℓ 25/38  rej 38
+pull h .2              h 25/50  ℓ 24/44  rej 21
+pull h .25 (chosen)    h 25/50  ℓ 24/44  rej 23
+pull h .3              h 25/49  ℓ 24/44  rej 25
+pull h .25, l .5       h 25/50  ℓ 24/44  rej 23
+chosen + bowl 0.3      h 17/25  ℓ 17/27  rej 62
+chosen + bowl 0.6      h 23/32  ℓ 17/31  rej 46
+-- bed -0.05
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 259/1227  ℓ 77/171  rej 0
+limits h 0.67-1.5      h 20/25  ℓ 17/25  rej 91
+limits h 0.5-1.6       h 25/25  ℓ 17/25  rej 88
+pull h .2              h 25/89  ℓ 25/67  rej 37
+pull h .25 (chosen)    h 25/82  ℓ 25/60  rej 63
+pull h .3              h 25/69  ℓ 17/46  rej 71
+pull h .25, l .5       h 25/77  ℓ 25/88  rej 61
+chosen + bowl 0.3      h 20/25  ℓ 17/25  rej 97
+chosen + bowl 0.6      h 25/25  ℓ 17/25  rej 88
+-- bed +0.02
+none                   h 25/25  ℓ 25/25  rej -
+old app                h 19/43  ℓ 17/31  rej 4
+limits h 0.67-1.5      h 19/30  ℓ 17/25  rej 33
+limits h 0.5-1.6       h 18/33  ℓ 17/27  rej 16
+pull h .2              h 15/30  ℓ 10/24  rej 2
+pull h .25 (chosen)    h 16/32  ℓ 10/24  rej 4
+pull h .3              h 17/33  ℓ 10/24  rej 5
+pull h .25, l .5       h 16/32  ℓ 17/27  rej 4
+chosen + bowl 0.3      h 17/26  ℓ 17/25  rej 37
+chosen + bowl 0.6      h 17/29  ℓ 17/24  rej 22
+
+### Flatness after four strips and the rest of the plan, mean RMS mm
+noise 0.003, guess right: none 0.0214 | old app 0.0213 | limits h 0.5-1.6 0.0213 | pull h .25 (chosen) 0.0213
+noise 0.003, off 20%: none 0.0225 | old app 0.0218 | limits h 0.5-1.6 0.0218 | pull h .25 (chosen) 0.0218
+noise 0.003, off 50%: none 0.0305 | old app 0.0254 | limits h 0.5-1.6 0.0258 | pull h .25 (chosen) 0.0257
+noise 0.003, tape 2x entered: none 0.0214 | old app 0.0167 | limits h 0.5-1.6 0.0214 | pull h .25 (chosen) 0.0213
+noise 0.003, tape 0.4x entered: none 0.0333 | old app 0.0327 | limits h 0.5-1.6 0.0333 | pull h .25 (chosen) 0.0336
+noise 0.003, bed +0.05: none 0.0211 | old app 0.0210 | limits h 0.5-1.6 0.0209 | pull h .25 (chosen) 0.0211
+noise 0.003, bed -0.05: none 0.0250 | old app 0.0273 | limits h 0.5-1.6 0.0250 | pull h .25 (chosen) 0.0250
+noise 0.01, guess right: none 0.0214 | old app 0.0215 | limits h 0.5-1.6 0.0215 | pull h .25 (chosen) 0.0214
+noise 0.01, off 20%: none 0.0223 | old app 0.0218 | limits h 0.5-1.6 0.0218 | pull h .25 (chosen) 0.0217
+noise 0.01, off 50%: none 0.0307 | old app 0.0254 | limits h 0.5-1.6 0.0266 | pull h .25 (chosen) 0.0262
+noise 0.01, tape 2x entered: none 0.0222 | old app 0.0169 | limits h 0.5-1.6 0.0221 | pull h .25 (chosen) 0.0217
+noise 0.01, tape 0.4x entered: none 0.0335 | old app 0.0327 | limits h 0.5-1.6 0.0334 | pull h .25 (chosen) 0.0336
+noise 0.01, bed +0.05: none 0.0213 | old app 0.0213 | limits h 0.5-1.6 0.0211 | pull h .25 (chosen) 0.0212
+noise 0.01, bed -0.05: none 0.0251 | old app 0.0272 | limits h 0.5-1.6 0.0251 | pull h .25 (chosen) 0.0256
+
+### A bad first round, then two good ones: h error median/90th
+noise 0.003, first round bed 0.05: none h 25/25 | all pooled h 17/32 | bad left out h 10/26
+noise 0.003, first round bed -0.05: none h 25/25 | all pooled h 25/61 | bad left out h 5/14
+noise 0.01, first round bed 0.05: none h 25/25 | all pooled h 16/31 | bad left out h 11/26
+noise 0.01, first round bed -0.05: none h 25/25 | all pooled h 21/52 | bad left out h 10/30

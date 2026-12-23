@@ -3,7 +3,7 @@
  * names), so files and saved browser sessions move between the two unchanged.
  */
 import { SessionFormatError } from './errors.ts';
-import { dropStaleRounds } from './session/fitting.ts';
+import { dropStaleRounds, refit, withinLimits } from './session/fitting.ts';
 import { numberStrips } from './session/numbering.ts';
 import { createSession, type SessionState, type Transition } from './session/state.ts';
 import {
@@ -108,7 +108,12 @@ function load(data: unknown): Transition {
 		POSITIVE_SETTINGS.map((key) => SETTING_KEYS[key]),
 		NON_NEGATIVE_SETTINGS.map((key) => SETTING_KEYS[key])
 	);
-	return dropStaleRounds(fromFile(data));
+	const loaded = dropStaleRounds(fromFile(data));
+	const { fitted, settings } = loaded.state;
+	if (!fitted || withinLimits(fitted, settings)) return loaded;
+	// Older versions believed almost any fit.
+	const refitted = refit(loaded.state);
+	return { state: refitted.state, notices: [...loaded.notices, ...refitted.notices] };
 }
 
 type Measurement = SessionState['measurements'][number];

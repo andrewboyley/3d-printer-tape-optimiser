@@ -2,6 +2,7 @@
 import { isExampleMesh } from '../../domain/example-mesh.ts';
 import { formatHeight } from '../../domain/format.ts';
 import { flatness, planeResidual } from '../../domain/plane.ts';
+import { judgeRounds } from '../../domain/session/fitting.ts';
 import { haveSamePoints } from '../../domain/session/measurements.ts';
 import {
 	piecesById,
@@ -55,6 +56,8 @@ export interface FitRow {
 	pieces: string;
 	measuredRise: string;
 	modelRise: string;
+	/** Whether the tape model learns from this round. */
+	used: boolean;
 }
 
 /**
@@ -64,14 +67,16 @@ export interface FitRow {
 export function fitRows(state: SessionState): FitRow[] {
 	const freedom = planeFreedomOf(state.settings);
 	const model = tapeModelOf(state);
-	return state.rounds.map(({ kind, points, rise, addedIds }) => {
+	const judged = judgeRounds(state);
+	return state.rounds.map(({ kind, points, rise, addedIds }, i) => {
 		const pieces = piecesById(state, addedIds);
 		const predicted = points.map((point) => predictedRise(pieces, point, model));
 		return {
 			kind,
 			pieces: [...new Set(pieces.map((piece) => `✓${piece.number}`))].join(' '),
 			measuredRise: formatHeight(flatness(planeResidual(points, rise, freedom)).pv),
-			modelRise: formatHeight(flatness(planeResidual(points, predicted, freedom)).pv)
+			modelRise: formatHeight(flatness(planeResidual(points, predicted, freedom)).pv),
+			used: judged[i].accepted
 		};
 	});
 }

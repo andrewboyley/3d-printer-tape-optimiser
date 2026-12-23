@@ -35,13 +35,13 @@ Prusa or RepRapFirmware printers, paste the mesh they probed.
 
 ## Two ways to use it
 
-|                            | [Online](https://bed-tape-planner.netlify.app) | On your own computer         |
-| -------------------------- | ---------------------------------------------- | ---------------------------- |
-| Bed data                   | You paste your printer's mesh                  | Probed, imported or pasted   |
-| Planning                   | Yes                                            | Yes                          |
-| Screw turns                | Screws entered by hand                         | Read from Klipper or by hand |
-| Probing, calibration scans | No                                             | Yes                          |
-| Install                    | None                                           | pnpm or Docker               |
+|                     | [Online](https://bed-tape-planner.netlify.app) | On your own computer         |
+| ------------------- | ---------------------------------------------- | ---------------------------- |
+| Bed data            | You paste your printer's mesh                  | Probed, imported or pasted   |
+| Planning            | Yes                                            | Yes                          |
+| Screw turns         | Screws entered by hand                         | Read from Klipper or by hand |
+| Probing, line scans | No                                             | Yes                          |
+| Install             | None                                           | pnpm or Docker               |
 
 The online copy cannot reach your printer: browsers block an HTTPS page from talking to it over plain
 HTTP, and Moonraker only accepts origins it trusts.
@@ -151,8 +151,9 @@ own network: a page opened over HTTPS may not connect to `ws://`.
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Calibrate: line scan across strip 1]
-  C --> T[Place the tape]
+  P --> T[Place the tape]
+  P -.->|optional| C[Line scan across strip 1]
+  C -.-> T
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, re-plan| D
 ```
@@ -213,9 +214,11 @@ It stops when another strip would only be chasing probe noise.
   <img alt="Flatness against the number of strips" src="docs/assets/figures/convergence-light.svg" width="760">
 </picture>
 
-### Calibrate
+### Fit h and ℓ
 
-Probe a line, stick the first strip, probe it again, and fit the model to the difference.
+Measuring again after sticking tape shows what it really did, and the model is fitted to that. Results
+far from your tape figures are not used. A line scan across the first strip is an optional early check,
+easily misled by probe noise.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/calibrate-dark.svg">
@@ -303,8 +306,8 @@ base the sheet sits on; otherwise tape under the plate.
 
 **It says it cannot connect.** Check `cors_domains` above, and that you opened the app over `http://`.
 
-**Do I need to calibrate?** No. The plan then rests on guesses, and measuring again after the first four
-strips corrects them.
+**Do I need the line scan?** No. The plan starts from guesses, and measuring the whole bed again after
+the first four strips corrects them.
 
 **Is my data sent anywhere?** No. A copy you run talks only to the printer address you type. The online copy reads your mesh in
 the browser and does not upload it anywhere.

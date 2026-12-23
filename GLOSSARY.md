@@ -15,7 +15,7 @@ All lengths are millimetres.
 | Bed temperature      | How hot the bed was while probing, 0 for cold; asked for meshes, which do not say |
 | Baseline             | First measurement of a set of points; later ones are compared with it             |
 | Start over           | Delete measurements, strips and fit, keep settings: a new or cleared bed          |
-| Round                | One before/after comparison and the pieces added in between; input to the fit     |
+| Round                | One before/after comparison and its added pieces; input to the fit if believed    |
 | Line scan            | Points every 5 mm across one strip, before and after sticking it                  |
 | Reach                | The box the probe can touch: travel limits shifted by the probe offset            |
 | Bed frame            | Origin at the plate's left front corner (`[x, y]`)                                |
@@ -24,7 +24,7 @@ All lengths are millimetres.
 | Origin (`originX/Y`) | Printer coordinates of the plate's left and front edges                           |
 | Effective height h   | How much one layer really raises the surface under a wide strip                   |
 | Bridging length ℓ    | How far the plate spreads a step; larger means narrow strips do less              |
-| Tape model           | h and ℓ, guessed at first and then fitted                                         |
+| Tape model           | h and ℓ: guesses, then fits kept close to them                                    |
 | Residual             | Heights with the best plane removed                                               |
 | Plane freedom        | Offset only, or offset and tilt when the screws may be turned                     |
 | RMS, peak to valley  | Flatness figures of a residual                                                    |

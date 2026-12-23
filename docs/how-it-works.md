@@ -13,7 +13,7 @@ simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. Th
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Calibrate: line scan across the next strip]
+  P --> C[Optional: line scan across the next strip]
   C --> T[Place the tape]
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, re-plan| D
@@ -157,11 +157,16 @@ them in.
 Tape can only add height, so low spots are raised towards the rest ([wejn/prusa-mbl](https://github.com/wejn/prusa-mbl) shims
 the same way).
 
-## 6. Calibrate
+## 6. Fit h and ℓ
 
-The first plan uses guesses (h = 0.050 mm, ℓ = 30 mm). To learn the real values, the app probes a line
-across the first strip, you stick it on, and it probes the same line again. The difference is what the
-tape did. A shift of the whole line comes from homing, not tape, so the figure (like the app) removes it.
+The first plan uses guesses (h = 0.050 mm, ℓ = 30 mm). The real values are learned by comparing
+measurements taken before and after sticking tape: the difference is what the tape did. Normally that
+is the whole bed, measured again after the first four strips.
+
+With a connected printer you can also, optionally, probe a line across one strip before and after you
+stick it down. It gives an early answer, but a single line is easily misled by probe noise, so only use
+it with a steady probe. The figure shows one. A shift of the whole line comes from homing, not tape, so
+the figure (like the app) removes it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/calibrate-dark.svg">
@@ -169,11 +174,23 @@ tape did. A shift of the whole line comes from homing, not tape, so the figure (
 </picture>
 
 For every $\ell$ from 5 to 100 mm in steps of 2.5, least squares finds $h$ and, for each before/after
-round, a plane $a + bx + cy$ that absorbs homing differences and bed movement. The $\ell$ with the
-smallest error wins. All rounds are fitted together.
+round, a plane $a + bx + cy$ that absorbs homing differences and bed movement. All rounds are fitted
+together.
 
-One short line gives a rough answer: here h = 0.087 mm, ℓ = 40 mm, with 0.002 mm left unexplained over
-23 points.
+A measurement is not believed blindly:
+
+- The fit is pulled towards your starting guesses. The noisier the measurements, the stronger the pull;
+  clean ones decide on their own.
+- A round that, on its own, puts $h$ outside 0.5 to 1.6 times your figure, or $\ell$ outside 0.5 to 2
+  times, is not used. The app says what it found and asks you to measure the whole bed once more before adding tape. Change the starting guesses if your
+  tape really is that different, and the round is used after all.
+
+A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass
+these checks and mislead the fit, so measure the same way every time.
+[How the numbers were chosen](research/fit-limits.md).
+
+One short line gives a rough answer: here h = 0.057 mm, ℓ = 32.5 mm, with 0.002 mm left unexplained
+over 23 points.
 
 ## 7. Verify
 
@@ -181,7 +198,7 @@ Until the tape figures have been fitted, don't stick a long plan in one go. Stic
 sheet back, measure again and follow the new plan. In simulation this avoided wasted strips when the
 guesses were wrong (a deeper bowl, tape 40% higher and spread 50% shorter than assumed: RMS 0.008 mm
 with 22 strips against 0.022 mm with 38) and cost at most 0.002 mm when they were right. It has not been
-tried on a real printer. If a fit is refused as implausible, the app stops asking.
+tried on a real printer. If a result is not used, the app stops asking.
 
 Stick the rest on and measure the same grid again. The app compares, refits and plans whatever is
 still worth adding.
@@ -192,7 +209,7 @@ still worth adding.
 </picture>
 
 Here the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted over 167 points the model
-is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
+is h = 0.070 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
 
 Measurements are only compared if they have the same points and exactly the same bed temperature.
 

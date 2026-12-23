@@ -31,7 +31,7 @@ export function drawLine(context: CanvasRenderingContext2D, width: number, plot:
 	context.font = '11px system-ui,sans-serif';
 	context.fillText(`Line scan across piece (${plot.axis} in bed mm)`, 5, 12);
 	context.fillText(
-		`Blue = measured rise, red = fitted model (h=${formatHeight(plot.height)} mm, ℓ=${plot.bridgingLength} mm)`,
+		`Blue = measured rise, red = tape model (h=${formatHeight(plot.height)} mm, ℓ=${plot.bridgingLength} mm)`,
 		5,
 		26
 	);

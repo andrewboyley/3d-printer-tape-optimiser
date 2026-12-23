@@ -327,7 +327,7 @@ describe('printer texts', () => {
 		placeStrip(context, context.store.state.planned[0].id);
 		expect(line()[1]).toBe('');
 		await measureLineAfter(context);
-		expect(line()[1]).toBe('already calibrated');
+		expect(line()[1]).toBe('line already measured');
 		context.store.replace({ ...context.store.state, planned: [] });
 		expect(line()[0]).toBe('nothing planned');
 	});
