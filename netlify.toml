@@ -5,6 +5,12 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# The help page is prerendered; every other path without a file is the app.
+[[redirects]]
+  from = "/help"
+  to = "/help.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

@@ -5,8 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- "How it works and sources" moved from a card in the app to its own page, `/help`.
+
 ### Added
 
+- A help page with diagrams, figures, formulas and an interactive plot of the tape model.
 - A hosted copy at <https://bed-tape-planner.netlify.app> that plans from a pasted bed mesh.
 - Page description, social preview, icons and web app manifest.
 - Paste or open a probed bed mesh without a printer connection: Klipper (`BED_MESH_OUTPUT`,

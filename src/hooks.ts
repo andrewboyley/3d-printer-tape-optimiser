@@ -1,4 +1,5 @@
-/** @module The server answers every path with the app, so every path has to show its one page. */
+/** @module The server answers every path but the help page with the app, so they all show it. */
 import type { Reroute } from '@sveltejs/kit/hooks';
 
-export const reroute: Reroute = () => '/';
+export const reroute: Reroute = ({ url }) =>
+	/^\/help(\/|\.html)?$/.test(url.pathname) ? '/help' : '/';

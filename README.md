@@ -147,7 +147,8 @@ flowchart LR
 ```
 
 The figures use a simulated bed. The formulas and the fine print are in
-**[docs/how-it-works.md](docs/how-it-works.md)**.
+**[docs/how-it-works.md](docs/how-it-works.md)**, and with an interactive plot on the
+[help page](https://bed-tape-planner.netlify.app/help).
 
 ### Measure
 

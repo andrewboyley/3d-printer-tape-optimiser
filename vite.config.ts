@@ -10,6 +10,8 @@ export default defineConfig({
 	plugins: [
 		sveltekit({
 			compilerOptions: { runes: true },
+			// Absolute asset URLs: the help page is also served at `/help/`.
+			paths: { relative: false },
 			adapter: adapter({ pages: out, assets: out, fallback: 'index.html' }),
 			// Printers live at whatever LAN address the user types, hence the open connect-src.
 			csp: {
@@ -27,5 +29,7 @@ export default defineConfig({
 			}
 		})
 	],
+	// The policy allows no data: fonts, so small KaTeX fonts must stay files.
+	build: { assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined) },
 	test: { include: ['src/**/*.test.ts'], testTimeout: 60_000 }
 });

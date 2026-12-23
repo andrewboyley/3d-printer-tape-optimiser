@@ -8,7 +8,7 @@
 	import BedMapCard from '#lib/ui/components/BedMapCard.svelte';
 	import BedSettingsCard from '#lib/ui/components/BedSettingsCard.svelte';
 	import CalibrateCard from '#lib/ui/components/CalibrateCard.svelte';
-	import HowItWorks from '#lib/ui/components/HowItWorks.svelte';
+	import Footer from '#lib/ui/components/Footer.svelte';
 	import LogCard from '#lib/ui/components/LogCard.svelte';
 	import MeasureCard from '#lib/ui/components/MeasureCard.svelte';
 	import PlaceCard from '#lib/ui/components/PlaceCard.svelte';
@@ -56,12 +56,7 @@
 			<VerifyCard />
 			<SessionCard />
 			<LogCard />
-			<HowItWorks />
 		</div>
 	</main>
-	<footer>
-		Made by <a href="https://www.andrewboyley.co.za" target="_blank" rel="noopener">
-			Andrew Boyley
-		</a>
-	</footer>
+	<Footer helpInNewTab={!!ui.app.progress} />
 </div>

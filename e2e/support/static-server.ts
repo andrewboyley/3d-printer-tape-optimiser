@@ -2,6 +2,7 @@
  * @module Serves `build-hosted` as a static host does, with the SPA fallback. `vite preview` cannot:
  * it serves the last build in `.svelte-kit`, whichever that was.
  */
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
@@ -18,8 +19,9 @@ const types: Record<string, string> = {
 
 createServer(async (request, response) => {
 	// URL parsing removes any `..` segments.
-	let file = join(root, new URL(request.url!, 'http://localhost').pathname);
-	if (!extname(file)) file = join(root, 'index.html');
+	const path = new URL(request.url!, 'http://localhost').pathname.replace(/(?<=.)\/$/, '');
+	let file = join(root, path);
+	if (!extname(file)) file = existsSync(`${file}.html`) ? `${file}.html` : join(root, 'index.html');
 	try {
 		const body = await readFile(file);
 		const type = types[extname(file)] ?? 'application/octet-stream';

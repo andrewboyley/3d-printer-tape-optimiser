@@ -42,10 +42,20 @@ function rules(toml: string) {
 				)
 				.map((rule) => rule.values)
 		);
-	return { publish: build.publish, fallback: rewrite.to, headers: everywhere.values, headersFor };
+	/** Rewrites of single paths, which Netlify matches with or without a trailing slash. */
+	const exact = new Map(redirects!.map((rule) => [rule.from, rule.to]));
+	return {
+		publish: build.publish,
+		fallback: rewrite.to,
+		exact,
+		headers: everywhere.values,
+		headersFor
+	};
 }
 
-const { publish, fallback, headers, headersFor } = rules(readFileSync('netlify.toml', 'utf8'));
+const { publish, fallback, exact, headers, headersFor } = rules(
+	readFileSync('netlify.toml', 'utf8')
+);
 
 export { publish };
 
@@ -57,7 +67,7 @@ export async function serveLikeNetlify() {
 		try {
 			body = await readFile(join(publish, file));
 		} catch {
-			file = fallback;
+			file = exact.get(path.replace(/(?<=.)\/$/, '')) ?? fallback;
 			body = await readFile(join(publish, file));
 		}
 		response.writeHead(200, {

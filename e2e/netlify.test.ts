@@ -16,6 +16,14 @@ test.beforeAll(async () => {
 
 test.afterAll(() => site.close());
 
+for (const path of ['/help', '/help/'])
+	test(`${path} serves the help page, not the app`, async ({ page }) => {
+		const response = await page.goto(site.url + path);
+		expect(await response!.text()).toContain('How the bed tape planner works</h1>');
+		await expect(page.locator('.katex').first()).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: /Bed map/ })).toHaveCount(0);
+	});
+
 for (const path of ['/', '/some/deep/link'])
 	test(`${path} loads the app with the headers and policy of the deployment`, async ({ page }) => {
 		const response = await page.goto(site.url + path);
