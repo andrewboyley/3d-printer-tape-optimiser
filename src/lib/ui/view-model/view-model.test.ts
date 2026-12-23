@@ -31,6 +31,7 @@ import {
 	steppedKey,
 	stepperText,
 	undoIds,
+	peelable,
 	stripAt,
 	paintOrder,
 	stripUnder,
@@ -38,6 +39,7 @@ import {
 	type Note
 } from './strips.ts';
 import { stripTooltip } from './tooltip.ts';
+import { unplaceAll, unplacePiece } from '../../domain/session/pieces.ts';
 
 const piece = (id: number, x0: number, y0: number, width = 48, length = 100, number = id) => ({
 	id,
@@ -125,6 +127,20 @@ describe('strips', () => {
 			undoIds(session(placed, [{ kind: 'line', points: [], rise: [], addedIds: [1] }]))
 		).toEqual([]);
 		expect(undoIds(session([{ ...piece(1, 0, 0), pending: false }]))).toEqual([]);
+	});
+
+	it('takes strips off from the top down', () => {
+		const on = (id: number, x0: number) => ({ ...piece(id, x0, 0), pending: true });
+		const state = session([on(1, 0), on(2, 50), on(3, 150)]);
+		const [one, two] = groupStrips(state.placed, []).placed;
+		expect(peelable(state, one)).toEqual([]);
+		expect(undoIds(state, one)).toEqual([]);
+		expect(() => unplacePiece(state, 1)).toThrow('Peel off ✓2 first');
+		expect(peelable(state, two)).toEqual([state.placed[1]]);
+		expect(undoIds(state, two)).toEqual([2]);
+		expect(unplaceAll(state).state.placed).toEqual([]);
+		const scanned = { kind: 'line' as const, points: [], rise: [], addedIds: [2] };
+		expect(unplaceAll({ ...state, rounds: [scanned] }).state.placed).toHaveLength(2);
 	});
 
 	it('keeps numbers and colours as strips are placed, and steps through placed ones in order', () => {

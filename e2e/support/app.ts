@@ -32,6 +32,15 @@ export async function measureGrid(page: Page): Promise<void> {
 	await expect(page.locator('#runBar')).toBeHidden();
 }
 
+/** Marks the next strip placed and leaves nothing selected. */
+export async function placeNext(page: Page): Promise<void> {
+	const start = page.locator('#bSelStart');
+	await expect(start.or(page.locator('#bSelPlaced'))).toBeVisible();
+	if (await start.isVisible()) await start.click();
+	await page.locator('#bSelPlaced').click();
+	await page.keyboard.press('Escape');
+}
+
 export async function importText(page: Page, text: string): Promise<void> {
 	await page.locator('#fImport').setInputFiles({
 		name: 'session.json',

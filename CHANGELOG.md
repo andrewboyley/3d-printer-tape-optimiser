@@ -41,8 +41,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Pasted and imported meshes ask how hot the bed was when probed, instead of recording the current
   heater target or 0. A different temperature is pointed out before the mesh is recorded.
 - Plans use less tape: a strip has to earn the tape it takes, not only beat probe noise.
-- "Placed" is now "Mark placed", and the main action of each step is a filled button.
-- "Remove" on a placed strip is now "Peeled off", so it is not mistaken for "Undo".
+- Strips are marked placed in one spot only, by the bed map: "Mark placed".
+- The main action of each step is a filled button.
+- "Remove" on a placed strip is now "Peeled off", and puts that layer back in the plan.
+  Tape under another strip cannot be taken back before the one on top.
+- The cards on the right and the lists of strips can be collapsed.
+- The help page is linked from the header only, no longer from the footer too.
 - Tape thickness and sheet bridging ℓ moved to "Advanced: starting guesses" under "Tape settings".
 - Bigger controls on touch screens, and the phone step tracker names the current step.
 - On phones the map's view choice is below the map.
@@ -52,6 +56,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- In the 3D view the edge labels no longer cover the message on an empty map.
+- The hosted copy no longer logs an error about Netlify's badge.
 - A strip keeps its number when it or another strip is placed, instead of the rest renumbering and
   placed ones showing internal ids.
 

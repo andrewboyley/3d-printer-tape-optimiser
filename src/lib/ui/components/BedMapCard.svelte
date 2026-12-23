@@ -20,9 +20,10 @@
 		map.clear();
 		app.restarts++;
 		await tick();
-		const first = document.getElementById('step1');
-		first?.focus({ preventScroll: true });
-		first?.scrollIntoView();
+		const first = document.getElementById('step1')!;
+		first.querySelector('details')!.open = true;
+		first.focus({ preventScroll: true });
+		first.scrollIntoView();
 	}
 	function open3d() {
 		wants3d = true;

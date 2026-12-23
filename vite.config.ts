@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config';
 
 // The public hosted build (see ui/hosted.ts) never connects anywhere but to its own origin.
 const hosted = process.env.VITE_HOSTED === '1';
+// Netlify puts its badge on free sites; this is the inline script in the badge's frame.
+const NETLIFY_BADGE = 'sha256-BkKP2XO6WOEc3kXOiLr2ZoY83hamalKjPY9xBcbXVuw=';
 const out = hosted ? 'build-hosted' : 'build';
 
 export default defineConfig({
@@ -18,7 +20,7 @@ export default defineConfig({
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
-					'script-src': ['self'],
+					'script-src': hosted ? ['self', NETLIFY_BADGE] : ['self'],
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:', 'blob:'],
 					'connect-src': hosted ? ['self'] : ['self', 'ws:', 'wss:', 'http:', 'https:'],

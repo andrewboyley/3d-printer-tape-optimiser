@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickMap, hoverMap, importText } from './support/app.ts';
+import { clickMap, hoverMap, importText, placeNext } from './support/app.ts';
 import { CROSSED_GUIDE, OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
@@ -122,7 +122,7 @@ test('selecting never scrolls the page', async ({ page }) => {
 test('place cards: notes, correcting and removing a placed strip', async ({ page }) => {
 	const planned = page.locator('#plannedList .piece');
 	await expect(planned.first()).toContainText('sticks on top of ✓1 · 3 goes on top later');
-	await planned.first().getByRole('button', { name: 'Mark placed' }).click();
+	await placeNext(page);
 	await expect(planned).toHaveCount(2);
 
 	const card = page.locator('#placedList .piece').last();
@@ -134,4 +134,70 @@ test('place cards: notes, correcting and removing a placed strip', async ({ page
 
 	await card.getByRole('button', { name: 'Peeled off ✓2' }).click();
 	await expect(page.locator('#placedList .piece')).toHaveCount(1);
+	await expect(planned).toHaveCount(3);
+	await expect(planned.first().locator('.num')).toHaveText('2');
+});
+
+test('strips are marked placed by the map only, and come off from the top down', async ({
+	page
+}) => {
+	const placed = page.locator('#placedList .piece');
+	const peel = page.getByRole('button', { name: /^Peeled off/ });
+	await expect(page.locator('#plannedList .piece button:not(.num)')).toHaveText(
+		Array(3).fill(/^✓?\d/)
+	);
+	await placeNext(page);
+	await placeNext(page);
+	await expect(peel).toHaveText(['Peeled off ✓3']);
+	const covered = placed.filter({ hasText: 'under ✓3' });
+	await expect(covered).toContainText('first peel off the strips on top');
+	await covered.locator('.num').click();
+	await expect(page.locator('#stepTxt')).toHaveText('Placed ✓2');
+	await expect(page.locator('#bSelUndo')).toHaveCount(0);
+
+	await peel.click();
+	await expect(peel).toHaveText(['Peeled off ✓2']);
+	await expect(page.locator('#bSelUndo')).toHaveText('Undo ✓2');
+	await expect(placed).toHaveCount(2);
+});
+
+test('one layer peeled off a stack goes back into the plan', async ({ page }) => {
+	await page.reload();
+	await page.locator('#bMeshExample').click();
+	await page.locator('#bMeshRead').click();
+	const planned = page.locator('#plannedList .piece');
+	const peel = page.getByRole('button', { name: /^Peeled off/ });
+	const stack = planned.filter({ hasText: '2 layers stacked' }).first();
+	const number = (await stack.locator('.num').innerText()).trim();
+	const count = await planned.count();
+	await stack.locator('.num').click();
+	await page.getByRole('button', { name: 'Mark all 2 placed' }).click();
+	await expect(planned).toHaveCount(count - 1);
+
+	await expect(peel).toHaveText([`Peeled off ✓${number}, layer 2`]);
+	await peel.click();
+	await expect(planned).toHaveCount(count);
+	await expect(page.locator('#placedList .piece')).toHaveCount(1);
+	await expect(peel).toHaveText([`Peeled off ✓${number}`]);
+	await planned.getByRole('button', { name: `Select strip ${number}`, exact: true }).click();
+	await page.getByRole('button', { name: 'Mark placed' }).click();
+	await expect(planned).toHaveCount(count - 1);
+});
+
+test('sections collapse, and the step tracker opens them again', async ({ page }) => {
+	const step = page.locator('#step4');
+	const list = page.locator('#plannedList');
+	await step.getByText('To place, in order').click();
+	await expect(list).toBeHidden();
+	await expect(step).toContainText('3 strip(s)');
+	await step.getByText('To place, in order').click();
+	await expect(list).toBeVisible();
+
+	await step.getByRole('heading', { name: '4. Place tape' }).click();
+	await expect(list).toBeHidden();
+	await step.locator('.cardInfo summary').click();
+	await expect(step.locator('.cardInfo')).toContainText('Smooth, no bubbles');
+	await expect(list).toBeHidden();
+	await page.locator('#steps [data-step="4"]').click();
+	await expect(list).toBeVisible();
 });
