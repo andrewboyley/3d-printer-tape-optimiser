@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
+  <title id="t">Bed tape planner</title>
+  <desc id="d">Measure your 3D printer bed with its own probe, then get a step-by-step plan of tape strips that flattens it.</desc>
+  <rect width="1280" height="320" rx="16" fill="#161b22"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="64" y="120" font-size="60" font-weight="700" fill="#f0f3f6">Bed tape planner</text>
+    <text font-size="25" fill="#9da7b3">
+      <tspan x="64" y="172">Measure your 3D printer bed with its own probe,</tspan>
+      <tspan x="64" y="208">then get a step-by-step plan of tape strips that flattens it.</tspan>
+    </text>
+    <text x="64" y="264" font-size="18" fill="#9da7b3">For Klipper printers with a Z probe and Moonraker</text>
+  </g>
+  <g transform="translate(820 0)">
+    <path d="M0 150 C60 120 90 196 150 190 S250 128 300 142 S370 172 400 160" fill="none" stroke="#c9d1d9" stroke-width="10" stroke-linecap="round"/>
+    <g fill="#d62728"><circle cx="40" cy="96" r="5"/><circle cx="120" cy="96" r="5"/><circle cx="200" cy="96" r="5"/><circle cx="280" cy="96" r="5"/><circle cx="360" cy="96" r="5"/></g>
+    <g stroke="#444c56" stroke-width="2" stroke-dasharray="4 5"><path d="M40 104V140M120 104V176M200 104V160M280 104V132M360 104V156"/></g>
+    <g fill="#1f77b4"><rect x="100" y="206" width="110" height="12" rx="3"/></g>
+    <g fill="#ff7f0e"><rect x="125" y="222" width="70" height="12" rx="3"/></g>
+    <g fill="#2ca02c"><rect x="320" y="206" width="70" height="12" rx="3"/></g>
+    <path d="M0 260H400" stroke="#444c56" stroke-width="2"/>
+  </g>
+</svg>
