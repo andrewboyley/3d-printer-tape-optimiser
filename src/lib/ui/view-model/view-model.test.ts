@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest';
+import { measureGrid } from '../../application/measure-grid.ts';
+import { placeStrip } from '../../application/pieces.ts';
+import { createHarness } from '../../application/testing/harness.ts';
+import { createSession, type SessionState } from '../../domain/session/state.ts';
+import { commandBlockers, unavailableText } from './blockers.ts';
+import { heatColour, heightMapOf, heightUnder, interpolate } from './height-map.ts';
+import { linePlot } from './line-plot.ts';
+import { mapLayout, markerAt, rulerGuides, snapToBed, toBed, toCanvas } from './map-geometry.ts';
+import { printerSummary } from './printer-summary.ts';
+import { fitRows, measurementRows, screwTweaks } from './reports.ts';
+import { needsRulerCheck, toRows, toScrews, withNewRow } from './screw-rows.ts';
+import { progressOf } from './steps.ts';
+import {
+	describeStrip,
+	groupStrips,
+	stackingOrder,
+	steppedKey,
+	stepperText,
+	stripAt
+} from './strips.ts';
+import { stripTooltip } from './tooltip.ts';
+
+const piece = (id: number, x0: number, y0: number, width = 48, length = 100) => ({
+	id,
+	x0,
+	x1: x0 + length,
+	y0,
+	y1: y0 + width
+});
+const groups = groupStrips(
+	[{ ...piece(1, 0, 0), pending: true }],
+	[piece(2, 10, 20), piece(3, 10, 20), piece(4, 50, 30, 24)]
+);
+const grid = { x0: 0, x1: 10, y0: 0, y1: 10, columns: 2, rows: 2, points: [] };
+const map = { grid, values: [0, 1, 2, 3], what: 'height' as const, scale: 3 };
+
+describe('strips', () => {
+	it('stacks identical rectangles and labels them in plan order', () => {
+		expect(groups.all.map((group) => group.label)).toEqual(['1', '2', '✓1']);
+		expect(groups.planned[0].items).toHaveLength(2);
+		expect(stripAt(groups, [200, 200])).toBeUndefined();
+	});
+
+	it('picks the strip on top of an overlap: the latest one stuck', () => {
+		expect(stripAt(groups, [60, 35])?.label).toBe('2');
+		expect(stripAt(groups, [20, 25])?.label).toBe('1');
+		expect(stripAt(groups, [5, 5])?.label).toBe('✓1');
+		expect(stackingOrder(groups).map((group) => group.label)).toEqual(['✓1', '1', '2']);
+	});
+
+	it('steps through all strips and wraps', () => {
+		const [first, , last] = groups.all;
+		expect(steppedKey(groups.all, null, 1)).toBe(first.key);
+		expect(steppedKey(groups.all, null, -1)).toBe(last.key);
+		expect(steppedKey(groups.all, last.key, 1)).toBe(first.key);
+		expect(steppedKey([], null, 1)).toBeNull();
+		expect(stepperText(groups, undefined)).toBe('2 strip(s) to place');
+		expect(stepperText(groups, first)).toBe('Strip 1 of 2');
+		expect(stepperText(groups, last)).toBe('Placed ✓1');
+	});
+
+	it('describes size, layers, half width and overlaps', () => {
+		expect(describeStrip(groups.planned[1], groups, 48)).toEqual({
+			size: '100 × 24 mm, runs left ↔ right',
+			left: '50',
+			front: '30',
+			notes: ['half width: cut the roll lengthwise', 'sticks on top of ✓1, 1']
+		});
+	});
+
+	it('says which strips go on top later', () => {
+		expect(describeStrip(groups.placed[0], groups, 48).notes).toEqual(['1, 2 go on top later']);
+	});
+
+	it('fills the tooltip with position, heights and raise', () => {
+		const tip = stripTooltip(groups.planned[0], {
+			plannedCount: 2,
+			map,
+			rollWidth: 48,
+			layerHeight: 0.05
+		});
+		expect(tip.title).toBe('Strip 1 of 2 · 2 layers');
+		expect(tip.rows.at(-1)?.value).toBe('about 0.100 mm (2 × 0.050)');
+		expect(
+			stripTooltip(groups.placed[0], {
+				plannedCount: 2,
+				map: null,
+				rollWidth: 48,
+				layerHeight: 0.05
+			}).note
+		).toBe('not measured yet');
+	});
+});
+
+describe('height map', () => {
+	it('interpolates bilinearly inside the grid only', () => {
+		expect(interpolate(map, 5, 5)).toBe(1.5);
+		expect(interpolate(map, 10, 10)).toBe(3);
+		expect(interpolate(map, 11, 5)).toBeNull();
+		expect(heightUnder(map, { x0: 0, x1: 10, y0: 0, y1: 10 })).toEqual({
+			average: 1.5,
+			low: 0,
+			high: 3
+		});
+		expect(heightUnder(map, { x0: 20, x1: 30, y0: 0, y1: 10 })).toBeNull();
+	});
+
+	it('colours low blue, zero white, high red', () => {
+		expect([-9, 0, 9].map((value) => heatColour(value, 1))).toEqual([
+			'rgb(0,0,255)',
+			'rgb(255,255,255)',
+			'rgb(255,0,0)'
+		]);
+	});
+});
+
+describe('map geometry', () => {
+	const layout = mapLayout({ bedWidth: 200, bedDepth: 200 }, 468, { width: 1400, height: 900 });
+
+	it('converts both ways with the front at the bottom', () => {
+		expect(layout.scale).toBe(2);
+		expect(toCanvas(layout, [0, 0])).toEqual([34, 434]);
+		expect(toBed(layout, toCanvas(layout, [30, 40]))).toEqual([30, 40]);
+	});
+
+	it('guides to the left and front edges, hits the topmost marker and snaps drops', () => {
+		expect(rulerGuides({ x0: 10, x1: 30, y0: 0, y1: 20 })).toEqual([
+			{ from: [0, 10], to: [10, 10], text: '10 mm' }
+		]);
+		const marker = [50, 50] as const;
+		expect(markerAt(layout, [marker, marker, null], toCanvas(layout, marker))).toBe(1);
+		expect(markerAt(layout, [marker], [0, 0])).toBe(-1);
+		expect(snapToBed(layout, [-4, 30.3])).toEqual([0, 30.5]);
+	});
+});
+
+describe('session figures', () => {
+	const measured = async (): Promise<SessionState> => {
+		const { context } = createHarness();
+		await measureGrid(context);
+		placeStrip(context, context.store.state.planned[0].id);
+		await measureGrid(context);
+		return context.store.state;
+	};
+
+	it('has nothing to show for an empty session', () => {
+		const empty = createSession();
+		expect(heightMapOf(empty, 'measured')).toBeNull();
+		expect(linePlot(empty)).toBeNull();
+		expect(measurementRows(empty)).toEqual([]);
+		expect(screwTweaks(empty)).toEqual([]);
+	});
+
+	it('derives history, fit rows and the shown map from measurements', async () => {
+		const state = await measured();
+		expect(measurementRows(state).map((row) => row.change !== '')).toEqual([false, true]);
+		expect(fitRows(state)).toMatchObject([{ kind: 'grid', pieces: expect.stringMatching(/^✓/) }]);
+		expect(heightMapOf(state, 'planned')?.what).toBe('predicted');
+		expect(heightMapOf(state, 'measured')?.what).toBe('height');
+	});
+
+	it('walks the step tracker', async () => {
+		const empty = progressOf(createSession(), { connected: false, homed: false });
+		expect(empty.next).toBe('connect to the printer (top bar).');
+		expect(empty.steps.map((step) => step.state)).toEqual([
+			'current',
+			'locked',
+			'locked',
+			'locked',
+			'locked'
+		]);
+		const done = progressOf(await measured(), { connected: true, homed: true });
+		expect(done.steps[0].done).toBe(true);
+	});
+
+	it('plots the line scan with the mean offset removed', () => {
+		const state: SessionState = {
+			...createSession(),
+			lineScan: {
+				points: [
+					[5, 0],
+					[5, 5]
+				],
+				before: [0, 0],
+				after: [1, 1],
+				placedIdsBefore: [],
+				addedIds: []
+			}
+		};
+		expect(linePlot(state)).toMatchObject({ axis: 'Y', positions: [0, 5], measured: [0, 0] });
+	});
+});
+
+describe('printer texts', () => {
+	it('gives button reasons', async () => {
+		const { context, printer } = createHarness();
+		expect(commandBlockers(context).grid).toBe('');
+		expect(commandBlockers(context).plan).toBe('measure the bed first');
+		await measureGrid(context);
+		expect(commandBlockers(context).lineAfter).toBe("measure 'before' first");
+		printer.disconnect();
+		expect(commandBlockers(context).readScrews).toBe('not connected');
+	});
+
+	it('joins the reasons of a button group', () => {
+		expect(unavailableText([['A', '']])).toBe('');
+		expect(
+			unavailableText([
+				['A', 'busy'],
+				['B', 'busy']
+			])
+		).toBe('Unavailable: busy');
+		expect(
+			unavailableText([
+				['A', 'x'],
+				['B', 'y']
+			])
+		).toBe('A: x · B: y');
+	});
+
+	it('summarises the printer and warns about a hot bed', () => {
+		expect(printerSummary('connecting', {}).badge).toBe('connecting…');
+		const hot = printerSummary('connected', {
+			klippyState: 'ready',
+			bedTemperature: 60,
+			bedTarget: 60
+		});
+		expect(hot.badge).toBe('connected: ready · homed none · bed 60 → 60 °C');
+		expect(hot.heatWarning).toContain('below 40');
+	});
+});
+
+describe('screw rows', () => {
+	it('become screws only when every row is usable', () => {
+		const rows = withNewRow(toRows([{ name: 'Screw 2', x: 1, y: 2 }]));
+		expect(rows[1].name).toBe('Screw 3');
+		expect(toScrews(rows)).toBeNull();
+		expect(toScrews([{ name: ' a ', x: '1', y: '2' }])).toEqual([{ name: 'a', x: 1, y: 2 }]);
+	});
+
+	it('flags probed positions at the edge of reach', () => {
+		const reach = { x0: 0, x1: 100, y0: 0, y1: 100 };
+		expect(needsRulerCheck({ name: 'a', x: '3', y: '50', probed: true }, reach)).toBe(true);
+		expect(needsRulerCheck({ name: 'a', x: '3', y: '50' }, reach)).toBe(false);
+	});
+});

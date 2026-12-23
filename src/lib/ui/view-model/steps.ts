@@ -1,0 +1,97 @@
+/** @module The five-step progress tracker: which step is next and what to do there. */
+import type { SessionState } from '../../domain/session/state.ts';
+
+/** How a step is shown. */
+export type StepState = 'current' | 'done' | 'locked' | 'todo';
+
+/** One entry of the tracker. */
+export interface Step {
+	number: number;
+	name: string;
+	state: StepState;
+	done: boolean;
+}
+
+/** What the tracker shows. */
+export interface Progress {
+	steps: Step[];
+	current: number;
+	/** Instruction for the current step. */
+	next: string;
+}
+
+/** What the tracker needs to know about the printer. */
+export interface PrinterHint {
+	connected: boolean;
+	homed: boolean;
+}
+
+const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
+
+/**
+ * @param state - Session.
+ * @param printer - Connection and homing.
+ * @returns Every step's state and the next instruction.
+ */
+export function progressOf(state: SessionState, printer: PrinterHint): Progress {
+	const measured = state.measurements.length > 0;
+	const planned = state.planned.length;
+	const placed = state.placed.length;
+	const pending = state.placed.some((piece) => piece.pending);
+	const scanOpen = !!state.lineScan && !state.lineScan.after;
+	const calibrated = !!(state.fitted || state.lineScan?.after);
+	const done = [
+		measured,
+		measured && !!state.planSummary,
+		calibrated,
+		!!state.planSummary && !planned && placed > 0 && !scanOpen,
+		state.rounds.length > 0 && !pending && !planned
+	];
+	const locked = [
+		false,
+		!measured,
+		!calibrated && !state.lineScan && !planned,
+		!planned && !placed,
+		!placed
+	];
+	const [current, next] = nextAction(state, printer, calibrated);
+	const steps = NAMES.map((name, i): Step => {
+		const resting = done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
+		return {
+			number: i + 1,
+			name,
+			done: done[i],
+			state: i + 1 === current ? 'current' : resting
+		};
+	});
+	return { steps, current, next };
+}
+
+function nextAction(
+	state: SessionState,
+	{ connected, homed }: PrinterHint,
+	calibrated: boolean
+): [number, string] {
+	const { lineScan, planned, placed } = state;
+	if (!state.measurements.length) {
+		if (!connected) return [1, 'connect to the printer (top bar).'];
+		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
+	}
+	if (lineScan && !lineScan.after) {
+		const stuck = placed.some((piece) => !lineScan.placedIdsBefore.includes(piece.id));
+		return [
+			3,
+			stuck
+				? 'put the sheet back, then press "2. … measure after".'
+				: 'stick piece #1 as listed in step 4, click Placed, put the sheet back, then measure after.'
+		];
+	}
+	if (!state.planSummary) return [2, 'press Re-plan.'];
+	if (planned.length && !placed.length && !calibrated)
+		return [3, 'press "1. Measure before" (or skip: place the tape in step 4).'];
+	if (planned.length) return [4, 'stick the planned pieces and mark each one placed.'];
+	if (placed.some((piece) => piece.pending))
+		return [5, 'put the sheet back and press Measure grid in step 1 again.'];
+	if (placed.length) return [5, 'done: the plan cannot improve this bed any further.'];
+	return [2, 'no tape needed: the bed is already within probe noise.'];
+}
