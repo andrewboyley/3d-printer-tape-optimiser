@@ -1,0 +1,43 @@
+<!--
+	@component Step 4: the strips to place, in order, and those already placed. No props.
+-->
+<script lang="ts">
+	import { printerSummary } from '../view-model/printer-summary.ts';
+	import { useUi } from '../state/ui.ts';
+	import PieceCard from './PieceCard.svelte';
+	import StepCard from './StepCard.svelte';
+
+	const { app } = useUi();
+	const warning = $derived(printerSummary(app.connection, app.status).heatWarning);
+</script>
+
+<StepCard step={4} title="Place tape" infoLabel="How to place tape">
+	{#snippet info()}
+		Park first. Tape goes under the printing surface: with a removable sheet, lift it off and tape
+		the base it sits on; otherwise tape under the plate. Smooth, no bubbles, edges butted, not
+		overlapped. Measure with a ruler from the bed's LEFT and FRONT edges. Put the sheet back the
+		same way round.
+	{/snippet}
+	<div id="heatWarn" aria-live="polite">
+		{#if warning}<span class="warn">{warning}</span>{/if}
+	</div>
+	<div class="muted">
+		Positions are the strip's left and front sides, measured from the bed's LEFT and FRONT edges.
+	</div>
+	<h3>To place, in order</h3>
+	<div id="plannedList">
+		{#each app.groups.planned as group (group.items[0].id)}
+			<PieceCard {group} />
+		{:else}
+			<span class="muted">Nothing planned.</span>
+		{/each}
+	</div>
+	<h3>Placed</h3>
+	<div id="placedList">
+		{#each app.groups.placed as group (group.items[0].id)}
+			<PieceCard {group} />
+		{:else}
+			<span class="muted">None yet.</span>
+		{/each}
+	</div>
+</StepCard>

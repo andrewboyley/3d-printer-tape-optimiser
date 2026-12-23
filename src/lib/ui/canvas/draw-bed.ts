@@ -1,0 +1,236 @@
+/** @module Paints the bed map: heat map, rulers, strips and screw markers. */
+import type { Point, Rect } from '../../domain/types.ts';
+import { heatColour, interpolate, type HeightMap, type MapMode } from '../view-model/height-map.ts';
+import {
+	canvasRect,
+	MAP_MARGIN,
+	placeGuideLabel,
+	rulerGuides,
+	toCanvas,
+	type Box,
+	type MapLayout
+} from '../view-model/map-geometry.ts';
+import { stackingOrder, type StripGroup, type StripGroups } from '../view-model/strips.ts';
+
+/** Everything on the map. */
+export interface BedScene {
+	layout: MapLayout;
+	mode: MapMode;
+	map: HeightMap | null;
+	reach: Rect;
+	groups: StripGroups;
+	selected: string | null;
+	hovered: string | null;
+	/** Screw positions, `null` for rows without numbers. */
+	markers: (Point | null)[];
+}
+
+const CELL = 2;
+const CELL_OVERLAP = 0.6;
+const FAINT_MAP = 0.25;
+const FADED_STRIP = 0.3;
+const PLACED_FILL = 0.3;
+const PLANNED_FILL = 0.45;
+const PLACED_DASH = [6, 3];
+const FONT = 'system-ui,sans-serif';
+const LABEL_HEIGHT = 22;
+
+/**
+ * @param context - Canvas sized to the layout.
+ * @param scene - What to paint.
+ */
+export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): void {
+	drawHeatMap(context, scene);
+	drawFrame(context, scene);
+	drawStrips(context, scene);
+	drawGuides(context, scene);
+	drawMarkers(context, scene);
+}
+
+function drawHeatMap(context: CanvasRenderingContext2D, { layout, map, mode }: BedScene): void {
+	if (!map) return;
+	context.globalAlpha = mode === 'tape' ? FAINT_MAP : 1;
+	const size = CELL * layout.scale + CELL_OVERLAP;
+	for (let y = 0; y < layout.bedDepth; y += CELL)
+		for (let x = 0; x < layout.bedWidth; x += CELL) {
+			const value = interpolate(map, x + CELL / 2, y + CELL / 2);
+			if (value === null) continue;
+			context.fillStyle = heatColour(value, map.scale);
+			context.fillRect(...toCanvas(layout, [x, y + CELL]), size, size);
+		}
+	context.fillStyle = '#000';
+	for (const point of map.grid.points) {
+		const [x, y] = toCanvas(layout, point);
+		context.fillRect(x - 1, y - 1, 2, 2);
+	}
+	context.globalAlpha = 1;
+}
+
+function drawFrame(context: CanvasRenderingContext2D, { layout, reach }: BedScene): void {
+	const { bedWidth, bedDepth, width, height } = layout;
+	context.strokeStyle = '#000';
+	context.lineWidth = 2;
+	context.strokeRect(...canvasRect(layout, { x0: 0, x1: bedWidth, y0: 0, y1: bedDepth }));
+	context.setLineDash([6, 4]);
+	context.lineWidth = 1;
+	context.strokeStyle = '#666';
+	context.strokeRect(...canvasRect(layout, reach));
+	context.setLineDash([]);
+	context.fillStyle = '#000';
+	context.font = `11px ${FONT}`;
+	const tick = (value: number) => (value % 50 ? 3 : 7);
+	for (let x = 0; x <= bedWidth; x += 10) {
+		const [px, py] = toCanvas(layout, [x, 0]);
+		context.fillRect(px, py, 1, tick(x));
+		if (x % 50 === 0) context.fillText(String(x), px - 6, py + 18);
+	}
+	for (let y = 0; y <= bedDepth; y += 10) {
+		const [px, py] = toCanvas(layout, [0, y]);
+		context.fillRect(px - tick(y), py, tick(y), 1);
+		if (y % 50 === 0) context.fillText(String(y), 4, py + 4);
+	}
+	context.textAlign = 'center';
+	context.fillText(
+		'FRONT (you) · mm from the LEFT and FRONT edges',
+		Math.max(width / 2, MAP_MARGIN),
+		height - 3
+	);
+	context.textAlign = 'left';
+}
+
+function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): void {
+	const { groups, selected, hovered } = scene;
+	const order = stackingOrder(groups);
+	const chosen = order.find((group) => group.key === selected);
+	const others = order.filter((group) => group !== chosen);
+	// Stepping through: every strip except the selected one fades.
+	context.globalAlpha = chosen ? FADED_STRIP : 1;
+	for (const group of others) drawStrip(context, scene, group);
+	const under = others.find((group) => group.key === hovered);
+	if (under) outline(context, scene, under, 4, 1);
+	// Labels last, so that overlaps never hide them.
+	for (const group of others) drawLabel(context, scene, group);
+	context.globalAlpha = 1;
+	if (!chosen) return;
+	drawStrip(context, scene, chosen);
+	context.lineWidth = 3;
+	context.strokeStyle = '#000';
+	const [x, y, w, h] = canvasRect(scene.layout, chosen.rect);
+	context.strokeRect(x - 2, y - 2, w + 4, h + 4);
+	drawLabel(context, scene, chosen);
+}
+
+function drawStrip(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): void {
+	const alpha = context.globalAlpha;
+	context.globalAlpha = alpha * (group.placed ? PLACED_FILL : PLANNED_FILL);
+	context.fillStyle = group.colour;
+	context.fillRect(...canvasRect(scene.layout, group.rect));
+	context.globalAlpha = alpha;
+	const hovered = scene.hovered === group.key;
+	outline(context, scene, group, hovered ? 4 : 2.5, 1, hovered ? '#000' : group.colour);
+}
+
+function outline(
+	context: CanvasRenderingContext2D,
+	{ layout }: BedScene,
+	{ rect, placed }: StripGroup,
+	lineWidth: number,
+	inset: number,
+	colour = '#000'
+): void {
+	const [x, y, w, h] = canvasRect(layout, rect);
+	context.lineWidth = lineWidth;
+	context.strokeStyle = colour;
+	context.setLineDash(placed ? PLACED_DASH : []);
+	context.strokeRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset);
+	context.setLineDash([]);
+}
+
+function labelText({ label, items }: StripGroup): string {
+	return items.length > 1 ? `${label} ×${items.length}` : label;
+}
+
+/** Where a strip's number sits: a pill in the middle of the strip. */
+function labelBox(context: CanvasRenderingContext2D, { layout }: BedScene, group: StripGroup): Box {
+	const [x, y, w, h] = canvasRect(layout, group.rect);
+	context.font = `bold 13px ${FONT}`;
+	const width = Math.max(LABEL_HEIGHT, context.measureText(labelText(group)).width + 10);
+	return {
+		left: x + w / 2 - width / 2,
+		top: y + h / 2 - LABEL_HEIGHT / 2,
+		width,
+		height: LABEL_HEIGHT
+	};
+}
+
+function drawLabel(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): void {
+	const { left, top, width, height } = labelBox(context, scene, group);
+	const { placed, colour } = group;
+	context.fillStyle = placed ? '#fff' : colour;
+	context.strokeStyle = placed ? colour : '#fff';
+	context.lineWidth = 2;
+	context.beginPath();
+	context.roundRect(left, top, width, height, height / 2);
+	context.fill();
+	context.stroke();
+	context.fillStyle = placed ? '#264' : '#fff';
+	context.textAlign = 'center';
+	context.fillText(labelText(group), left + width / 2, top + height / 2 + 5);
+	context.textAlign = 'left';
+}
+
+/**
+ * How far the focused strip's left and front sides are from the bed's LEFT and FRONT edges. A distance
+ * that would cover a strip number is left out; the strip panel shows it.
+ */
+function drawGuides(context: CanvasRenderingContext2D, scene: BedScene): void {
+	const key = scene.hovered ?? scene.selected;
+	const focus = scene.groups.all.find((group) => group.key === key);
+	if (!focus) return;
+	const taken = scene.groups.all.map((group) => labelBox(context, scene, group));
+	context.strokeStyle = '#000';
+	context.lineWidth = 1.5;
+	context.setLineDash([4, 3]);
+	context.font = `bold 12px ${FONT}`;
+	context.textAlign = 'center';
+	for (const { from, to, text } of rulerGuides(focus.rect)) {
+		const start = toCanvas(scene.layout, from);
+		const end = toCanvas(scene.layout, to);
+		context.beginPath();
+		context.moveTo(...start);
+		context.lineTo(...end);
+		context.stroke();
+		const size = { width: context.measureText(text).width + 6, height: 16 };
+		const box = placeGuideLabel(start, end, size, taken);
+		if (!box) continue;
+		taken.push(box);
+		context.fillStyle = '#fff';
+		context.fillRect(box.left, box.top, box.width, box.height);
+		context.fillStyle = '#000';
+		context.fillText(text, box.left + box.width / 2, box.top + 12);
+	}
+	context.textAlign = 'left';
+	context.setLineDash([]);
+}
+
+function drawMarkers(context: CanvasRenderingContext2D, { layout, markers }: BedScene): void {
+	context.font = `bold 11px ${FONT}`;
+	context.textAlign = 'center';
+	context.textBaseline = 'middle';
+	markers.forEach((marker, i) => {
+		if (!marker) return;
+		const [x, y] = toCanvas(layout, marker);
+		context.beginPath();
+		context.arc(x, y, i ? 9 : 11, 0, 2 * Math.PI);
+		context.fillStyle = i ? '#fff' : '#ffc400';
+		context.fill();
+		context.lineWidth = 2;
+		context.strokeStyle = '#000';
+		context.stroke();
+		context.fillStyle = '#000';
+		context.fillText(String(i + 1), x, y + 0.5);
+		if (!i) context.fillText('★', x + 12, y - 11);
+	});
+	context.textAlign = 'left';
+	context.textBaseline = 'alphabetic';
+}

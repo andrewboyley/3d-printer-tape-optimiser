@@ -1,0 +1,18 @@
+<!--
+	@component Previous / next buttons through the strips.
+	No props; uses the shared map selection.
+-->
+<script lang="ts">
+	import { stepperText } from '../view-model/strips.ts';
+	import { useUi } from '../state/ui.ts';
+
+	const { app, map } = useUi();
+	const selected = $derived(map.selected);
+</script>
+
+<div id="stepper" hidden={!app.groups.all.length}>
+	<button id="bPrev" aria-label="Previous strip" onclick={() => map.step(-1)}>◀</button>
+	<span id="stepTxt" aria-live="polite">{stepperText(app.groups, selected)}</span>
+	<button id="bNext" aria-label="Next strip" onclick={() => map.step(1)}>▶</button>
+	<span class="muted">click a strip · arrow keys</span>
+</div>

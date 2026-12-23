@@ -1,0 +1,69 @@
+<!--
+	@component Step 1: probe the grid or import Klipper's mesh, grid settings and history. No props.
+-->
+<script lang="ts">
+	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
+	import { measureGrid, plannedGrid } from '../../application/measure-grid.ts';
+	import { gridEstimate, gridSummary } from '../view-model/summaries.ts';
+	import { useUi } from '../state/ui.ts';
+	import CommandButton from './CommandButton.svelte';
+	import GridHistory from './GridHistory.svelte';
+	import InfoTip from './InfoTip.svelte';
+	import NumberSetting from './NumberSetting.svelte';
+	import StepCard from './StepCard.svelte';
+	import WhyLine from './WhyLine.svelte';
+
+	const { app } = useUi();
+	const estimate = $derived(
+		gridEstimate(plannedGrid(app.live).points.length, app.session.settings)
+	);
+</script>
+
+<StepCard step={1} title="Measure the bed" infoLabel="About measuring">
+	{#snippet info()}
+		Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot
+		reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are not
+		measured or planned.
+	{/snippet}
+	<div class="muted">Plate on, nothing on the bed.</div>
+	<CommandButton id="bGrid" why={app.blockers.grid} onclick={() => app.measure(measureGrid)}>
+		Measure grid
+	</CommandButton>
+	<span id="gridInfo" class="muted">{estimate}</span><br />
+	<CommandButton id="bMesh" why={app.blockers.mesh} onclick={() => app.run(importKlipperMesh)}>
+		Use Klipper's current bed mesh
+	</CommandButton>
+	<InfoTip label="About mesh import">
+		No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting, re-run
+		it with the same settings after taping and import again.
+	</InfoTip>
+	<WhyLine
+		commands={[
+			['bGrid', 'Measure grid', app.blockers.grid],
+			['bMesh', "Use Klipper's current bed mesh", app.blockers.mesh]
+		]}
+	/>
+	<details class="sub">
+		<summary>
+			Grid settings<span class="sum" id="sumGrid">{gridSummary(app.session.settings)}</span>
+		</summary>
+		<NumberSetting id="s_gx0" setting="gridFromX" label="Grid X from (mm)" />
+		<NumberSetting id="s_gx1" setting="gridToX" label="to (mm)" /><br />
+		<NumberSetting id="s_gy0" setting="gridFromY" label="Grid Y from (mm)" />
+		<NumberSetting id="s_gy1" setting="gridToY" label="to (mm)" />
+		<InfoTip label="About grid limits" right>
+			Bed mm. 0 in "to" = as far as the probe reaches. Always clipped to probe reach.
+		</InfoTip><br />
+		<NumberSetting id="s_nx" setting="gridColumns" label="Points X" min={2} />
+		<NumberSetting id="s_ny" setting="gridRows" label="Points Y" min={2} />
+		<NumberSetting id="s_samples" setting="probeSamples" label="Samples per point" min={1} /><br />
+		<NumberSetting
+			id="s_measTemp"
+			setting="measureTemperature"
+			label="Bed temperature (°C, 0 = off)"
+			min={0}
+		/>
+		<NumberSetting id="s_soak" setting="soakSeconds" label="Soak (s)" min={0} />
+	</details>
+	<GridHistory />
+</StepCard>
