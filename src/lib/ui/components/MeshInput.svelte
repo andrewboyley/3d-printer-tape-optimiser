@@ -10,7 +10,9 @@
 		type MeshAnswers,
 		type MeshPreview
 	} from '../../application/import-mesh-text.ts';
-	import { exampleMeshText } from '../../domain/example-mesh.ts';
+	import { exampleMeshText, isExampleMesh } from '../../domain/example-mesh.ts';
+	import { switchLosesData } from '../../domain/session/state.ts';
+	import { exampleSwitchQuestion } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
@@ -70,6 +72,12 @@
 	}
 
 	function record() {
+		const example = isExampleMesh(read.preview!.mesh.matrix.flat());
+		if (
+			switchLosesData(app.session, example) &&
+			!confirm(exampleSwitchQuestion(app.session, example))
+		)
+			return;
 		return app.run((context) => {
 			importMesh(context, read.preview!, answers);
 			text = '';

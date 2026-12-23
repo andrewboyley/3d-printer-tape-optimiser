@@ -1,7 +1,7 @@
 /** @module Use cases on the session as a whole: settings, export, import, reset. */
 import { decodeSessionFile, encodeSession } from '../domain/session-codec.ts';
 import { recordPlanInputs } from '../domain/session/fitting.ts';
-import { createSession } from '../domain/session/state.ts';
+import { createSession, startedOver } from '../domain/session/state.ts';
 import { changeSettings, type Settings } from '../domain/settings.ts';
 import type { AppContext } from './context.ts';
 import { requireIdle } from './guards.ts';
@@ -31,6 +31,18 @@ export const exportSession = ({ store }: AppContext): string => encodeSession(st
 export function importSession(context: AppContext, text: string): void {
 	requireIdle(context);
 	context.store.apply(decodeSessionFile(text));
+}
+
+/**
+ * Deletes everything about the bed (measurements, strips, fit) and keeps the settings. The caller
+ * confirms with the user.
+ *
+ * @param context - Dependencies.
+ * @throws {@link NotReadyError} While busy.
+ */
+export function startOver(context: AppContext): void {
+	requireIdle(context);
+	context.store.replace(startedOver(context.store.state));
 }
 
 /**

@@ -1,7 +1,8 @@
 /** @module Strips as the user sees them: stacked layers grouped, numbered, coloured and described. */
 import { formatPosition } from '../../domain/format.ts';
 import { rectKey } from '../../domain/session/numbering.ts';
-import type { PlacedPiece, Round } from '../../domain/session/state.ts';
+import { unmarkablePieces } from '../../domain/session/pieces.ts';
+import type { PlacedPiece, SessionState } from '../../domain/session/state.ts';
 import type { Piece, Point, Rect } from '../../domain/types.ts';
 
 const PALETTE = [
@@ -110,24 +111,17 @@ export const isPending = ({ items }: StripGroup): boolean =>
 	items.some((piece) => 'pending' in piece && piece.pending);
 
 /**
- * @param placed - Pieces on the bed, in the order they were placed.
- * @param rounds - Fit rounds; a piece in one (a line scan included) has been measured.
+ * @param state - Session; its placed pieces are in the order they were placed.
  * @param selected - The selected strip, if any.
  * @returns The ids that "Undo" takes back: those of the selected placed strip, else of the strip
  * placed last. Measured pieces are never among them.
  */
-export function undoIds(
-	placed: readonly PlacedPiece[],
-	rounds: readonly Round[],
-	selected?: StripGroup
-): number[] {
+export function undoIds(state: SessionState, selected?: StripGroup): number[] {
+	const { placed } = state;
 	const last = placed.at(-1);
 	const rect = selected?.placed ? selected.rect : last;
 	if (!rect) return [];
-	const measured = new Set(rounds.flatMap((round) => round.addedIds));
-	const stuck = placed.filter(
-		(piece) => piece.pending && !measured.has(piece.id) && rectKey(piece) === rectKey(rect)
-	);
+	const stuck = unmarkablePieces(state).filter((piece) => rectKey(piece) === rectKey(rect));
 	// One strip at a time: the newest of those stacked here.
 	const number = selected?.placed ? Math.max(...stuck.map((piece) => piece.number)) : last!.number;
 	return stuck.filter((piece) => piece.number === number).map((piece) => piece.id);

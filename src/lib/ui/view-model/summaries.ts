@@ -49,6 +49,36 @@ export const gridEstimate = (points: number, s: Settings): string =>
 	`${points} points, about ${Math.ceil((points * SECONDS_PER_POINT) / 60)} min` +
 	(s.measureTemperature > 0 ? ` + heating and ${s.soakSeconds} s soak` : ' (bed off)');
 
-/** @returns The question asked before a reset. */
+const stripCount = (pieces: readonly { number: number }[]): number =>
+	new Set(pieces.map((piece) => piece.number)).size;
+
+/**
+ * @param unmarked - Pieces that go back into the plan.
+ * @param measured - Placed pieces that stay.
+ * @returns The question asked before all marks are taken back.
+ */
+export const unmarkQuestion = (
+	unmarked: readonly { number: number }[],
+	measured: readonly { number: number }[]
+): string =>
+	`Unmark ${stripCount(unmarked)} placed strip(s)? They go back into the plan with their numbers. Mesh, plan and settings stay.` +
+	(measured.length
+		? `\n\n${stripCount(measured)} measured strip(s) stay: they are part of the measured shape.`
+		: '');
+
+/** @returns The question asked before starting over. */
+export const startOverQuestion = (state: SessionState): string =>
+	`Start over deletes:\n• ${state.measurements.length} measurement(s) and the plan\n• ${stripCount(state.placed)} placed strip(s)\n• fit results and the line scan\nIt keeps all settings (bed, printer, screws, tape, tape saving).\n\nPeel off any tape still on the bed, or it will count as part of the bed.\nTo keep a copy, cancel and use Export session first.\n\nStart over?`;
+
+/**
+ * @param example - Whether the mesh about to be recorded is the example.
+ * @returns The question asked when the example and real data would replace each other.
+ */
+export const exampleSwitchQuestion = (state: SessionState, example: boolean): string =>
+	example
+		? `The example replaces your data: ${state.measurements.length} measurement(s) and ${stripCount(state.placed)} placed strip(s) are deleted. Settings stay.\nTo keep a copy, cancel and use Export session first.\n\nContinue?`
+		: `${stripCount(state.placed)} strip(s) marked on the example are deleted before your bed is recorded. Peel off any tape still on the bed.\n\nContinue?`;
+
+/** @returns The question asked before everything is reset. */
 export const resetQuestion = (state: SessionState): string =>
-	`Reset deletes from this browser:\n• ${state.measurements.length} measurement(s), ${state.rounds.length} fit round(s) and the line scan\n• ${state.placed.length} placed and ${state.planned.length} planned piece(s)\n• all settings, including printer address, bed geometry and ${state.settings.screws.length} screw(s)\n\nExport first if you want to keep them. Reset?`;
+	`Reset everything deletes from this browser:\n• ${state.measurements.length} measurement(s), ${state.rounds.length} fit round(s) and the line scan\n• ${state.placed.length} placed and ${state.planned.length} planned piece(s)\n• all settings, including printer address, bed geometry and ${state.settings.screws.length} screw(s)\n\nTo keep your settings, cancel and use Start over. Export session saves a copy.\n\nReset everything?`;

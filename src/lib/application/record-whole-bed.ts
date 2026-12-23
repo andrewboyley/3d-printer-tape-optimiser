@@ -1,7 +1,8 @@
 /** @module The single path by which a whole-bed measurement, probed or imported, is recorded. */
+import { isExampleMesh } from '../domain/example-mesh.ts';
 import type { Grid } from '../domain/sampling.ts';
 import { recordMeasurement } from '../domain/session/measurements.ts';
-import type { MeasurementKind } from '../domain/session/state.ts';
+import { startedOver, switchesExample, type MeasurementKind } from '../domain/session/state.ts';
 import type { AppContext } from './context.ts';
 
 /** A measured grid with the conditions it was taken in. */
@@ -22,8 +23,11 @@ export function recordWholeBed(
 	kind: MeasurementKind,
 	{ grid, heights, bedTemperature, source }: WholeBedReading
 ): void {
+	const state = switchesExample(store.state, isExampleMesh(heights))
+		? startedOver(store.state)
+		: store.state;
 	store.apply(
-		recordMeasurement(store.state, kind, {
+		recordMeasurement(state, kind, {
 			...grid,
 			takenAt: clock.now(),
 			heights,

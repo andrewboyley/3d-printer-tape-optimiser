@@ -62,6 +62,9 @@
 						: 'not measured yet: paste a new mesh in step 1'}
 				</div>
 			{/if}
+			{#if group.items.some((piece) => 'pending' in piece && !piece.pending)}
+				<div class="muted">Measured. Peeled off? Start over and measure again.</div>
+			{/if}
 			{#each group.items as piece (piece.id)}
 				<PositionEditor
 					{piece}

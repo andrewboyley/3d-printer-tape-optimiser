@@ -2,7 +2,7 @@
 import { ValidationError } from '../errors.ts';
 import type { Piece, Rect } from '../types.ts';
 import { dropStaleRounds, refit } from './fitting.ts';
-import type { SessionState, Transition } from './state.ts';
+import type { PlacedPiece, SessionState, Transition } from './state.ts';
 
 /**
  * @param state - Session.
@@ -53,6 +53,29 @@ export function unplacePiece(state: SessionState, id: number): Transition {
 	delete strip.pending;
 	const planned = [...removed.state.planned, strip].sort((a, b) => a.id - b.id);
 	return { ...removed, state: { ...removed.state, planned } };
+}
+
+/**
+ * @param state - Session.
+ * @returns The placed pieces no measurement or line scan has included, whose marks can be taken back.
+ */
+export function unmarkablePieces({ placed, rounds }: SessionState): PlacedPiece[] {
+	const measured = new Set(rounds.flatMap((round) => round.addedIds));
+	return placed.filter((piece) => piece.pending && !measured.has(piece.id));
+}
+
+/**
+ * @param state - Session.
+ * @returns The session with every unmeasured "placed" mark taken back.
+ */
+export function unplaceAll(state: SessionState): Transition {
+	return unmarkablePieces(state).reduce<Transition>(
+		({ state: next, notices }, { id }) => {
+			const undone = unplacePiece(next, id);
+			return { state: undone.state, notices: [...notices, ...undone.notices] };
+		},
+		{ state, notices: [] }
+	);
 }
 
 /**

@@ -2,13 +2,28 @@
 	@component The map card: view choice, stepping controls, the map and the line plot. No props.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { startOver } from '../../application/session-files.ts';
+	import { startOverQuestion } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import BedMap from './BedMap.svelte';
+	import CommandButton from './CommandButton.svelte';
 	import LinePlot from './LinePlot.svelte';
 	import Stepper from './Stepper.svelte';
 	import StripPanel from './StripPanel.svelte';
 
-	const { map, screws } = useUi();
+	const { app, map, screws } = useUi();
+
+	async function restart() {
+		if (!confirm(startOverQuestion(app.session))) return;
+		await app.run(startOver);
+		map.clear();
+		app.restarts++;
+		await tick();
+		const first = document.getElementById('step1');
+		first?.focus({ preventScroll: true });
+		first?.scrollIntoView();
+	}
 	const VIEWS = [
 		['measured', 'Measured now', 'Colour the map by the latest measured heights'],
 		[
@@ -22,14 +37,26 @@
 </script>
 
 <section id="mapCard" class="card" bind:clientWidth={width}>
-	<h2>
-		Bed map <span
-			class="muted"
-			title="Rulers on the map are mm from the bed's left and front edges"
-		>
-			top view, front edge toward you
-		</span>
-	</h2>
+	<div class="head">
+		<h2>
+			Bed map <span
+				class="muted"
+				title="Rulers on the map are mm from the bed's left and front edges"
+			>
+				top view, front edge toward you
+			</span>
+		</h2>
+		{#if app.session.measurements.length}
+			<CommandButton
+				id="bStartOver"
+				why={app.blockers.session}
+				hint="For a new or cleared bed: deletes measurements and strips, keeps settings, after asking"
+				onclick={restart}
+			>
+				Start over…
+			</CommandButton>
+		{/if}
+	</div>
 	<div class="views">
 		{#each VIEWS as [value, label, hint] (value)}
 			<label title={hint}>

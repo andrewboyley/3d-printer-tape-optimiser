@@ -168,8 +168,13 @@
 				the points are, or which row is the front, the app asks.
 			</p>
 			<p>
-				No mesh at hand? <b>Try an example</b> in step 1 fills in a made-up one. Reset the session before
-				you plan your own bed.
+				No mesh at hand? <b>Try an example</b> in step 1 fills in a made-up one. Your own mesh replaces
+				it without being compared with it.
+			</p>
+			<p>
+				Marked strips by mistake? <b>Unmark all placed</b> puts those not yet measured back into the
+				plan. New bed, or tape peeled off? <b>Start over</b> by the bed map deletes measurements and strips
+				and keeps your settings.
 			</p>
 			<p class="tip">
 				<b>Online or local?</b> The

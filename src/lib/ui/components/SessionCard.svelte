@@ -20,7 +20,8 @@
 	}
 
 	function discardViewState() {
-		map.select(null);
+		map.clear();
+		app.restarts++;
 		screws.customThread = false;
 		screws.reload();
 	}
@@ -65,10 +66,10 @@
 		<CommandButton
 			id="bReset"
 			why={app.blockers.session}
-			hint="Deletes all measurements, pieces and settings from this browser, after asking"
+			hint="Deletes all settings too; to keep them use Start over by the bed map. Asks first"
 			onclick={reset}
 		>
-			Reset session…
+			Reset everything…
 		</CommandButton>
 	</details>
 </section>

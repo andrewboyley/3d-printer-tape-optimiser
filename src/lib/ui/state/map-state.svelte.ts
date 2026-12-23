@@ -37,6 +37,13 @@ export class MapState {
 		return this.app.groups.all.find((group) => group.key === this.selectedKey);
 	}
 
+	/** Forgets what was looked at, for a new bed. */
+	clear(): void {
+		this.mode = 'measured';
+		this.hovered = null;
+		this.selectedKey = null;
+	}
+
 	/** @param key - Strip to select, `null` for none. */
 	select(key: string | null): void {
 		this.selectedKey = key;

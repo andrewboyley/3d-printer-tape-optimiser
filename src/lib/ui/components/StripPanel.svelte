@@ -1,6 +1,6 @@
 <!--
 	@component The selected strip's details under the stepper, with the buttons to walk through the
-	plan: start, mark placed, undo. Says what comes next after the last strip. Keeps its height while
+	plan: start, mark placed, undo, unmark all. Says what comes next after the last strip. Keeps its height while
 	nothing is selected, so that selecting does not move the map. No props.
 -->
 <script lang="ts">
@@ -8,12 +8,13 @@
 	import { describeStrip, numberText, placeButtonText, undoIds } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import StripFigures from './StripFigures.svelte';
+	import UnmarkAllButton from './UnmarkAllButton.svelte';
 
 	const { app, map } = useUi();
 	const { printerControl } = app.capabilities;
 	const selected = $derived(map.selected);
 	const next = $derived(app.groups.planned[0]);
-	const undo = $derived(undoIds(app.session.placed, app.session.rounds, selected));
+	const undo = $derived(undoIds(app.session, selected));
 	const undone = $derived(app.session.placed.filter((piece) => undo.includes(piece.id)));
 	const pending = $derived(app.session.placed.some((piece) => piece.pending));
 	/** The strip is on: its "after" line has to be measured before more go on. */
@@ -63,6 +64,7 @@
 					Undo ✓{numberText(undone)}
 				</button>
 			{/if}
+			<UnmarkAllButton id="bSelUnmarkAll" />
 		</div>
 		{#if !next}
 			<div class="next">{pending ? 'All strips placed. ' : ''}Next: {app.tracker.next}</div>

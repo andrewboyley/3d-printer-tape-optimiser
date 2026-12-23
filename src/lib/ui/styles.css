@@ -137,6 +137,22 @@ h3 {
 	font-size: 14px;
 	margin: 12px 0 4px;
 }
+/* A heading with a lesser action at its right. */
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0 8px;
+}
+.head h2,
+.head h3 {
+	flex: 1;
+	min-width: 12rem;
+}
+.head button {
+	margin: 0 0 4px auto;
+}
 button,
 input,
 select {
@@ -609,7 +625,7 @@ details.i > summary.term {
 #stripPanel .buttons {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	gap: 6px;
 	margin-bottom: 4px;
 }
 #stripPanel .buttons:empty {
@@ -617,6 +633,7 @@ details.i > summary.term {
 }
 #stripPanel .buttons button {
 	margin: 0;
+	padding-inline: 6px;
 }
 /* Kept away from "Mark placed", so that a double tap does not undo. */
 #stripPanel #bSelUndo {

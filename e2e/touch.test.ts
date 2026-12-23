@@ -133,6 +133,9 @@ test.describe('phone', () => {
 		await page.locator('#bScrewAdd').tap();
 		await page.locator('#bSelStart').tap();
 		await page.locator('#bSelPlaced').tap();
+		await page.locator('#bSelPlaced').tap();
+		await expect(page.locator('#bSelUnmarkAll')).toBeVisible();
+		await expect(page.locator('#bStartOver')).toBeVisible();
 		await openDetails(page.locator('#placedList .piece details').first());
 		const { count, small, overlaps } = await audit(page);
 		expect(count).toBeGreaterThan(50);

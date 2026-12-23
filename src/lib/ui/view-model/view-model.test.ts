@@ -51,6 +51,11 @@ const groups = groupStrips(
 const grid = { x0: 0, x1: 10, y0: 0, y1: 10, columns: 2, rows: 2, points: [] };
 const map = { grid, values: [0, 1, 2, 3], what: 'height' as const, scale: 3 };
 
+const session = (
+	placed: SessionState['placed'],
+	rounds: SessionState['rounds'] = []
+): SessionState => ({ ...createSession(), placed, rounds });
+
 describe('strips', () => {
 	it('stacks identical rectangles and labels them by their number', () => {
 		expect(groups.all.map((group) => group.label)).toEqual(['2', '3', '✓1']);
@@ -78,9 +83,11 @@ describe('strips', () => {
 
 	it('offers to undo only what has not been measured', () => {
 		const placed = [{ ...piece(1, 0, 0), pending: true }];
-		expect(undoIds(placed, [])).toEqual([1]);
-		expect(undoIds(placed, [{ kind: 'line', points: [], rise: [], addedIds: [1] }])).toEqual([]);
-		expect(undoIds([{ ...piece(1, 0, 0), pending: false }], [])).toEqual([]);
+		expect(undoIds(session(placed))).toEqual([1]);
+		expect(
+			undoIds(session(placed, [{ kind: 'line', points: [], rise: [], addedIds: [1] }]))
+		).toEqual([]);
+		expect(undoIds(session([{ ...piece(1, 0, 0), pending: false }]))).toEqual([]);
 	});
 
 	it('keeps numbers and colours as strips are placed, and steps through placed ones in order', () => {
@@ -99,7 +106,7 @@ describe('strips', () => {
 		const both = [pending, { ...later, pending: true }];
 		const [merged] = groupStrips(both, []).all;
 		expect(merged.label).toBe('✓1,5');
-		expect(undoIds(both, [], merged)).toEqual([5]);
+		expect(undoIds(session(both), merged)).toEqual([5]);
 	});
 
 	it('describes size, layers, half width and overlaps', () => {
