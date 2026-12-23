@@ -410,8 +410,8 @@
 				All comparisons are fitted together, and a measurement is not believed blindly. The fit is
 				pulled towards your starting guesses: the noisier the measurements, the stronger the pull. A
 				comparison that on its own puts {@html m.h} outside 0.5 to 1.6 times your figure, or
-				{@html m.l} outside 0.5 to 2 times, is not used, and the app says what to do. If your tape really
-				is that different, change the starting guesses.
+				{@html m.l} outside 0.5 to 2 times, is not used, and the app asks you to measure the whole bed
+				once more before adding tape. If your tape really is that different, change the starting guesses.
 			</p>
 			<p class="tip">
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can

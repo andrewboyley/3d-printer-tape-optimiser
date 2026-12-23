@@ -5,7 +5,7 @@
 	import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 	import { lineScanPoints } from '../../domain/sampling.ts';
 	import { lineScanOpen, lineStripNumber } from '../../domain/session/state.ts';
-	import { rejectionNote } from '../view-model/reports.ts';
+	import { fitRows } from '../view-model/reports.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -51,7 +51,7 @@
 		</CommandGroup>
 		<div id="lineInfo" title="Line-scan progress">
 			{#if app.session.lineScan?.after}
-				{#if rejectionNote(app.session) && app.session.rounds.at(-1)?.kind === 'line'}
+				{#if fitRows(app.session).some((row) => row.kind === 'line' && !row.used)}
 					<span class="warn">Line measured but not used: see step 2.</span>
 				{:else}
 					<span class="ok">Line measured. See the line plot under the bed map.</span>

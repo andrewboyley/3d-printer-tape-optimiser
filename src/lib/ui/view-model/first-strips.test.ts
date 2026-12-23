@@ -136,6 +136,27 @@ describe('measuring again after the first strips', () => {
 		});
 	});
 
+	it.each([
+		['a printer', printer, 'press Measure grid'],
+		['a pasted mesh', offline, 'probe a new mesh and paste it']
+	])('sends to measuring after a rejected round, with %s, until measured', (_, where, how) => {
+		const base = placing(0, 10, {
+			placed: [{ ...piece(11), pending: false }],
+			rounds: [{ ...round, points: [[50, 30]], rise: [1], addedIds: [11] }]
+		});
+		const at = (heights: number[]) => ({
+			...base.measurements[0],
+			points: [[50, 30] as [number, number]],
+			heights
+		});
+		const rejected = progressOf({ ...base, measurements: [at([0]), at([1])] }, where);
+		expect(rejected).toMatchObject({ current: 5, measureNow: true });
+		expect(rejected.next).toContain(how);
+		expect(rejected.next).toContain('before adding more tape');
+		const after = progressOf({ ...base, measurements: [at([0]), at([1]), at([1.001])] }, where);
+		expect(after).toMatchObject({ current: 4, measureNow: false, next: usual });
+	});
+
 	it('leaves an open line scan its own instructions', () => {
 		const lineScan = { points: [], before: [], after: null, placedIdsBefore: [] };
 		expect(progressOf(placing(4, 10, { lineScan }), printer)).toMatchObject({

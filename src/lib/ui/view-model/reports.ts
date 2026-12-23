@@ -2,7 +2,7 @@
 import { isExampleMesh } from '../../domain/example-mesh.ts';
 import { formatHeight } from '../../domain/format.ts';
 import { flatness, planeResidual } from '../../domain/plane.ts';
-import { judgeRounds, rejectionText } from '../../domain/session/fitting.ts';
+import { judgeRounds } from '../../domain/session/fitting.ts';
 import { haveSamePoints } from '../../domain/session/measurements.ts';
 import {
 	piecesById,
@@ -79,16 +79,6 @@ export function fitRows(state: SessionState): FitRow[] {
 			used: judged[i].accepted
 		};
 	});
-}
-
-/**
- * @param state - Session.
- * @returns Why the latest comparison did not change the tape model, or `''`.
- */
-export function rejectionNote(state: SessionState): string {
-	const latest = judgeRounds(state).at(-1);
-	if (!latest || latest.accepted) return '';
-	return `Last comparison not used. ${rejectionText(state, latest.model)}`;
 }
 
 /**

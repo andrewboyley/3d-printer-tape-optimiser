@@ -182,7 +182,7 @@ A measurement is not believed blindly:
 - The fit is pulled towards your starting guesses. The noisier the measurements, the stronger the pull;
   clean ones decide on their own.
 - A round that, on its own, puts $h$ outside 0.5 to 1.6 times your figure, or $\ell$ outside 0.5 to 2
-  times, is not used. The app says what it found and what to do. Change the starting guesses if your
+  times, is not used. The app says what it found and asks you to measure the whole bed once more before adding tape. Change the starting guesses if your
   tape really is that different, and the round is used after all.
 
 A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass

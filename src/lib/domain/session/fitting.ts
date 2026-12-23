@@ -128,19 +128,100 @@ export function withinLimits({ height, bridgingLength }: TapeModel, settings: Se
 export const judgeRounds = (state: SessionState): JudgedFit[] =>
 	state.rounds.map((round) => judge(state, [round]));
 
+const sameNumbers = (a: readonly number[], b: readonly number[]) =>
+	a.length === b.length && a.every((value, i) => value === b[i]);
+
+/** Whether the last two whole-bed measurements are one and the same mesh. */
+const repeated = ({ measurements }: SessionState) =>
+	measurements.length > 1 &&
+	sameNumbers(measurements.at(-1)!.heights, measurements.at(-2)!.heights);
+
+/**
+ * Derived, so that nothing has to be stored. A line scan's strips stay pending until the whole bed is
+ * measured. A whole-bed round is answered by any later measurement that differs from the one that
+ * closed it; the same mesh pasted again does not count.
+ */
+function measuredSince({ measurements, placed }: SessionState, round: Round): boolean {
+	if (round.kind === 'line')
+		return !placed.some((piece) => piece.pending && round.addedIds.includes(piece.id));
+	for (let i = measurements.length - 1; i > 0; i--) {
+		const [before, after] = [measurements[i - 1].heights, measurements[i].heights];
+		const rise = after.map((height, k) => height - before[k]);
+		if (sameNumbers(rise, round.rise)) return false;
+		if (!sameNumbers(after, before)) return true;
+	}
+	return true;
+}
+
 /**
  * @param state - Session.
- * @param measured - The rejected fit of one round.
- * @returns What was measured, what was expected and what to do.
+ * @returns The fit of the latest round if it was not believed and the bed has not been measured
+ * since, else `null`.
  */
-export function rejectionText({ settings }: SessionState, measured: FittedModel): string {
-	const { height, bridgingLength } = fitLimits(settings);
-	return (
-		`It says one layer raises the bed ${formatHeight(measured.height)} mm (ℓ ${measured.bridgingLength} mm), ` +
-		`expected ${height.map(formatHeight).join(' to ')} mm and ${bridgingLength.join(' to ')} mm. ` +
-		'Seat the sheet, heat the bed as before and measure the whole bed again before sticking more tape. ' +
-		'If the next tape says the same, change the starting guesses in step 2.'
-	);
+export function owedMeasurement(state: SessionState): FittedModel | null {
+	const [previous, round] = [state.rounds.at(-2), state.rounds.at(-1)];
+	if (!round || measuredSince(state, round)) return null;
+	// A whole-bed comparison of the strip a rejected line scan saw already is the fresh measurement.
+	const remeasured =
+		previous?.kind === 'line' &&
+		round.kind !== 'line' &&
+		round.addedIds.every((id) => previous.addedIds.includes(id)) &&
+		!judge(state, [previous]).accepted;
+	if (remeasured) return null;
+	const { model, accepted } = judge(state, [round]);
+	return accepted ? null : model;
+}
+
+/** What to do about a round that was not believed, and why. */
+export interface Rejection {
+	action: string;
+	reason: string;
+}
+
+/**
+ * @param state - Session.
+ * @returns What to say while {@link owedMeasurement}, else `null`.
+ */
+export function rejectionOf(state: SessionState): Rejection | null {
+	const measured = owedMeasurement(state);
+	if (!measured) return null;
+	const line = state.rounds.at(-1)!.kind === 'line';
+	const same = !line && repeated(state);
+	const { height, bridgingLength } = fitLimits(state.settings);
+	const [low, high] = height;
+	return {
+		action:
+			`Last ${line ? 'line scan' : 'measurement'} not used: ` +
+			`${same ? 'it is the same mesh as before' : 'it doesn’t fit your tape'}. ` +
+			'Seat the sheet, heat the bed as before and measure again before adding tape.',
+		reason: same
+			? 'Probe a new mesh: pasting the old one again does not count.'
+			: measured.height < low || measured.height > high
+				? `It suggests ${formatHeight(measured.height)} mm per layer; ${height.map(formatHeight).join(' to ')} mm was expected.`
+				: `It suggests a spread (ℓ) of ${measured.bridgingLength} mm; ${bridgingLength.join(' to ')} mm was expected.`
+	};
+}
+
+/** Two rejected heights this close, as a share of the larger, point at the tape and not a slip. */
+const SIMILAR = 0.25;
+
+/**
+ * @param state - Session.
+ * @returns Advice to change the tape figure when the last two rounds were both not believed and agree
+ * on another height, else `''`.
+ */
+export function thicknessHint(state: SessionState): string {
+	const [first, second] = state.rounds.slice(-2).map((round) => judge(state, [round]));
+	if (!second || first.accepted || second.accepted) return '';
+	const [a, b] = [first.model.height, second.model.height];
+	const [low, high] = fitLimits(state.settings).height;
+	const agree =
+		Math.min(a, b) > 0 &&
+		((a > high && b > high) || (a < low && b < low)) &&
+		Math.abs(a - b) <= SIMILAR * Math.max(a, b);
+	return agree
+		? `Twice in a row, your tape seems to be about ${formatHeight((a + b) / 2)} mm per layer. If so, change it under Tape settings, Advanced: starting guesses.`
+		: '';
 }
 
 /**
@@ -155,9 +236,11 @@ export function refit(state: SessionState): Transition {
 	const judged = judgeRounds(state);
 	const usable = state.rounds.filter((_, i) => judged[i].accepted);
 	const notices: string[] = [];
-	const latest = judged.at(-1)!;
-	if (!latest.accepted)
-		notices.push(`Last comparison not used for the fit. ${rejectionText(state, latest.model)}`);
+	const rejection = rejectionOf(state);
+	if (rejection)
+		notices.push(
+			[rejection.action, rejection.reason, thicknessHint(state)].filter(Boolean).join(' ')
+		);
 	if (!usable.length) return { state: { ...state, fitted: null }, notices };
 	const { model, accepted } = judge(state, usable);
 	if (!accepted) {

@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The line scan (step 3) is optional and no longer the suggested next step.
 - A fitted tape model stays close to your starting guesses when measurements are noisy, and a
-  comparison far from them is not used; the app says what it found and what to do.
+  comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
 - "How it works and sources" moved from a card in the app to its own page, `/help`.
 
 ### Added

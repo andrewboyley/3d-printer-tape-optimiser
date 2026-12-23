@@ -1,5 +1,6 @@
 /** @module The five-step progress tracker: which step is next and what to do there. */
 import type { PrinterReadiness } from '../../application/guards.ts';
+import { owedMeasurement } from '../../domain/session/fitting.ts';
 import {
 	hasMeasurement,
 	isCalibrated,
@@ -34,7 +35,7 @@ export interface Progress {
 	next: string;
 	/** What an empty bed map asks for. */
 	emptyMap: string;
-	/** Enough of a guessed plan is stuck: measuring is advised before more goes on. */
+	/** Measuring is advised before more tape goes on. */
 	measureNow: boolean;
 }
 
@@ -61,7 +62,9 @@ export function progressOf(state: SessionState, printer: PrinterReadiness): Prog
 			state: i + 1 === current ? 'current' : resting
 		};
 	});
-	const measureNow = remeasure(state, printer)?.left === 0;
+	const scanning = !printer.offline && lineScanOpen(state);
+	const measureNow =
+		remeasure(state, printer)?.left === 0 || (!scanning && !!owedMeasurement(state));
 	return { steps, current, next, emptyMap: emptyMapText(printer), measureNow };
 }
 
@@ -142,6 +145,11 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		];
 	}
 	if (!state.planSummary) return [2, 'press Re-plan.'];
+	if (owedMeasurement(state))
+		return [
+			5,
+			`${measureAgain(state, printer)}${planned.length ? ', before adding more tape' : ''}.`
+		];
 	const first = remeasure(state, printer);
 	if (first?.left === 0)
 		return [

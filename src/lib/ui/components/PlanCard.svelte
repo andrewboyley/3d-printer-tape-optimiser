@@ -5,9 +5,14 @@
 	import { planTape } from '../../application/pieces.ts';
 	import { updateSettings } from '../../application/session-files.ts';
 	import { formatHeight } from '../../domain/format.ts';
-	import { planStale, replanDue } from '../../domain/session/fitting.ts';
+	import {
+		planStale,
+		rejectionOf,
+		replanDue,
+		thicknessHint
+	} from '../../domain/session/fitting.ts';
 	import { tapeModelOf } from '../../domain/session/state.ts';
-	import { rejectionNote, screwTweaks, tapeMetres } from '../view-model/reports.ts';
+	import { screwTweaks, tapeMetres } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import { TERMS } from '../hints.ts';
@@ -29,7 +34,8 @@
 	// A plan about to be redone unasked needs no message.
 	const stale = $derived(planStale(session) && !replanDue(session));
 	const tilt = $derived(session.planSummary?.inputs?.allowTilt ?? session.settings.allowTilt);
-	const rejected = $derived(rejectionNote(session));
+	const rejection = $derived(rejectionOf(session));
+	const hint = $derived(thicknessHint(session));
 	const summary = $derived(session.measurements.length ? session.planSummary : null);
 </script>
 
@@ -61,7 +67,13 @@
 			</span>
 		{/if}
 	</div>
-	<div id="fitRejected" class="warn" role="status">{rejected}</div>
+	<div id="fitRejected" role="status">
+		{#if rejection}
+			<div class="warn">{rejection.action}</div>
+			<div>{rejection.reason}</div>
+		{/if}
+		{#if hint}<div>{hint}</div>{/if}
+	</div>
 	<CommandGroup>
 		<CommandButton
 			id="bPlan"
