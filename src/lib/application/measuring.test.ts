@@ -71,6 +71,29 @@ describe('measureGrid', () => {
 		expect(progress.at(-1)).toBe('');
 	});
 
+	it('estimates the time left from the points probed so far', async () => {
+		const { context, printer, clock } = createHarness();
+		const probe = printer.respond;
+		printer.respond = (script) => {
+			if (script.includes('PROBE')) clock.advance(60_000);
+			return probe(script);
+		};
+		const progress: string[] = [];
+		const points = [
+			[100, 100],
+			[110, 100],
+			[120, 100]
+		] as const;
+		await probePoints(context, points, 'x', { onProgress: (message) => progress.push(message) });
+		expect(progress).toEqual([
+			'x: starting',
+			'x: 1/3, about 2 min left',
+			'x: 2/3, about 1 min left',
+			'x: 3/3, about 0 min left',
+			''
+		]);
+	});
+
 	it('heats and soaks first and switches the bed off afterwards', async () => {
 		const { context, printer } = createHarness();
 		updateSettings(context, { measureTemperature: 60, soakSeconds: 2 });
