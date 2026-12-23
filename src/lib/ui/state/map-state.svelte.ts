@@ -3,6 +3,7 @@ import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
 import { placeStrip, unplaceStrip } from '../../application/pieces.ts';
 import { heightMapOf, type MapMode } from '../view-model/height-map.ts';
+import { shownGroups } from '../view-model/shown-strips.ts';
 import { steppedKey, type StripGroup } from '../view-model/strips.ts';
 import { tapeModelOf } from '../../domain/session/state.ts';
 import { stripTooltip, type StripTooltip } from '../view-model/tooltip.ts';
@@ -17,8 +18,22 @@ export class MapState {
 	/** The height map as shown, `null` before the first measurement. */
 	heights = $derived.by(() => heightMapOf(this.app.session, this.mode));
 
+	/** The strips the bed shows. */
+	shown = $derived.by(() =>
+		shownGroups(this.app.groups, this.mode, [this.selected?.key, this.hovered])
+	);
+	/** The strip to mark as next, where only it is shown besides the placed ones. */
+	next = $derived.by(() =>
+		this.mode === 'placed' ? (this.app.groups.planned[0]?.key ?? null) : null
+	);
+	/** Tells the plan the view was last chosen for. */
+	private plan: readonly number[] | undefined;
+
 	/** @param app - Source of the strips. */
-	constructor(private readonly app: AppState) {}
+	constructor(private readonly app: AppState) {
+		this.followPlan();
+		app.onSessionChange(() => this.followPlan());
+	}
 
 	/**
 	 * @param group - A strip.
@@ -70,9 +85,19 @@ export class MapState {
 		};
 	}
 
-	/** Forgets what was looked at, for a new bed. */
+	/** A new plan shows what it will do; without one there is the measurement to look at. */
+	private followPlan(): void {
+		const { planSummary, planned } = this.app.session;
+		if (planSummary?.residual === this.plan) return;
+		this.plan = planSummary?.residual;
+		this.mode = this.plan && planned.length ? 'planned' : 'measured';
+	}
+
+	/** Forgets what was looked at, for a new bed or session. */
 	clear(): void {
 		this.mode = 'measured';
+		this.plan = undefined;
+		this.followPlan();
 		this.hovered = null;
 		this.selectedKey = null;
 	}

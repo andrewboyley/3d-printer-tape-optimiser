@@ -1,8 +1,9 @@
 /** @module Transitions that bring measurements into the session. */
 import { ValidationError } from '../errors.ts';
 import type { Point } from '../types.ts';
-import { refit, replan } from './fitting.ts';
+import { refit } from './fitting.ts';
 import {
+	openScanStrip,
 	piecesSinceLineScan,
 	type Measurement,
 	type MeasurementKind,
@@ -20,7 +21,8 @@ export const haveSamePoints = (a: readonly Point[], b: readonly Point[]): boolea
 
 /**
  * The only way a whole-bed measurement (probed grid or imported mesh) enters the session: it records
- * a fit round when comparable with the previous one, then refits and replans.
+ * a fit round when comparable with the previous one, then refits and drops the old plan, so that
+ * planning is due.
  *
  * @param state - Session.
  * @param kind - How it was measured.
@@ -50,7 +52,12 @@ export function recordMeasurement(
 		placed: state.placed.map((piece) => ({ ...piece, pending: false })),
 		measurements: [...state.measurements, measurement]
 	});
-	return { state: replan(refitted.state), notices: [...notices, ...refitted.notices] };
+	// The old plan was for the old heights; only an open line scan keeps its strip.
+	const planned = openScanStrip(refitted.state);
+	return {
+		state: { ...refitted.state, planned, planSummary: null },
+		notices: [...notices, ...refitted.notices]
+	};
 }
 
 /**
@@ -88,7 +95,7 @@ export function piecesAddedSinceLineScan(state: SessionState): number[] {
 }
 
 /**
- * Completes the line calibration, refits and replans.
+ * Completes the line calibration and refits; a changed model makes planning due.
  *
  * @param state - Session.
  * @param heights - Height at each scanned point after sticking the tape.
@@ -104,5 +111,5 @@ export function finishLineScan(state: SessionState, heights: number[]): Transiti
 		lineScan: { ...scan, after: heights, addedIds },
 		rounds: [...state.rounds, { kind: 'line', points: scan.points, rise, addedIds }]
 	});
-	return { state: replan(refitted.state), notices: refitted.notices };
+	return refitted;
 }

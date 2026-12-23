@@ -32,11 +32,14 @@
 	}
 
 	const read = () =>
-		app.run(async (context) => {
-			await importScrews(context);
-			screws.customThread = false;
-			screws.reload();
-		});
+		app.run(
+			async (context) => {
+				await importScrews(context);
+				screws.customThread = false;
+				screws.reload();
+			},
+			{ doing: 'Reading the screws from the printer…' }
+		);
 
 	function chooseThread(value: string) {
 		screws.customThread = value === 'custom';

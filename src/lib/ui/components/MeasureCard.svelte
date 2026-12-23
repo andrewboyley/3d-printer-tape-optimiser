@@ -42,10 +42,13 @@
 			: temperatureWarning(app.session, app.session.settings.measureTemperature)
 	);
 	const importMesh = () =>
-		app.run(async (context) => {
-			await importKlipperMesh(context, temperature!);
-			typedTemperature = undefined;
-		});
+		app.run(
+			async (context) => {
+				await importKlipperMesh(context, temperature!);
+				typedTemperature = undefined;
+			},
+			{ doing: 'Reading the mesh from the printer…' }
+		);
 	// `MeshInput` draws this button itself.
 	const meshFile = $derived<[string, string, string][]>([
 		['bMeshFile', 'Open a mesh file', app.blockers.meshFile]

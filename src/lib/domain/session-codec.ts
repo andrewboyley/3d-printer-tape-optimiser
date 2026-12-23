@@ -3,9 +3,20 @@
  * names), so files and saved browser sessions move between the two unchanged.
  */
 import { SessionFormatError } from './errors.ts';
-import { dropStaleRounds, refit, withinLimits } from './session/fitting.ts';
+import {
+	dropStaleRounds,
+	planBasis,
+	refit,
+	summarisePlan,
+	withinLimits
+} from './session/fitting.ts';
 import { numberStrips } from './session/numbering.ts';
-import { createSession, type SessionState, type Transition } from './session/state.ts';
+import {
+	createSession,
+	openScanStrip,
+	type SessionState,
+	type Transition
+} from './session/state.ts';
 import {
 	DEFAULT_SETTINGS,
 	NON_NEGATIVE_SETTINGS,
@@ -108,12 +119,25 @@ function load(data: unknown): Transition {
 		POSITIVE_SETTINGS.map((key) => SETTING_KEYS[key]),
 		NON_NEGATIVE_SETTINGS.map((key) => SETTING_KEYS[key])
 	);
-	const loaded = dropStaleRounds(fromFile(data));
+	const read = dropStaleRounds(fromFile(data));
+	const loaded = { ...read, state: completePlan(read.state) };
 	const { fitted, settings } = loaded.state;
 	if (!fitted || withinLimits(fitted, settings)) return loaded;
 	// Older versions believed almost any fit.
 	const refitted = refit(loaded.state);
 	return { state: refitted.state, notices: [...loaded.notices, ...refitted.notices] };
+}
+
+/** Fills in what a file of the original planner, or a hand-made one, does not say about its plan. */
+function completePlan(state: SessionState): SessionState {
+	const { planSummary, planned, measurements } = state;
+	if (planSummary)
+		return planSummary.basis
+			? state
+			: { ...state, planSummary: { ...planSummary, basis: planBasis(state) } };
+	// A lone line scan strip is what a new measurement leaves until it is planned.
+	const unplanned = planned.length === openScanStrip(state).length;
+	return unplanned || !measurements.length ? state : summarisePlan(state);
 }
 
 type Measurement = SessionState['measurements'][number];
@@ -196,7 +220,9 @@ const planSummaryToFile = (summary: PlanSummary): StoredPlanStats => ({
 	after: summary.after,
 	e: summary.residual,
 	candidates: summary.candidateCount,
-	inputs: summary.inputs
+	inputs: summary.inputs,
+	basis: summary.basis,
+	stuck: summary.stuck
 });
 
 function fromFile(file: SessionFile): SessionState {
@@ -294,7 +320,9 @@ const planSummaryFromFile = (stats: StoredPlanStats): PlanSummary => ({
 	after: stats.after,
 	residual: stats.e,
 	candidateCount: stats.candidates,
-	...(isObject(stats.inputs) && { inputs: stats.inputs })
+	...(isObject(stats.inputs) && { inputs: stats.inputs }),
+	...(typeof stats.basis === 'string' && { basis: stats.basis }),
+	...(Array.isArray(stats.stuck) && { stuck: stats.stuck })
 });
 
 /** Above every stored id, even if the file's counter is missing or behind. */

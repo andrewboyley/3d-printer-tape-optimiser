@@ -30,7 +30,7 @@
 			id="bEdgeGo"
 			why={app.blockers.edgeGo}
 			hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges"
-			onclick={() => app.run(moveToEdgeCheck)}
+			onclick={() => app.run(moveToEdgeCheck, { doing: 'Moving the nozzle…' })}
 			caption="Move nozzle to bed (60, 60)"
 		/><br />
 	{:else}

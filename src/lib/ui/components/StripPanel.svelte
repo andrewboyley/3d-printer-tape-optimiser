@@ -27,7 +27,8 @@
 	);
 </script>
 
-{#if app.groups.all.length}
+<!-- Kept while the first plan is made, so that its arrival does not move the map. -->
+{#if app.groups.all.length || app.planning}
 	<section
 		id="stripPanel"
 		aria-label="Selected strip"
@@ -67,7 +68,11 @@
 			{/if}
 			<UnmarkAllButton id="bSelUnmarkAll" />
 		</div>
-		{#if !next}
+		{#if app.stripsChanged}
+			<div class="next now">The strips to place have changed: check any you have cut.</div>
+		{:else if !next && app.planning}
+			<span class="muted">Planning the tape…</span>
+		{:else if !next}
 			<div class="next">{pending ? 'All strips placed. ' : ''}Next: {app.tracker.next}</div>
 		{:else if app.tracker.measureNow}
 			<div class="next now">Next: measure again before adding more.</div>

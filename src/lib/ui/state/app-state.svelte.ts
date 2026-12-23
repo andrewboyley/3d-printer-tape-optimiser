@@ -1,18 +1,15 @@
 /** @module Reactive mirror of the application, and how the views run commands. */
 import { currentReach } from '../../application/bed-reach.ts';
+import type { ChangedStrips } from '../../application/auto-plan.ts';
 import type { Capabilities } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
 import { plannedGrid } from '../../application/measure-grid.ts';
 import { printerReadiness } from '../../application/guards.ts';
-import { planTape } from '../../application/pieces.ts';
 import type { MeasurementControl } from '../../application/probe-points.ts';
-import { replanDue } from '../../domain/session/fitting.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
 import { progressOf, type Progress } from '../view-model/steps.ts';
 import type { LogBook } from './log-book.svelte.ts';
-
-const PAINT_DELAY_MS = 20;
 
 /** What the views read. Every property is reactive. */
 export class AppState {
@@ -31,12 +28,37 @@ export class AppState {
 	groups = $derived.by(() => groupStrips(this.session.placed, this.session.planned));
 	/** Counts fresh starts, so that half-filled inputs are thrown away. */
 	restarts = $state(0);
-	/** Status line of a running command, `''` when idle. */
+	/** Status line of a running measurement, `''` when there is none. */
 	progress = $state('');
+	/** Whether a plan is being worked out. */
+	planning = $state(false);
+	/** Set from "Stop" until the measurement has ended. */
+	private stopping = $state(false);
+	/** Why planning failed, `''` if it did not. */
+	planFailure = $state('');
+	private changed = $state.raw<ChangedStrips | null>(null);
+	/** Set while the plan on screen replaced strips the user may have cut, until more tape goes on. */
+	stripsChanged = $derived(
+		!!this.changed &&
+			this.changed.residual === this.session.planSummary?.residual &&
+			this.changed.placed === this.session.placed.length
+	);
+	/** What the commands in progress are doing. */
+	private tasks = $state.raw<readonly string[]>([]);
+	/** What the run bar says, `''` when nothing is going on. */
+	activity = $derived(
+		(this.stopping ? 'Stopping after the current point…' : this.progress) ||
+			(this.tasks.at(-1) ??
+				(this.connection === 'connecting'
+					? 'Connecting to the printer…'
+					: this.planning
+						? 'Planning the tape…'
+						: this.busy
+							? 'Waiting for the printer…'
+							: ''))
+	);
 	/** Present while a measurement can be stopped. */
 	private stopper = $state.raw<AbortController | null>(null);
-
-	private planQueued = false;
 
 	/**
 	 * @param context - The application.
@@ -52,6 +74,7 @@ export class AppState {
 		context.store.subscribe(refresh);
 		context.printer.onStatusChange(refresh);
 		context.activity.onChange(refresh);
+		context.planning.onChange(refresh);
 	}
 
 	get measuring(): boolean {
@@ -62,18 +85,23 @@ export class AppState {
 	 * Runs a command; if it fails, logs why and tells the user.
 	 *
 	 * @param command - A use case call.
-	 * @param options - `alert: false` only logs, for failures that need no dialog.
+	 * @param options - `alert: false` only logs, for failures that need no dialog. `doing` is what
+	 * the run bar says while a command that has to wait runs.
 	 */
 	async run(
 		command: (context: AppContext) => unknown,
-		options: { alert?: boolean } = {}
+		options: { alert?: boolean; doing?: string } = {}
 	): Promise<void> {
+		const { doing } = options;
+		if (doing) this.tasks = [...this.tasks, doing];
 		try {
 			await command(this.context);
 		} catch (error) {
 			const { message } = error as Error;
 			this.log.notify(`ERROR: ${message}`);
 			if (options.alert ?? true) alert(message);
+		} finally {
+			if (doing) this.tasks = this.tasks.toSpliced(this.tasks.lastIndexOf(doing), 1);
 		}
 	}
 
@@ -111,6 +139,7 @@ export class AppState {
 				});
 			} finally {
 				this.stopper = null;
+				this.stopping = false;
 			}
 		});
 	}
@@ -118,25 +147,13 @@ export class AppState {
 	/** Ends the running measurement after the current point. */
 	stopMeasuring(): void {
 		this.stopper?.abort();
+		this.stopping = true;
 		this.log.notify('will stop after the current point');
 	}
 
-	/**
-	 * Shows a message while a long computation blocks the page.
-	 *
-	 * @param message - What is being done.
-	 * @param work - The computation.
-	 */
-	async compute(message: string, work: (context: AppContext) => void): Promise<void> {
-		await this.run(async (context) => {
-			this.progress = message;
-			await new Promise((resolve) => setTimeout(resolve, PAINT_DELAY_MS));
-			try {
-				work(context);
-			} finally {
-				this.progress = '';
-			}
-		});
+	/** Plans again after a failure. */
+	retryPlanning(): void {
+		this.context.planning.retry();
 	}
 
 	private refresh(): void {
@@ -150,17 +167,9 @@ export class AppState {
 		this.tracker = progressOf(this.session, printerReadiness(this.context));
 		const reach = currentReach(this.context);
 		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
-		if (replanDue(this.session) && !this.busy) void this.planAgain();
-	}
-
-	/** A change made while this waits or plans is either included or queues another run. */
-	private async planAgain(): Promise<void> {
-		if (this.planQueued) return;
-		this.planQueued = true;
-		await this.compute('Planning…', (context) => {
-			// Tape may have been placed while the message was being painted.
-			if (replanDue(context.store.state) && !context.activity.isBusy) planTape(context);
-		});
-		this.planQueued = false;
+		const { planning, failure, changed } = this.context.planning;
+		this.planning = planning;
+		this.planFailure = failure;
+		this.changed = changed;
 	}
 }

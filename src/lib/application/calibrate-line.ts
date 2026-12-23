@@ -33,7 +33,7 @@ export async function measureLineBefore(
 }
 
 /**
- * Repeats the scan once the strip is stuck, then fits and replans. Fails before moving if there is
+ * Repeats the scan once the strip is stuck, then fits. Fails before moving if there is
  * nothing to compare.
  *
  * @param context - Dependencies.

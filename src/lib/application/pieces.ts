@@ -1,4 +1,4 @@
-/** @module Use cases on pieces of tape: place, remove, correct, plan. */
+/** @module Use cases on pieces of tape: place, remove, correct. */
 import {
 	movePieceSide,
 	placePiece,
@@ -6,11 +6,9 @@ import {
 	unplaceAll,
 	unplacePiece
 } from '../domain/session/pieces.ts';
-import { replan } from '../domain/session/fitting.ts';
 import type { Rect } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
-import { NotReadyError } from './errors.ts';
-import { measurementBlocker, requireIdle } from './guards.ts';
+import { requireIdle } from './guards.ts';
 
 /**
  * @param context - Dependencies.
@@ -67,17 +65,4 @@ export function correctStripPosition(
 	position: number
 ): void {
 	context.store.apply(movePieceSide(context.store.state, id, side, position));
-}
-
-/**
- * Plans again from the latest measurement.
- *
- * @param context - Dependencies.
- * @throws {@link NotReadyError} While busy or before the bed has been measured.
- */
-export function planTape(context: AppContext): void {
-	requireIdle(context);
-	const why = measurementBlocker(context.store.state);
-	if (why) throw new NotReadyError(why[0].toUpperCase() + why.slice(1));
-	context.store.replace(replan(context.store.state));
 }

@@ -2,22 +2,14 @@
 	@component Step 2: tape model, tape settings, predicted flatness and the screw tweak. No props.
 -->
 <script lang="ts">
-	import { planTape } from '../../application/pieces.ts';
 	import { updateSettings } from '../../application/session-files.ts';
 	import { formatHeight } from '../../domain/format.ts';
-	import {
-		planStale,
-		rejectionOf,
-		replanDue,
-		thicknessHint
-	} from '../../domain/session/fitting.ts';
+	import { rejectionOf, thicknessHint } from '../../domain/session/fitting.ts';
 	import { tapeModelOf } from '../../domain/session/state.ts';
 	import { screwTweaks, tapeMetres, tiltLeftOut } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import { TERMS } from '../hints.ts';
-	import CommandButton from './CommandButton.svelte';
-	import CommandGroup from './CommandGroup.svelte';
 	import InfoTip from './InfoTip.svelte';
 	import NumberSetting from './NumberSetting.svelte';
 	import StepCard from './StepCard.svelte';
@@ -32,8 +24,6 @@
 	const tweaks = $derived(screwTweaks(session));
 	const leftOut = $derived(tiltLeftOut(session));
 	const metres = $derived(tapeMetres(session));
-	// A plan about to be redone unasked needs no message.
-	const stale = $derived(planStale(session) && !replanDue(session));
 	const tilt = $derived(session.planSummary?.inputs?.allowTilt ?? session.settings.allowTilt);
 	const rejection = $derived(rejectionOf(session));
 	const hint = $derived(thicknessHint(session));
@@ -75,18 +65,16 @@
 		{/if}
 		{#if hint}<div>{hint}</div>{/if}
 	</div>
-	<CommandGroup>
-		<CommandButton
-			id="bPlan"
-			why={app.blockers.plan}
-			hint="Works out the strips again from the latest measurement and tape settings"
-			onclick={() => app.compute('Planning…', planTape)}
-			caption="Re-plan"
-		/>
-		<span id="planStale" class="warn" role="status">
-			{stale ? 'Settings changed: re-plan to use them.' : ''}
-		</span>
-	</CommandGroup>
+	<div id="planStatus" role="status">
+		{#if app.planFailure}
+			<span class="warn">Planning failed: {app.planFailure}</span>
+			<button title="Plans again" onclick={() => app.retryPlanning()}>Try again</button>
+		{:else if app.planning}
+			<span class="busy">Planning…</span>
+		{:else if app.stripsChanged}
+			<span class="warn">The strips to place have changed: check any you have cut.</span>
+		{/if}
+	</div>
 	<details class="sub">
 		<summary title="Roll, starting guesses and limits the plan uses">
 			Tape settings<span class="sum" id="sumTape">{tapeSummary(session.settings)}</span>

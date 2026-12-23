@@ -23,8 +23,8 @@ const MIN_RELIEF_SCALE = 0.1;
 const NICE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 /** Longest edge of a triangle in mm. */
 const STEP = 6;
-/** As faint as the 2D map in the tape view. */
-const FAINT = 0.25;
+/** On a big bed edges grow so that the surface keeps to about this many per side. */
+const MOST_STEPS = 100;
 /** Drawing gap between two layers in scene units; not to scale. */
 const LAYER_GAP = 1.2;
 /** Just enough to keep a flat strip from vanishing into the surface. */
@@ -65,8 +65,11 @@ function heightAt(map: HeightMap | null, x: number, y: number): number {
 	return interpolate(map, clamp(x, x0, x1), clamp(y, y0, y1)) ?? 0;
 }
 
+const piecesBetween = (from: number, to: number, step = STEP) =>
+	Math.max(1, Math.ceil((to - from) / step));
+
 /** Evenly spaced values from `from` to `to`, at most {@link STEP} apart. */
-function steps(from: number, to: number, pieces = Math.max(1, Math.ceil((to - from) / STEP))) {
+function steps(from: number, to: number, pieces = piecesBetween(from, to)) {
 	return Array.from({ length: pieces + 1 }, (_, i) =>
 		i === pieces ? to : from + ((to - from) * i) / pieces
 	);
@@ -106,23 +109,25 @@ export interface Surface extends Triangles {
  * @param map - The map the 2D view shows.
  * @param bed - Bed size.
  * @param factor - Height exaggeration.
- * @param faint - Pale colours, for the tape view.
  * @returns The surface over the measured area and nothing beyond it.
  */
-export function surfaceOf(map: HeightMap, bed: BedSize, factor: number, faint: boolean): Surface {
+export function surfaceOf(map: HeightMap, bed: BedSize, factor: number): Surface {
 	const { x0, x1, y0, y1, columns, rows, points } = map.grid;
 	const probedX = steps(x0, x1, columns - 1);
 	const probedY = steps(y0, y1, rows - 1);
+	const edge = Math.max(STEP, Math.max(x1 - x0, y1 - y0) / MOST_STEPS);
 	const fine = (probed: number[]) => [
 		probed[0],
-		...probed.slice(1).flatMap((to, i) => steps(probed[i], to).slice(1))
+		...probed
+			.slice(1)
+			.flatMap((to, i) => steps(probed[i], to, piecesBetween(probed[i], to, edge)).slice(1))
 	];
 	const [xs, ys] = [fine(probedX), fine(probedY)];
 	const at = (x: number, y: number) => toWorld(bed, [x, y], heightAt(map, x, y), factor);
 	const colour = (x: number, y: number) =>
 		heatColour(heightAt(map, x, y), map.scale)
 			.match(/\d+/g)!
-			.map((part) => (faint ? 1 - FAINT * (1 - Number(part) / 255) : Number(part) / 255));
+			.map((part) => Number(part) / 255);
 	return {
 		...sheet(xs, ys, at),
 		colours: ys.flatMap((y) => xs.flatMap((x) => colour(x, y))),
@@ -141,6 +146,8 @@ export interface StripPatch {
 	text: string;
 	colour: string;
 	placed: boolean;
+	/** The one to stick on next, where it is to stand out. */
+	next: boolean;
 	/** Drawing level of each layer: 0 lies flat in the surface. */
 	levels: number[];
 	/** One sheet and its edge per level. */
@@ -153,21 +160,22 @@ const overlaps = (a: Rect, b: Rect): boolean =>
 	a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
 /**
- * Strips the shown surface already includes lie flat in it: placed ones always (measured, or
- * estimated until measured), planned ones when the heights are the predicted ones. Other planned
+ * Placed strips lie flat on the surface, and so do planned ones when the heights include them. Other planned
  * strips float a drawing gap above, one level per layer, over the earlier ones they cross.
  *
  * @param groups - All strips.
  * @param map - The shown map, `null` before the first measurement.
  * @param bed - Bed size.
  * @param factor - Height exaggeration.
+ * @param next - Key of the strip to mark as next, if any.
  * @returns Bottom first.
  */
 export function stripPatches(
 	groups: StripGroups,
 	map: HeightMap | null,
 	bed: BedSize,
-	factor: number
+	factor: number,
+	next?: string | null
 ): StripPatch[] {
 	const tops: { group: StripGroup; top: number }[] = [];
 	return stackingOrder(groups).map((group) => {
@@ -176,7 +184,7 @@ export function stripPatches(
 			0,
 			...tops.filter((other) => overlaps(rect, other.group.rect)).map((other) => other.top)
 		);
-		const flat = placed || map?.what === 'predicted';
+		const flat = placed || map?.planned;
 		const levels = flat ? [0] : items.map((_, i) => below + i + 1);
 		if (!flat) tops.push({ group, top: levels.at(-1)! });
 		const xs = steps(rect.x0, rect.x1);
@@ -189,6 +197,7 @@ export function stripPatches(
 			key,
 			colour,
 			placed,
+			next: key === next,
 			levels,
 			text: items.length > 1 ? `${label} ×${items.length}` : label,
 			layers: levels.map((level) => ({

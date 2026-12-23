@@ -33,13 +33,17 @@
 		);
 	}
 	const VIEWS = [
-		['measured', 'Measured now', 'Colour the map by the latest measured heights'],
+		['measured', 'Measured now', 'Colour the map by the heights as last measured'],
+		[
+			'placed',
+			'With placed tape',
+			'Colour the map by the heights expected with the tape already on; shows only the next strip to place'
+		],
 		[
 			'planned',
-			'Predicted after planned tape',
-			'Colour the map by the heights expected once the planned strips are on'
-		],
-		['tape', 'Tape only', 'Colour the map by how much the tape alone raises the surface']
+			'With all tape',
+			'Colour the map by the heights predicted once all planned strips are on'
+		]
 	] as const;
 	let width = $state(0);
 	let wants3d = $state(false);
@@ -99,7 +103,7 @@
 		{#if Bed3D}
 			<Bed3D onback={() => (wants3d = false)} />
 		{:else}
-			<p role="status">
+			<p role="status" class={[!failed && 'busy']}>
 				{failed
 					? 'The 3D view could not be loaded. Reload the page to try again.'
 					: 'Loading the 3D view…'}

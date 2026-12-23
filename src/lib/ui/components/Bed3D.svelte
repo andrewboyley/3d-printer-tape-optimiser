@@ -57,12 +57,13 @@
 	// From the last measurement alone, so that placed and planned tape are seen to flatten the bed.
 	const factor = $derived(
 		exaggeration(
-			heightMapOf({ ...app.session, placed: [] }, 'measured')?.scale ?? 0,
+			heightMapOf(app.session, 'measured')?.scale ?? 0,
 			app.session.settings
 		)
 	);
-	const surface = $derived(heights && surfaceOf(heights, bed, factor, map.mode === 'tape'));
-	const patches = $derived(stripPatches(app.groups, heights, bed, factor));
+	const surface = $derived(heights && surfaceOf(heights, bed, factor));
+	const patches = $derived(stripPatches(map.shown, heights, bed, factor, map.next));
+	const pending = $derived(app.session.placed.some((piece) => piece.pending));
 	// Hidden strips still show while selected or pointed at in the list.
 	const strips = $derived(
 		patches.filter(
@@ -163,7 +164,7 @@
 		);
 		const placed = new Map(shown.map((strip, i) => [strip.key, { ...strip, at: numbers[i] }]));
 		// The selected and then the highlighted number on top, as on the 2D map.
-		const badges = paintOrder(stackingOrder(app.groups), selected, map.hovered).flatMap(
+		const badges = paintOrder(stackingOrder(map.shown), selected, map.hovered).flatMap(
 			({ key }) => placed.get(key) ?? []
 		);
 		return {
@@ -306,6 +307,7 @@
 					data-surface={surface ? surface.positions.length / 3 : 0}
 					data-selected={selected}
 					data-hovered={map.hovered}
+					data-next={strips.find((strip) => strip.next)?.text}
 					data-levels={strips.map((strip) => `${strip.text}:${strip.levels.join('+')}`).join()}
 					style:cursor={hovered && pointer ? 'pointer' : 'grab'}
 					{@attach start}
@@ -396,16 +398,23 @@
 		{#if app.groups.all.length && showStrips}
 			<p class="hint muted">
 				{#if app.groups.planned.length}
-					{heights?.what === 'predicted'
-						? 'Planned strips lie flat: these predicted heights already include them.'
-						: 'Planned strips float just above the bed, one step per layer (gaps not to scale).'}
+					{#if heights?.planned}
+						Planned strips lie flat: these predicted heights already include them.
+					{:else if map.mode === 'placed'}
+						The next strip floats just above the bed; the other planned strips are hidden.
+					{:else}
+						Planned strips float just above the bed, one step per layer (gaps not to scale).
+					{/if}
 				{/if}
 				{#if app.groups.placed.length && heights}
-					Placed strips lie flat: the surface already includes them{app.session.placed.some(
-						(piece) => piece.pending
-					)
-						? ' (estimated until you measure again)'
-						: ''}.
+					{#if !pending}
+						Placed strips lie flat: the surface already includes them.
+					{:else if map.mode === 'measured'}
+						Placed strips lie flat. The heights are as measured, without the tape placed since.
+					{:else}
+						Placed strips lie flat: the surface already includes them (estimated until you measure
+						again).
+					{/if}
 				{/if}
 			</p>
 		{/if}

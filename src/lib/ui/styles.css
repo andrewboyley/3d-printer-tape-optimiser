@@ -91,8 +91,73 @@ footer {
 #dot.error {
 	background: #c00;
 }
+/* Floats, so that it moves nothing, and waits a moment, so that quick work does not flash it. */
 #runBar {
-	margin-top: 4px;
+	position: fixed;
+	left: 50%;
+	bottom: 8px;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: max-content;
+	max-width: calc(100vw - 16px);
+	box-sizing: border-box;
+	translate: -50% 0;
+	padding: 6px 12px;
+	background: #fff;
+	border: 1px solid #05a;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+	pointer-events: none;
+	animation: late 0.15s step-end;
+}
+#runBar button {
+	margin: 0;
+	pointer-events: auto;
+}
+@keyframes late {
+	from {
+		visibility: hidden;
+	}
+}
+/* The spinner of the run bar and of a button that is waiting. */
+#progress::before,
+.busy::before,
+button[aria-busy='true']::after {
+	content: '';
+	display: inline-block;
+	width: 0.7em;
+	height: 0.7em;
+	border: 2px solid #05a;
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: spin 0.8s linear infinite;
+}
+#progress::before,
+.busy::before {
+	margin-right: 6px;
+}
+button[aria-busy='true'] {
+	position: relative;
+}
+button[aria-busy='true']::after {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+}
+@keyframes spin {
+	to {
+		rotate: 1turn;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	#progress::before,
+	.busy::before,
+	button[aria-busy='true']::after {
+		border-right-color: #05a;
+		animation: none;
+	}
 }
 main {
 	display: grid;

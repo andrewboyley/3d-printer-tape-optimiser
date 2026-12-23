@@ -52,7 +52,7 @@ const groups = groupStrips(
 	[piece(2, 10, 20), piece(3, 10, 20, 48, 100, 2), piece(4, 50, 30, 24, 100, 3)]
 );
 const grid = { x0: 0, x1: 10, y0: 0, y1: 10, columns: 2, rows: 2, points: [] };
-const map = { grid, values: [0, 1, 2, 3], what: 'height' as const, scale: 3 };
+const map = { grid, values: [0, 1, 2, 3], what: 'height' as const, planned: false, scale: 3 };
 
 const session = (
 	placed: SessionState['placed'],

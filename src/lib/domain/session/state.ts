@@ -54,6 +54,10 @@ export interface PlanSummary {
 	candidateCount: number;
 	/** The plan settings it was made with; not in files of the original planner. */
 	inputs?: Partial<Settings>;
+	/** The tape model and strips it was made with, see `planBasis`; likewise not in those files. */
+	basis?: string;
+	/** Ids of the pieces that were on the bed when it was made; likewise. */
+	stuck?: number[];
 }
 
 /** The whole saved state. Treat it as immutable: transitions return a new one. */
@@ -133,6 +137,13 @@ export const isCalibrated = ({ fitted, lineScan }: SessionState): boolean =>
  * @returns Whether a line scan has its "before" half only.
  */
 export const lineScanOpen = ({ lineScan }: SessionState): boolean => !!lineScan && !lineScan.after;
+
+/**
+ * @param state - Session.
+ * @returns The planned strip an open line scan was started on, which planning must keep; at most one.
+ */
+export const openScanStrip = (state: SessionState): Piece[] =>
+	lineScanOpen(state) ? state.planned.filter((piece) => piece.id === state.lineScan!.pieceId) : [];
 
 /**
  * @param state - Session.

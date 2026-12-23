@@ -15,7 +15,6 @@ export interface Blockers {
 	grid: string;
 	mesh: string;
 	meshFile: string;
-	plan: string;
 	lineBefore: string;
 	lineAfter: string;
 	edgeGo: string;
@@ -41,7 +40,6 @@ export function commandBlockers(context: AppContext): Blockers {
 		grid: homed,
 		mesh: anywhere,
 		meshFile: busy,
-		plan: busy || measurementBlocker(context.store.state),
 		lineBefore: homed || lineBeforeReason(context),
 		lineAfter: homed || lineAfterReason(context),
 		edgeGo: homed,
@@ -56,6 +54,7 @@ function lineBeforeReason(context: AppContext): string {
 	const { planned } = context.store.state;
 	const unmeasured = measurementBlocker(context.store.state);
 	if (unmeasured) return unmeasured;
+	if (context.planning.planning) return 'planning the tape';
 	if (!planned[0]) return 'nothing planned';
 	return lineScanPoints(planned[0], currentReach(context)).length < MIN_LINE_SCAN_POINTS
 		? `strip ${planned[0].number} is too close to the unreachable area`

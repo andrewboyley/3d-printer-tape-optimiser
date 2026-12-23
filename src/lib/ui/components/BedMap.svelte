@@ -50,7 +50,7 @@
 	let badges = $state.raw<PaintedLabels['strips']>([]);
 	const hit = $derived(
 		pointer && bedPoint && !drag && !screws.adding
-			? stripUnder(app.groups, onMarker ? [] : badges, pointer, bedPoint)
+			? stripUnder(map.shown, onMarker ? [] : badges, pointer, bedPoint)
 			: undefined
 	);
 	const tip = $derived(hit && map.figures(hit));
@@ -65,10 +65,10 @@
 	$effect(() => {
 		const painted = drawBed(sizeCanvas(canvas, layout.width, layout.height), {
 			layout,
-			mode: map.mode,
+			next: map.next,
 			map: heights,
 			reach: app.reach,
-			groups: app.groups,
+			groups: map.shown,
 			selected: map.selected?.key ?? null,
 			hovered: map.hovered,
 			markers
@@ -100,7 +100,7 @@
 		if (screws.adding && isOnBed(layout, point)) {
 			const [x, y] = snapToBed(layout, point);
 			screws.add(String(x), String(y));
-		} else map.toggle(stripUnder(app.groups, badges, at, point)?.key ?? null);
+		} else map.toggle(stripUnder(map.shown, badges, at, point)?.key ?? null);
 	}
 
 	function move(event: PointerEvent) {

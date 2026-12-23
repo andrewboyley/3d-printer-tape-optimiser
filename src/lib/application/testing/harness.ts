@@ -2,6 +2,7 @@
 import { tapedHeights } from '../../domain/testing/synthetic-bed.ts';
 import { FakePrinter } from '../../infrastructure/fake-printer.ts';
 import { FixedClock } from '../../infrastructure/fixed-clock.ts';
+import { inlinePlanner } from '../../infrastructure/inline-planner.ts';
 import { MemoryStorage } from '../../infrastructure/memory-storage.ts';
 import { createAppContext } from '../context.ts';
 
@@ -21,6 +22,7 @@ export function createHarness(
 		printer,
 		storage,
 		clock,
+		planner: inlinePlanner,
 		capabilities,
 		notices: { notify: (message) => log.push(message) }
 	});

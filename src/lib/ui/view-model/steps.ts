@@ -144,7 +144,7 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 				: `stick strip ${lineStripNumber(state)} as listed in step 4, click "Mark placed", put the sheet back, then measure after.`
 		];
 	}
-	if (!state.planSummary) return [2, 'press Re-plan.'];
+	if (!state.planSummary) return [2, 'wait while the tape is planned.'];
 	if (owedMeasurement(state))
 		return [
 			5,
