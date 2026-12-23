@@ -46,7 +46,7 @@ const BLOCK = {
 	\end{aligned}`,
 	middle: String.raw`\frac{\text{rise in the middle}}{h} = 1 - e^{-\beta w/2}\cos\frac{\beta w}{2}`,
 	gain: String.raw`\Delta = 2h\,\langle r, \varphi\rangle + h^2\,\lVert P\varphi\rVert^2`,
-	price: String.raw`\Delta' = \Delta + c\,N\sigma^2\,\frac{A}{A_\text{bed}}`,
+	price: String.raw`\Delta' = \Delta + c\,N\sigma^2\,\frac{A}{A_\text{bed}} + p\,N\sigma^2`,
 	stop: String.raw`\begin{gathered}
 		-\Delta' > N \cdot \sigma^2 \\
 		\sigma = \text{probe noise (default } 0.003\ \text{mm)}

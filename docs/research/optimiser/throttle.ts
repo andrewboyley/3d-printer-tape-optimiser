@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { build, type Rolldown } from 'vite';
+import type { planStrips } from '../../../src/lib/domain/planner.ts';
 import { CASES, loadCase, OPTIONS } from './problem.ts';
 
 const jobs = [0, 5].flatMap((pieceCost) =>
@@ -31,10 +32,10 @@ for (const file of ['planner.old.ts', 'planner.ts']) {
 		const session = await page.context().newCDPSession(page);
 		await session.send('Emulation.setCPUThrottlingRate', { rate });
 		const times = await page.evaluate((all) => {
-			const { planStrips } = (window as unknown as { planner: { planStrips: Function } }).planner;
+			const { planner } = window as unknown as { planner: { planStrips: typeof planStrips } };
 			return all.map(({ points, heights, options }) => {
 				const start = performance.now();
-				planStrips(points, heights, [], options);
+				planner.planStrips(points, heights, [], options);
 				return performance.now() - start;
 			});
 		}, jobs);

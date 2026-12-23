@@ -35,7 +35,7 @@ export const TAPE_SAVINGS = [
 		tapeCost: 10,
 		pieceCost: 5,
 		name: 'Fewest pieces',
-		hint: 'About half as many pieces to cut and stick, a little less flat.'
+		hint: 'About half as many pieces to cut and stick; about 0.004 mm RMS less flat.'
 	}
 ] as const;
 
