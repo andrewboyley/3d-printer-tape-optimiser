@@ -14,7 +14,7 @@
 <StepCard step={5} title="Verify" infoLabel="About verifying">
 	{#snippet info()}
 		{HOSTED
-			? 'Probe a mesh with the same settings and upload it (step 1).'
+			? 'Probe a mesh with the same settings and paste it (step 1).'
 			: 'Re-measure the same grid (step 1).'}
 		The difference from the previous grid is used to fit the tape model, then the plan is recomputed from
 		the new measurement.

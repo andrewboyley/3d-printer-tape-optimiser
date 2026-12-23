@@ -1,10 +1,9 @@
 <!--
-	@component Step 1: probe the grid or import Klipper's mesh, grid settings and history. The hosted
-	build has no probing controls. No props.
+	@component Step 1: probe the grid or take a mesh, grid settings and history. The hosted build has
+	no probing controls. No props.
 -->
 <script lang="ts">
 	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
-	import { importMeshFile } from '../../application/import-mesh-file.ts';
 	import { measureGrid, plannedGrid } from '../../application/measure-grid.ts';
 	import { gridEstimate, gridSummary } from '../view-model/summaries.ts';
 	import { HOSTED } from '../hosted.ts';
@@ -12,6 +11,7 @@
 	import CommandButton from './CommandButton.svelte';
 	import GridHistory from './GridHistory.svelte';
 	import InfoTip from './InfoTip.svelte';
+	import MeshInput from './MeshInput.svelte';
 	import NumberSetting from './NumberSetting.svelte';
 	import StepCard from './StepCard.svelte';
 	import WhyLine from './WhyLine.svelte';
@@ -20,44 +20,14 @@
 	const estimate = $derived(
 		gridEstimate(plannedGrid(app.live).points.length, app.session.settings)
 	);
-	let meshFile: HTMLInputElement;
-
-	async function loadMeshFile() {
-		const chosen = meshFile.files?.[0];
-		if (chosen)
-			await app.run(async (context) => importMeshFile(context, await chosen.text(), chosen.name));
-		meshFile.value = '';
-	}
 </script>
-
-{#snippet upload()}
-	<div>
-		<CommandButton id="bMeshFile" why={app.blockers.meshFile} onclick={() => meshFile.click()}>
-			Upload a Klipper mesh file…
-		</CommandButton>
-		<input
-			type="file"
-			id="fMeshFile"
-			accept=".cfg,.json,.txt"
-			hidden
-			bind:this={meshFile}
-			onchange={loadMeshFile}
-		/>
-		<InfoTip label="About mesh files">
-			No connection needed. After <code>BED_MESH_CALIBRATE</code> and <code>SAVE_CONFIG</code>,
-			download <code>printer.cfg</code> from Mainsail or Fluidd (Machine / Configuration files), or
-			save <code>http://&lt;printer&gt;/printer/objects/query?bed_mesh</code> as a JSON file. Check the
-			bed settings match your printer first.
-		</InfoTip>
-	</div>
-{/snippet}
 
 <StepCard step={1} title="Measure the bed" infoLabel="About measuring">
 	{#snippet info()}
 		{#if HOSTED}
-			With the build plate on and nothing on the bed, run <code>BED_MESH_CALIBRATE</code> on the full
-			bed. Check the values under Printer &amp; bed first: the mesh is in printer coordinates. Areas outside
-			the mesh are not planned.
+			With the build plate on and nothing on the bed, probe a mesh over the full bed with your
+			printer. Check the values under Printer &amp; bed first: the mesh is in printer coordinates.
+			Areas outside the mesh are not planned.
 		{:else}
 			Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot
 			reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are
@@ -65,11 +35,11 @@
 		{/if}
 	{/snippet}
 	<div class="muted">
-		{HOSTED ? 'Upload the bed mesh you probed with Klipper.' : 'Plate on, nothing on the bed.'}
+		{HOSTED ? 'Paste the bed mesh your printer probed.' : 'Plate on, nothing on the bed.'}
 	</div>
 	{#if HOSTED}
-		{@render upload()}
-		<WhyLine commands={[['bMeshFile', 'Upload a Klipper mesh file', app.blockers.meshFile]]} />
+		<MeshInput />
+		<WhyLine commands={[['bMeshFile', 'Open a mesh file', app.blockers.meshFile]]} />
 	{:else}
 		<CommandButton id="bGrid" why={app.blockers.grid} onclick={() => app.measure(measureGrid)}>
 			Measure grid
@@ -82,12 +52,12 @@
 			No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
 			re-run it with the same settings after taping and import again.
 		</InfoTip>
-		{@render upload()}
+		<MeshInput />
 		<WhyLine
 			commands={[
 				['bGrid', 'Measure grid', app.blockers.grid],
 				['bMesh', "Use Klipper's current bed mesh", app.blockers.mesh],
-				['bMeshFile', 'Upload a Klipper mesh file', app.blockers.meshFile]
+				['bMeshFile', 'Open a mesh file', app.blockers.meshFile]
 			]}
 		/>
 		<details class="sub">

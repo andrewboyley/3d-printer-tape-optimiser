@@ -29,7 +29,7 @@
 	{#if HOSTED}
 		<div class="muted">
 			Line-scan calibration needs a connected printer, so skip this step. The plan uses the default
-			tape model, refined by the new mesh you upload after taping.
+			tape model, refined by the new mesh you paste after taping.
 		</div>
 	{:else}
 		<CommandButton

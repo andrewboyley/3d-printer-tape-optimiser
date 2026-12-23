@@ -1,4 +1,4 @@
-/** @module Validating and recording a Klipper mesh, whether read from the printer or a file. */
+/** @module Validating and recording a mesh, whether read from the printer or from text. */
 import { toBedPoint } from '../domain/geometry.ts';
 import { latticeGrid } from '../domain/sampling.ts';
 import type { Point } from '../domain/types.ts';
@@ -8,7 +8,7 @@ import { recordWholeBed } from './record-whole-bed.ts';
 
 const MIN_MESH_SIZE = 3;
 
-/** A mesh as Klipper has it: positions in printer coordinates. */
+/** A probed mesh, front row first: positions in printer coordinates. */
 export interface MeshReading {
 	profile: string;
 	meshMin: Point;
@@ -34,7 +34,7 @@ export function recordMesh(context: AppContext, reading: MeshReading): void {
 	const rows = matrix.length;
 	const columns = matrix[0].length;
 	context.notices.notify(
-		`imported Klipper mesh "${reading.profile}": ${columns}×${rows} points, bed X ${x0}..${x1}, Y ${y0}..${y1}`
+		`imported mesh "${reading.profile}": ${columns}×${rows} points, bed X ${x0}..${x1}, Y ${y0}..${y1}`
 	);
 	recordWholeBed(context, 'mesh', {
 		grid: latticeGrid({ x0, x1, y0, y1 }, columns, rows),
@@ -51,6 +51,6 @@ function usableMatrix(matrix: number[][] | undefined): number[][] {
 	if (matrix.length < MIN_MESH_SIZE || columns < MIN_MESH_SIZE)
 		throw new MeasurementError('Mesh too small (need at least 3×3)');
 	if (matrix.some((row) => row.length !== columns || !row.every(Number.isFinite)))
-		throw new MeasurementError('Bed mesh from Klipper is not a full grid of numbers');
+		throw new MeasurementError('Bed mesh is not a full grid of numbers');
 	return matrix;
 }

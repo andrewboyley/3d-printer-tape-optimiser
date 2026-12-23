@@ -99,7 +99,7 @@
 		{#if tweaks.length}
 			<h3>
 				Screw tweak assumed by this plan (do it before taping, then {HOSTED
-					? 'upload a new mesh'
+					? 'paste a new mesh'
 					: 're-measure'})
 			</h3>
 			{#each tweaks as tweak (tweak)}<div>{tweak}</div>{/each}

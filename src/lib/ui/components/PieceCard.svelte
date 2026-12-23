@@ -54,7 +54,7 @@
 			{#if isPending(group)}
 				<div class="note">
 					{HOSTED
-						? 'not measured yet: upload a new mesh in step 1'
+						? 'not measured yet: paste a new mesh in step 1'
 						: 'not measured yet: re-measure in step 1 (or step 3 for piece #1)'}
 				</div>
 			{/if}

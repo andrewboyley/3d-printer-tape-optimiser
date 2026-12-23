@@ -18,5 +18,5 @@ export class SessionFormatError extends TapePlannerError {}
 /** A position the printer cannot move to. */
 export class OutOfReachError extends TapePlannerError {}
 
-/** A file without a readable Klipper bed mesh. */
+/** Text without a readable bed mesh. */
 export class MeshFileError extends TapePlannerError {}

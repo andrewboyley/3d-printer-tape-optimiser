@@ -24,7 +24,7 @@ export interface Progress {
 export interface PrinterHint {
 	connected: boolean;
 	homed: boolean;
-	/** No printer can ever be reached: meshes are uploaded and line-scan calibration is skipped. */
+	/** No printer can ever be reached: meshes are pasted and line-scan calibration is skipped. */
 	offline?: boolean;
 }
 
@@ -83,7 +83,7 @@ function nextAction(state: SessionState, printer: PrinterHint): [number, string]
 	const { connected, homed, offline } = printer;
 	const { lineScan, planned, placed } = state;
 	if (!state.measurements.length) {
-		if (offline) return [1, 'upload your Klipper mesh in step 1.'];
+		if (offline) return [1, 'paste your bed mesh in step 1.'];
 		if (!connected) return [1, 'connect to the printer (top bar).'];
 		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
 	}
@@ -104,7 +104,7 @@ function nextAction(state: SessionState, printer: PrinterHint): [number, string]
 		return [
 			5,
 			offline
-				? 'put the sheet back, probe a new mesh and upload it in step 1.'
+				? 'put the sheet back, probe a new mesh and paste it in step 1.'
 				: 'put the sheet back and press Measure grid in step 1 again.'
 		];
 	if (placed.length) return [5, 'done: the plan cannot improve this bed any further.'];

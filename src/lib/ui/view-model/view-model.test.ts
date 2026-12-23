@@ -184,9 +184,9 @@ describe('session figures', () => {
 		expect(done.steps[0].done).toBe(true);
 	});
 
-	it('asks for a mesh upload and skips calibration without a printer', async () => {
+	it('asks for a pasted mesh and skips calibration without a printer', async () => {
 		const offline = { connected: false, homed: false, offline: true };
-		expect(progressOf(createSession(), offline).next).toBe('upload your Klipper mesh in step 1.');
+		expect(progressOf(createSession(), offline).next).toBe('paste your bed mesh in step 1.');
 		const planned: SessionState = {
 			...(await measured()),
 			fitted: null,
@@ -201,7 +201,7 @@ describe('session figures', () => {
 		}
 		const taped = { ...planned, planned: [], placed: [{ ...piece(1, 0, 0), pending: true }] };
 		expect(progressOf(taped, offline).next).toBe(
-			'put the sheet back, probe a new mesh and upload it in step 1.'
+			'put the sheet back, probe a new mesh and paste it in step 1.'
 		);
 	});
 

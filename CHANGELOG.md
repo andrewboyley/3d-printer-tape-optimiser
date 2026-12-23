@@ -7,9 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- A hosted copy at <https://bed-tape-planner.netlify.app> that plans from an uploaded Klipper bed mesh.
+- A hosted copy at <https://bed-tape-planner.netlify.app> that plans from a pasted bed mesh.
 - Page description, social preview, icons and web app manifest.
-- Upload a probed Klipper mesh (`printer.cfg` or Moonraker JSON) without a printer connection.
+- Paste or open a probed bed mesh without a printer connection: Klipper (`BED_MESH_OUTPUT`,
+  `printer.cfg`, Moonraker JSON), Marlin (bilinear, UBL, mesh bed leveling), Prusa `G81`,
+  RepRapFirmware `heightmap.csv` or a plain grid of heights.
 
 ## [0.1.0] - 2026-12-23
 
