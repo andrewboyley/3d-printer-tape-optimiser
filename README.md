@@ -34,12 +34,13 @@ It works with any Klipper printer that has a Z probe and Moonraker.
 
 ## Two ways to use it
 
-|                                    | [Online](https://bed-tape-planner.netlify.app) | On your own computer                |
-| ---------------------------------- | ---------------------------------------------- | ----------------------------------- |
-| Bed data                           | You upload a mesh file                         | Probed or imported from the printer |
-| Planning                           | Yes                                            | Yes                                 |
-| Probing, calibration scans, screws | No                                             | Yes                                 |
-| Install                            | None                                           | pnpm or Docker                      |
+|                            | [Online](https://bed-tape-planner.netlify.app) | On your own computer                |
+| -------------------------- | ---------------------------------------------- | ----------------------------------- |
+| Bed data                   | You upload a mesh file                         | Probed or imported from the printer |
+| Planning                   | Yes                                            | Yes                                 |
+| Screw turns                | Screws entered by hand                         | Read from Klipper or by hand        |
+| Probing, calibration scans | No                                             | Yes                                 |
+| Install                    | None                                           | pnpm or Docker                      |
 
 The online copy cannot reach your printer: browsers block an HTTPS page from talking to it over plain
 HTTP, and Moonraker only accepts origins it trusts.

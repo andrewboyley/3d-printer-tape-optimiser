@@ -24,6 +24,13 @@ test('shows no printer controls and asks for a mesh upload', async ({ page }) =>
 	).toHaveCount(0);
 });
 
+test('an uploaded mesh is planned and step 3 is skipped', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('#fMeshFile').setInputFiles('e2e/fixtures/printer.cfg');
+	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
+	await expect(page.locator('#steps li.current')).not.toContainText(/Measure|Calibrate/);
+});
+
 test('the policy allows no connection to another host', async ({ page }) => {
 	await page.goto('/');
 	const meta = page.locator('meta[http-equiv="content-security-policy"]');
