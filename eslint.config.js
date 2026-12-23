@@ -50,5 +50,13 @@ export default defineConfig(
 		files: ['src/lib/application/**/*.ts'],
 		ignores: ['**/*.test.ts', '**/testing/**'],
 		rules: restrictImports(outerLayers('infrastructure', 'ui', 'routes'), frameworkImports)
+	},
+	{
+		files: ['src/lib/ui/**/*.{ts,svelte}', 'src/routes/**/*.{ts,svelte}'],
+		ignores: ['src/lib/ui/composition.ts', '**/*.test.ts'],
+		rules: restrictImports({
+			...outerLayers('infrastructure'),
+			message: 'Only the composition root knows the adapters (see ARCHITECTURE.md).'
+		})
 	}
 );
