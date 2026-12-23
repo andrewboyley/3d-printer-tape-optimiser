@@ -1,21 +1,20 @@
 /** @module The public hosted build: nothing that talks to a printer. */
+import { readFile } from 'node:fs/promises';
 import { bedCard, openDetails, sessionCard } from './support/app.ts';
 import { unexplained } from './support/hints.ts';
 import { expect, test } from './support/test.ts';
 
-test('shows no printer controls and asks for a mesh upload', async ({ page }) => {
+test('shows no printer controls and asks for a pasted mesh', async ({ page }) => {
 	await page.goto('/some/deep/link');
-	await expect(page.locator('header')).toContainText('Offline: mesh upload');
+	await expect(page.locator('header')).toContainText('Offline: paste mesh');
 	for (const name of ['Connect', 'EMERGENCY STOP', 'Printer address'])
 		await expect(page.getByRole('button', { name })).toHaveCount(0);
 	await expect(page.locator('#host')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Printer', exact: true })).toHaveCount(0);
 
-	await expect(page.locator('#step1 .next')).toHaveText(
-		'Next: upload your Klipper mesh in step 1.'
-	);
-	await expect(page.locator('#mapBox .empty')).toHaveText('Upload your Klipper mesh in step 1');
-	await expect(page.locator('#log')).toContainText('Upload your Klipper bed mesh in step 1.');
+	await expect(page.locator('#step1 .next')).toHaveText('Next: paste your bed mesh in step 1.');
+	await expect(page.locator('#mapBox .empty')).toHaveText('Paste your bed mesh in step 1');
+	await expect(page.locator('#log')).toContainText('Paste your bed mesh in step 1.');
 	await expect(page.locator('#step3')).toContainText('needs a connected printer');
 
 	await openDetails(bedCard(page));
@@ -25,9 +24,10 @@ test('shows no printer controls and asks for a mesh upload', async ({ page }) =>
 	).toHaveCount(0);
 });
 
-test('an uploaded mesh is planned and step 3 is skipped', async ({ page }) => {
+test('a pasted mesh is planned and step 3 is skipped', async ({ page }) => {
 	await page.goto('/');
-	await page.locator('#fMeshFile').setInputFiles('e2e/fixtures/printer.cfg');
+	await page.locator('#meshText').fill(await readFile('e2e/fixtures/marlin-bilinear.txt', 'utf8'));
+	await page.locator('#bMeshRead').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
 	await expect(page.locator('#steps li.current')).not.toContainText(/Measure|Calibrate/);
 });
@@ -54,7 +54,8 @@ test.describe('phone', () => {
 
 test('every button and number input says what it does', async ({ page }) => {
 	await page.goto('/');
-	await page.locator('#fMeshFile').setInputFiles('e2e/fixtures/printer.cfg');
+	await page.locator('#meshText').fill(await readFile('e2e/fixtures/printer.cfg', 'utf8'));
+	await page.locator('#bMeshRead').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
 	await openDetails(bedCard(page));
 	await openDetails(page.locator('#step2 details.sub'));

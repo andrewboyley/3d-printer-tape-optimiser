@@ -145,7 +145,7 @@
 			<h3>
 				<span title="Screw turns the plan expects; the reference screw stays as it is">
 					Screw tweak assumed by this plan (do it before taping, then {HOSTED
-						? 'upload a new mesh'
+						? 'paste a new mesh'
 						: 're-measure'})
 				</span>
 			</h3>

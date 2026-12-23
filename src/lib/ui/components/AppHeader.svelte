@@ -31,7 +31,7 @@
 		emergencyStop(app.live).catch((error: Error) => app.log.notify(`ERROR: ${error.message}`));
 
 	onMount(() => {
-		if (HOSTED) app.log.notify('Upload your Klipper bed mesh in step 1.');
+		if (HOSTED) app.log.notify('Paste your bed mesh in step 1.');
 		else if (saved) void connect();
 		else app.log.notify('Enter the printer address and press Connect.');
 	});
@@ -42,13 +42,13 @@
 		<h1>Bed tape planner</h1>
 		{#if HOSTED}
 			<div id="offline">
-				<span title="This copy cannot reach a printer; meshes are uploaded in step 1.">
-					Offline: mesh upload
+				<span title="This copy cannot reach a printer; meshes are pasted in step 1.">
+					Offline: paste mesh
 				</span>
 				<InfoTip label="About offline mode" right>
-					This hosted copy never talks to a printer. Upload a bed mesh probed with Klipper and it
-					plans the tape. Probing, homing, line-scan calibration and reading screws from Klipper
-					need the app
+					This hosted copy never talks to a printer. Paste a bed mesh from Klipper, Marlin, Prusa or
+					RepRapFirmware and it plans the tape. Probing, homing, line-scan calibration and reading
+					screws from Klipper need the app
 					<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">
 						run locally next to the printer
 					</a>.

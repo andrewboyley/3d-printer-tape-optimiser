@@ -76,7 +76,7 @@ test('a Klipper mesh is imported without probing', async ({ page, printer }) => 
 	await connect(page, printer);
 	await page.locator('#bMesh').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
-	await expect(page.locator('#log')).toContainText('imported Klipper mesh "t": 3×3 points');
+	await expect(page.locator('#log')).toContainText('imported mesh "t": 3×3 points');
 	expect(printer.probeCount).toBe(0);
 });
 

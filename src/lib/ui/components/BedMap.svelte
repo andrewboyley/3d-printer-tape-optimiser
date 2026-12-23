@@ -166,7 +166,7 @@
 	{#if !heights}
 		<p class="empty">
 			{HOSTED
-				? 'Upload your Klipper mesh in step 1'
+				? 'Paste your bed mesh in step 1'
 				: app.connection === 'connected'
 					? 'Measure grid'
 					: 'Connect to the printer, then Measure grid'}

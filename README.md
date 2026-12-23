@@ -30,34 +30,44 @@ A warped build plate ruins first layers, and bed mesh compensation only bends th
 Tape under the plate fixes the shape itself, but finding where to put it by trial and error takes
 evenings. This app probes the bed, tells you which strips to stick where, and checks the result.
 
-It works with any Klipper printer that has a Z probe and Moonraker.
+Run next to a Klipper printer with a Z probe and Moonraker, it does the probing too. With Marlin,
+Prusa or RepRapFirmware printers, paste the mesh they probed.
 
 ## Two ways to use it
 
-|                            | [Online](https://bed-tape-planner.netlify.app) | On your own computer                |
-| -------------------------- | ---------------------------------------------- | ----------------------------------- |
-| Bed data                   | You upload a mesh file                         | Probed or imported from the printer |
-| Planning                   | Yes                                            | Yes                                 |
-| Screw turns                | Screws entered by hand                         | Read from Klipper or by hand        |
-| Probing, calibration scans | No                                             | Yes                                 |
-| Install                    | None                                           | pnpm or Docker                      |
+|                            | [Online](https://bed-tape-planner.netlify.app) | On your own computer         |
+| -------------------------- | ---------------------------------------------- | ---------------------------- |
+| Bed data                   | You paste your printer's mesh                  | Probed, imported or pasted   |
+| Planning                   | Yes                                            | Yes                          |
+| Screw turns                | Screws entered by hand                         | Read from Klipper or by hand |
+| Probing, calibration scans | No                                             | Yes                          |
+| Install                    | None                                           | pnpm or Docker               |
 
 The online copy cannot reach your printer: browsers block an HTTPS page from talking to it over plain
 HTTP, and Moonraker only accepts origins it trusts.
 
-### Getting the mesh file
+### Getting the mesh
 
-Run `BED_MESH_CALIBRATE` on the printer, then either:
+Probe with the plate on and nothing on the bed, then paste the printer's answer into step 1, or open
+it as a file.
 
-- run `SAVE_CONFIG` and download `printer.cfg` from Mainsail or Fluidd (the mesh is in the
-  `#*# [bed_mesh ...]` block at the end), or
-- open `http://<printer>/printer/objects/query?bed_mesh` and save the JSON.
+| Firmware       | Probe                | Then copy                                                                                                                                 |
+| -------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Klipper        | `BED_MESH_CALIBRATE` | The output of `BED_MESH_OUTPUT`, or `printer.cfg` after `SAVE_CONFIG`, or the JSON from `http://<printer>/printer/objects/query?bed_mesh` |
+| Marlin         | `G29`                | The output of `G29 T` or `M420 V` in a terminal (OctoPrint, Pronterface)                                                                  |
+| Prusa firmware | `G28`, `G80`         | The output of `G81`                                                                                                                       |
+| RepRapFirmware | `G29`                | `heightmap.csv`, from Duet Web Control under System files                                                                                 |
+| Anything else  |                      | A grid of heights in mm, one row per line, positive where the bed is higher                                                               |
+
+Marlin bilinear, Marlin mesh bed leveling and Prusa output do not say where the points are, so the
+app asks for the probed area in printer coordinates. Check what it prefills. Use the same area and
+mesh size before and after taping.
 
 ## Features
 
 |                    |                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------- |
-| **Measure**        | Probe a grid with heating and soaking, or import Klipper's bed mesh                   |
+| **Measure**        | Probe a grid with heating and soaking, or paste your printer's bed mesh               |
 | **Plan**           | Real strips of your roll, full or half width, within a layer limit                    |
 | **Place**          | Step through strips one at a time, with ruler distances from the left and front edges |
 | **Calibrate**      | Fits how much your tape and plate really rise from before/after measurements          |
@@ -265,7 +275,8 @@ Connect the repository to a Netlify site; [`netlify.toml`](netlify.toml) sets th
 
 ## FAQ
 
-**Which printers work?** Klipper with a Z probe (BLTouch, inductive, load cell) and Moonraker.
+**Which printers work?** Any that can print its bed mesh: Klipper, Marlin, Prusa or RepRapFirmware.
+Probing from the app needs Klipper with a Z probe and Moonraker.
 
 **What tape?** Any thin, even, heat-resistant tape; aluminium or Kapton are common. Enter its width and
 thickness under _Tape settings_. The thickness is only the first guess.
@@ -277,7 +288,7 @@ base the sheet sits on; otherwise tape under the plate.
 
 **Do I need to calibrate?** No. The plan then rests on guesses, and the verify step corrects them.
 
-**Is my data sent anywhere?** No. A copy you run talks only to the printer address you type. The online copy reads your mesh file in
+**Is my data sent anywhere?** No. A copy you run talks only to the printer address you type. The online copy reads your mesh in
 the browser and does not upload it anywhere.
 
 ## Contributing

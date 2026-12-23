@@ -21,3 +21,6 @@ builds keep full printer control.
 - The hosted build's policy allows connections to its own origin only.
 - Probing, line-scan calibration and anything else that moves the printer need a local copy.
 - `netlify.toml` sets the headers and the rewrite that `docker/nginx.conf` sets for the container.
+
+Amendment (2026-12-23): the mesh is pasted or opened as text and may come from Klipper, Marlin, Prusa
+firmware or RepRapFirmware.

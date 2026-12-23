@@ -36,7 +36,7 @@
 		</h3>
 		{#if HOSTED}
 			<div class="muted">
-				Enter these by hand before uploading: the mesh is in printer coordinates.
+				Enter these by hand before pasting a mesh: the mesh is in printer coordinates.
 			</div>
 		{/if}
 		<NumberSetting

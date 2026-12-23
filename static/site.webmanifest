@@ -1,7 +1,7 @@
 {
 	"name": "Bed tape planner",
 	"short_name": "Tape planner",
-	"description": "Flatten a warped 3D printer bed: turn your Klipper bed mesh into a step-by-step plan of tape strips to stick under the build plate. Free, no account.",
+	"description": "Flatten a warped 3D printer bed: turn a Klipper, Marlin, Prusa or RepRapFirmware bed mesh into a plan of tape strips for under the build plate. Free.",
 	"start_url": "/",
 	"display": "standalone",
 	"theme_color": "#ffffff",

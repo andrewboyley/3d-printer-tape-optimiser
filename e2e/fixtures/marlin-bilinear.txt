@@ -1,0 +1,12 @@
+Send: M420 V
+Recv: Bilinear Leveling Grid:
+Recv:       0      1      2      3      4
+Recv:  0 +0.120 +0.080 +0.050 +0.040 +0.060
+Recv:  1 +0.070 +0.030 +0.000 -0.010 +0.020
+Recv:  2 +0.030 -0.020 -0.060 -0.040 -0.010
+Recv:  3 +0.010 -0.030 -0.050 -0.020 +0.030
+Recv:  4 +0.000 -0.010 +0.010 +0.050 +0.110
+Recv: 
+Recv: echo:Bed Leveling ON
+Recv: echo:Fade Height OFF
+Recv: ok
