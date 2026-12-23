@@ -10,6 +10,7 @@
 		type MeshAnswers,
 		type MeshPreview
 	} from '../../application/import-mesh-text.ts';
+	import { exampleMeshText } from '../../domain/example-mesh.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
@@ -61,6 +62,11 @@
 		changed();
 		text = content;
 		fileName = chosen.name;
+	}
+
+	function tryExample() {
+		changed();
+		text = exampleMeshText(app.session.settings);
 	}
 
 	function record() {
@@ -148,6 +154,16 @@
 		onclick={() => file.click()}
 	>
 		open a file…
+	</button>
+	<span class="muted">or</span>
+	<button
+		id="bMeshExample"
+		type="button"
+		disabled={!!app.blockers.meshFile}
+		title="No mesh yet? Puts a made-up one into the box above, so you can try the app"
+		onclick={tryExample}
+	>
+		try an example
 	</button>
 	<input
 		type="file"

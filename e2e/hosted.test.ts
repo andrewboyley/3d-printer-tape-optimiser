@@ -32,6 +32,15 @@ test('a pasted mesh is planned and step 3 is skipped', async ({ page }) => {
 	await expect(page.locator('#steps li.current')).not.toContainText(/Measure|Calibrate/);
 });
 
+test('the example mesh can be tried without a printer', async ({ page }) => {
+	await page.goto('/');
+	await page.locator('#bMeshExample').click();
+	await expect(page.locator('#meshDetected')).toContainText('"example", 11×11 points');
+	await page.locator('#bMeshRead').click();
+	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
+	await expect(page.locator('#tapeLength')).toBeVisible();
+});
+
 test('serves the prerendered help page', async ({ page }) => {
 	const response = await page.goto('/help');
 	expect(await response!.text()).toContain('class="katex-display"');

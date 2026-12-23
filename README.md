@@ -49,7 +49,7 @@ HTTP, and Moonraker only accepts origins it trusts.
 ### Getting the mesh
 
 Probe with the plate on and nothing on the bed, then paste the printer's answer into step 1, or open
-it as a file.
+it as a file. No mesh at hand? Press **try an example** for a made-up one.
 
 | Firmware       | Probe                | Then copy                                                                                                                                 |
 | -------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |

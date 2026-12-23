@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Paste or open a probed bed mesh without a printer connection: Klipper (`BED_MESH_OUTPUT`,
   `printer.cfg`, Moonraker JSON), Marlin (bilinear, UBL, mesh bed leveling), Prusa `G81`,
   RepRapFirmware `heightmap.csv` or a plain grid of heights.
+- An example mesh, to try the app without a printer.
 - The plan shows how much tape it uses, and a "Tape saving" setting sets how much that matters.
 
 ### Changed

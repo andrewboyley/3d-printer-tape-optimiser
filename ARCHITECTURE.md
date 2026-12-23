@@ -48,6 +48,7 @@ the one view module that may import infrastructure. Tests and
 | `geometry`             | Bed, probe and nozzle frames; screw and limit conversions |
 | `sampling`             | Grid and line-scan points                                 |
 | `mesh-text`            | Read a mesh of any supported firmware from text           |
+| `example-mesh`         | A made-up mesh for trying the app                         |
 | `screws`               | Thread pitches, turns, entry validation                   |
 | `settings`             | Settings, defaults, rules for changing them               |
 | `session/state`        | Session state and derived values                          |

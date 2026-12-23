@@ -167,6 +167,10 @@
 				the bed is higher. It must be complete and at least 3 × 3. If the text does not say where
 				the points are, or which row is the front, the app asks.
 			</p>
+			<p>
+				No mesh at hand? <b>Try an example</b> in step 1 fills in a made-up one. Reset the session before
+				you plan your own bed.
+			</p>
 			<p class="tip">
 				<b>Online or local?</b> The
 				<a href="https://bed-tape-planner.netlify.app/" rel="external">online copy</a>
