@@ -56,6 +56,19 @@ h1 {
 	font-size: 13px;
 	white-space: nowrap;
 }
+#github {
+	display: flex;
+	color: #333;
+}
+#github:hover {
+	color: #000;
+}
+footer {
+	padding: 8px 12px 20px;
+	text-align: center;
+	font-size: 13px;
+	color: #666;
+}
 #dot {
 	width: 11px;
 	height: 11px;

@@ -46,6 +46,7 @@ test.describe('phone', () => {
 	test('the header is one row and its help fits the screen', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.locator('#offline > span')).toBeInViewport({ ratio: 1 });
+		await expect(page.locator('#github')).toBeInViewport({ ratio: 1 });
 		expect((await page.locator('header').boundingBox())!.height).toBeLessThan(50);
 		await page.getByLabel('About offline mode').tap();
 		await expect(page.locator('#offline details > div')).toBeInViewport({ ratio: 1 });
