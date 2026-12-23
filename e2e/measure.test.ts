@@ -2,10 +2,13 @@ import {
 	bedCard,
 	connect,
 	connectAndHome,
+	exportSession,
 	hoverMap,
+	importText,
 	measureGrid,
 	openDetails
 } from './support/app.ts';
+import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
 test('measuring the grid probes every point and plans', async ({ page, printer }) => {
@@ -29,23 +32,68 @@ test('measuring the grid probes every point and plans', async ({ page, printer }
 	await expect(page.locator('#readout')).toContainText(/predicted [+-]?\d/);
 });
 
-test('a higher tape saving plans less tape', async ({ page, printer }) => {
+test('a tape saving choice plans again and says what changed', async ({ page, printer }) => {
 	await connectAndHome(page, printer);
 	await measureGrid(page);
 	const metres = async () => parseFloat(await page.locator('#tapeLength').innerText());
-	const saving = page.locator('#s_tapeCost');
 	await openDetails(page.locator('details:has(#s_tapeCost)'));
-	await expect(saving).toHaveValue('10');
+	await expect(page.getByRole('radio', { name: /^Balanced/ })).toBeChecked();
 	const before = await metres();
 
-	await saving.fill('-5');
-	await saving.press('Tab');
-	await expect(saving).toHaveValue('10');
-
-	await saving.fill('200');
-	await saving.press('Tab');
-	await page.locator('#bPlan').click();
+	await page.getByRole('radio', { name: /^Least tape/ }).check();
 	await expect.poll(metres).toBeLessThan(before);
+	await expect(page.locator('#tapeChange')).toContainText('less tape');
+	await expect(page.locator('#planStale')).toBeEmpty();
+});
+
+test('a saved tape saving without a name is shown as it is', async ({ page }) => {
+	await page.goto('/');
+	await importText(
+		page,
+		JSON.stringify({ ...JSON.parse(OVERLAPPING), settings: { tapeCost: 25 } })
+	);
+	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await expect(page.getByRole('radio', { name: /^Custom \(25\)/ })).toBeChecked();
+	expect((await exportSession(page)).settings.tapeCost).toBe(25);
+});
+
+test('with tape placed a changed setting waits for Re-plan, also after a reload', async ({
+	page,
+	printer
+}) => {
+	await connectAndHome(page, printer);
+	await measureGrid(page);
+	await page.locator('#plannedList .piece button:has-text("Placed")').first().click();
+	const length = await page.locator('#tapeLength').innerText();
+	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await page.getByRole('radio', { name: /^Least tape/ }).check();
+	const note = page.locator('#planStale');
+	await expect(note).toHaveText('Settings changed: re-plan to use them.');
+	await expect(page.locator('#tapeLength')).toHaveText(length);
+	await expect(page.locator('#tapeChange')).toBeEmpty();
+
+	await page.reload();
+	await expect(note).toHaveText('Settings changed: re-plan to use them.');
+	await page.locator('#bPlan').click();
+	await expect(note).toBeEmpty();
+});
+
+test('an impossible value stays in the field with the reason under it', async ({ page }) => {
+	await page.goto('/');
+	await openDetails(page.locator('details:has(#s_maxLayers)'));
+	const field = page.locator('#s_maxLayers');
+	await field.fill('2.5');
+	await field.press('Tab');
+	await expect(field).toHaveValue('2.5');
+	await expect(field).toHaveAttribute('aria-invalid', 'true');
+	await expect(field).toHaveAccessibleDescription('Max layers must be a whole number from 1 to 8');
+	await expect(page.locator('#sumTape')).toContainText('max 4 layers');
+
+	await field.fill('3');
+	await field.press('Tab');
+	await expect(field).not.toHaveAttribute('aria-invalid');
+	await expect(page.locator('#s_maxLayers_error')).toBeEmpty();
+	await expect(page.locator('#sumTape')).toContainText('max 3 layers');
 });
 
 test('while measuring, other commands are blocked and it can be stopped', async ({

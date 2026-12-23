@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Plans use less tape: a strip has to earn the tape it takes, not only beat probe noise.
+- "Tape saving" is a choice of Flattest, Balanced, Less tape and Least tape instead of a number.
+- Changing a setting plans again while no tape is stuck on; later the plan says it is out of date.
+- Impossible settings are refused, with the allowed range shown under the field.
 
 ## [0.1.0] - 2026-12-23
 

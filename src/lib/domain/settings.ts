@@ -76,7 +76,64 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
 	clockwiseRaises: true
 };
 
-/** Settings that are meaningless unless above zero. */
+type NumberSettingKey = {
+	[K in keyof Settings]: Settings[K] extends number ? K : never;
+}[keyof Settings];
+
+/** What the user may enter for a numeric setting. */
+export interface Limit {
+	/** How messages name it. */
+	name: string;
+	min: number;
+	max: number;
+	integer?: boolean;
+	unit?: string;
+}
+
+const mm = (name: string, min: number, max: number): Limit => ({ name, min, max, unit: ' mm' });
+const count = (name: string, min: number, max: number): Limit => ({
+	name,
+	min,
+	max,
+	integer: true
+});
+
+/**
+ * Generous bounds that refuse typing mistakes, not unusual printers. They apply to changes only:
+ * session files are checked by {@link POSITIVE_SETTINGS} and {@link NON_NEGATIVE_SETTINGS}.
+ */
+export const LIMITS: Readonly<Record<NumberSettingKey, Limit>> = {
+	bedWidth: mm('Bed width', 20, 1500),
+	bedDepth: mm('Bed depth', 20, 1500),
+	originX: mm('Printer X of the left edge', -1500, 1500),
+	originY: mm('Printer Y of the front edge', -1500, 1500),
+	tapeWidth: mm('Roll width', 5, 300),
+	tapeHeight: mm('Tape thickness', 0.005, 1),
+	bridgingLength: mm('Sheet bridging ℓ', 1, 500),
+	maxLayers: count('Max layers', 1, 8),
+	tapeCost: { name: 'Tape saving', min: 0, max: 1000 },
+	placementStep: mm('Placement step', 1, 100),
+	gridFromX: mm('Grid X from', 0, 1500),
+	gridToX: mm('Grid X to', 0, 1500),
+	gridFromY: mm('Grid Y from', 0, 1500),
+	gridToY: mm('Grid Y to', 0, 1500),
+	gridColumns: count('Points X', 2, 100),
+	gridRows: count('Points Y', 2, 100),
+	probeSamples: count('Samples per point', 1, 20),
+	safeHeight: mm('Safe height', 1, 200),
+	measureTemperature: { name: 'Bed temperature', min: 0, max: 150, unit: ' °C' },
+	soakSeconds: { name: 'Soak', min: 0, max: 14400, unit: ' s' },
+	probeNoise: mm('Probe noise', 0, 1),
+	probeOffsetX: mm('Probe offset X', -300, 300),
+	probeOffsetY: mm('Probe offset Y', -300, 300),
+	threadPitch: mm('Pitch', 0.05, 10)
+};
+
+/** @returns What is allowed, for a user who entered something else. */
+export const limitMessage = ({ name, min, max, integer, unit = '' }: Limit): string =>
+	`${name} must be a ${integer ? 'whole ' : ''}number from ${min} to ${max}${unit}`;
+
+/** Settings a session file must have above zero. */
 export const POSITIVE_SETTINGS = [
 	'bedWidth',
 	'bedDepth',
@@ -86,7 +143,7 @@ export const POSITIVE_SETTINGS = [
 	'threadPitch'
 ] as const satisfies readonly (keyof Settings)[];
 
-/** Settings that may be zero but not less. */
+/** Settings a session file may have at zero but not less. */
 export const NON_NEGATIVE_SETTINGS = ['tapeCost'] as const satisfies readonly (keyof Settings)[];
 
 const GEOMETRY_KEYS: readonly (keyof Settings)[] = ['bedWidth', 'bedDepth', 'originX', 'originY'];
@@ -98,8 +155,7 @@ const PROBE_KEYS: readonly (keyof Settings)[] = ['probeOffsetX', 'probeOffsetY']
  * @param settings - Current settings.
  * @param patch - Values to change.
  * @returns New settings.
- * @throws {@link ValidationError} If a number is not finite, or not positive or negative where that is unusable, or a
- * screw name is unusable.
+ * @throws {@link ValidationError} If a number is outside its {@link LIMITS} or a screw name is unusable.
  * @example changeSettings(settings, { bedWidth: 220 }).geometryKnown // true
  */
 export function changeSettings(settings: Settings, patch: Partial<Settings>): Settings {
@@ -115,16 +171,13 @@ export function changeSettings(settings: Settings, patch: Partial<Settings>): Se
 }
 
 function assertValidSettings(patch: Partial<Settings>): void {
-	for (const [key, value] of Object.entries(patch))
-		if (typeof value === 'number' && !Number.isFinite(value))
-			throw new ValidationError(`Setting ${key} must be a number`);
-	for (const key of POSITIVE_SETTINGS) {
+	for (const [key, limit] of Object.entries(LIMITS) as [NumberSettingKey, Limit][]) {
 		const value = patch[key];
-		if (value !== undefined && !(value > 0))
-			throw new ValidationError(`Setting ${key} must be above zero`);
+		if (value === undefined) continue;
+		const within = value >= limit.min && value <= limit.max;
+		if (!within || (limit.integer && !Number.isInteger(value)))
+			throw new ValidationError(limitMessage(limit));
 	}
-	for (const key of NON_NEGATIVE_SETTINGS)
-		if ((patch[key] ?? 0) < 0) throw new ValidationError(`Setting ${key} must not be negative`);
 	for (const screw of patch.screws ?? []) {
 		const error = screwNameError(screw.name);
 		if (error) throw new ValidationError(`Screw name: ${error}`);

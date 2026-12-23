@@ -142,6 +142,7 @@ describe('session', () => {
 			const file = JSON.parse(text);
 			for (const measurement of file.grids) measurement.t = 0;
 			delete file.settings.tapeCost; // the original has no such setting
+			delete file.planStats?.inputs; // nor this record of what the plan was made with
 			return file;
 		};
 		expect(comparable(encodeSession(state))).toEqual(comparable(original.export()));

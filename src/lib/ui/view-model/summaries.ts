@@ -20,9 +20,21 @@ const heating = (s: Settings): string =>
 export const gridSummary = (s: Settings): string =>
 	`${s.gridColumns}×${s.gridRows} points · ${s.probeSamples} sample(s) · ${heating(s)}`;
 
+/** The named values of the tape saving setting. */
+export const TAPE_SAVINGS = [
+	{ cost: 0, name: 'Flattest', hint: 'Ignores how much tape it takes.' },
+	{ cost: 10, name: 'Balanced', hint: 'Saves some tape, almost as flat.' },
+	{ cost: 30, name: 'Less tape', hint: 'Saves more, a bit less flat.' },
+	{ cost: 100, name: 'Least tape', hint: 'Only strips that help a lot; clearly less flat.' }
+] as const;
+
+/** @returns The name of a tape saving, also of one that has none. */
+export const tapeSavingName = (cost: number): string =>
+	TAPE_SAVINGS.find((choice) => choice.cost === cost)?.name ?? `Custom (${cost})`;
+
 /** @returns Summary of the tape settings. */
 export const tapeSummary = (s: Settings): string =>
-	`${s.tapeWidth} mm roll · ${s.tapeHeight} mm · ℓ ${s.bridgingLength} mm · max ${s.maxLayers} layers · tape saving ${s.tapeCost} · tilt ${s.allowTilt ? 'on' : 'off'}`;
+	`${s.tapeWidth} mm roll · ${s.tapeHeight} mm · ℓ ${s.bridgingLength} mm · max ${s.maxLayers} layers · tape saving: ${tapeSavingName(s.tapeCost).toLowerCase()} · tilt ${s.allowTilt ? 'on' : 'off'}`;
 
 /** @returns Summary of the session card. */
 export const sessionSummary = (state: SessionState): string =>

@@ -103,21 +103,18 @@
 				id="s_nx"
 				setting="gridColumns"
 				label="Points X"
-				min={2}
 				hint="Number of probe points from left to right"
 			/>
 			<NumberSetting
 				id="s_ny"
 				setting="gridRows"
 				label="Points Y"
-				min={2}
 				hint="Number of probe points from front to back"
 			/>
 			<NumberSetting
 				id="s_samples"
 				setting="probeSamples"
 				label="Samples per point"
-				min={1}
 				hint="Times each point is probed; more is slower but less noisy"
 			/><br />
 			<NumberSetting
@@ -125,13 +122,11 @@
 				setting="measureTemperature"
 				label="Bed temperature (°C, 0 = off)"
 				hint="Heats the bed to this many °C before probing; 0 leaves the heater off"
-				min={0}
 			/>
 			<NumberSetting
 				id="s_soak"
 				setting="soakSeconds"
 				label="Soak (s)"
-				min={0}
 				hint="Seconds to wait after heating, so the plate settles before probing"
 			/>
 		</details>

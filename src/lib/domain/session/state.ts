@@ -51,6 +51,8 @@ export interface PlanSummary {
 	after: Pick<Flatness, 'rms' | 'pv'>;
 	residual: number[];
 	candidateCount: number;
+	/** The plan settings it was made with; not in files of the original planner. */
+	inputs?: Partial<Settings>;
 }
 
 /** The whole saved state. Treat it as immutable: transitions return a new one. */

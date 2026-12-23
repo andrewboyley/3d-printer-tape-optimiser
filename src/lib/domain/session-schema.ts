@@ -45,7 +45,14 @@ export interface SessionFile {
 		after?: number[] | null;
 		added?: number[];
 	} | null;
-	planStats?: { before: StoredStats; after: StoredStats; e: number[]; candidates: number } | null;
+	planStats?: {
+		before: StoredStats;
+		after: StoredStats;
+		e: number[];
+		candidates: number;
+		/** Not in the original planner, which ignores it. Not validated: only ever compared. */
+		inputs?: unknown;
+	} | null;
 	nextId?: number;
 }
 

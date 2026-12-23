@@ -27,6 +27,7 @@ All lengths are millimetres.
 | RMS, peak to valley  | Flatness figures of a residual                                                 |
 | Probe noise          | Improvement per point below which a strip is not worth placing                 |
 | Tape cost            | Extra improvement a strip must bring for its tape; "Tape saving" in the UI     |
+| Stale plan           | A plan made before a setting it uses changed                                   |
 | Reference screw      | First screw; never turned, the others are adjusted to it                       |
 | Effective heights    | Latest measurement plus the predicted rise of pending pieces                   |
 | Capability           | What a build of the app can do; only the hosted one cannot reach a printer     |

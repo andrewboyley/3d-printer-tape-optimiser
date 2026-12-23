@@ -4,16 +4,70 @@ import { formatHeight } from '../format.ts';
 import { planStrips } from '../planner.ts';
 import {
 	effectiveHeights,
+	hasMeasurement,
+	lineScanOpen,
 	piecesById,
 	planeFreedomOf,
 	tapeModelOf,
 	type SessionState,
 	type Transition
 } from './state.ts';
+import type { Settings } from '../settings.ts';
 
 const MIN_PLAUSIBLE_HEIGHT = 0.005;
 const MAX_PLAUSIBLE_HEIGHT = 1;
 const MAX_STRIPS_PER_PLAN = 25;
+
+/** Every setting {@link replan} reads. */
+const PLAN_SETTINGS = [
+	'tapeWidth',
+	'tapeHeight',
+	'bridgingLength',
+	'bedWidth',
+	'bedDepth',
+	'maxLayers',
+	'tapeCost',
+	'allowTilt',
+	'placementStep',
+	'probeNoise'
+] as const satisfies readonly (keyof Settings)[];
+/** Starting guesses, unused once the tape model is fitted. */
+const MODEL_GUESSES: readonly (keyof Settings)[] = ['tapeHeight', 'bridgingLength'];
+
+const planInputs = (settings: Settings): Partial<Settings> =>
+	Object.fromEntries(PLAN_SETTINGS.map((key) => [key, settings[key]]));
+
+/**
+ * @param state - Session.
+ * @returns Whether a setting the plan was made with has changed since. A plan from a file that does
+ * not say what it was made with counts as current.
+ */
+export function planStale({ planSummary, settings, fitted }: SessionState): boolean {
+	const made = planSummary?.inputs;
+	if (!made) return false;
+	return PLAN_SETTINGS.some(
+		(key) => !(fitted && MODEL_GUESSES.includes(key)) && key in made && made[key] !== settings[key]
+	);
+}
+
+/**
+ * @param state - Session.
+ * @returns Whether to plan again unasked: the plan is stale and nothing on the bed depends on it.
+ */
+export const replanDue = (state: SessionState): boolean =>
+	planStale(state) && hasMeasurement(state) && !state.placed.length && !lineScanOpen(state);
+
+/**
+ * Call before changing settings, so that a plan from an older file can tell it is stale afterwards.
+ *
+ * @param state - Session.
+ * @returns The session with the plan's settings recorded.
+ */
+export function recordPlanInputs(state: SessionState): SessionState {
+	const { planSummary, settings } = state;
+	if (!planSummary || planSummary.inputs) return state;
+	return { ...state, planSummary: { ...planSummary, inputs: planInputs(settings) } };
+}
 
 /**
  * Fits the tape model to all rounds. An implausible height keeps the previous model.
@@ -78,7 +132,8 @@ export function replan(state: SessionState): SessionState {
 			before: plan.before,
 			after: plan.after,
 			residual: Array.from(plan.residual),
-			candidateCount: plan.candidateCount
+			candidateCount: plan.candidateCount,
+			inputs: planInputs(settings)
 		}
 	};
 }
