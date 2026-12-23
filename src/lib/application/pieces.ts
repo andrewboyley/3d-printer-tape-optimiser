@@ -1,0 +1,55 @@
+/** @module Use cases on pieces of tape: place, remove, correct, plan. */
+import { movePieceSide, placePiece, removePiece } from '../domain/session/pieces.ts';
+import { replan } from '../domain/session/fitting.ts';
+import type { Rect } from '../domain/types.ts';
+import type { AppContext } from './context.ts';
+import { NotReadyError } from './errors.ts';
+import { requireIdle } from './guards.ts';
+
+/**
+ * @param context - Dependencies.
+ * @param id - Planned piece that has been stuck on.
+ * @throws {@link NotReadyError} While busy.
+ */
+export function placeStrip(context: AppContext, id: number): void {
+	requireIdle(context);
+	context.store.replace(placePiece(context.store.state, id));
+}
+
+/**
+ * @param context - Dependencies.
+ * @param id - Not yet measured piece that has been peeled off.
+ * @throws {@link NotReadyError} While busy.
+ */
+export function removeStrip(context: AppContext, id: number): void {
+	requireIdle(context);
+	context.store.apply(removePiece(context.store.state, id));
+}
+
+/**
+ * @param context - Dependencies.
+ * @param id - Placed piece.
+ * @param side - Side to correct.
+ * @param position - Where it really is, in bed mm.
+ * @throws {@link ValidationError} If the piece would have no area.
+ */
+export function correctStripPosition(
+	context: AppContext,
+	id: number,
+	side: keyof Rect,
+	position: number
+): void {
+	context.store.apply(movePieceSide(context.store.state, id, side, position));
+}
+
+/**
+ * Plans again from the latest measurement.
+ *
+ * @param context - Dependencies.
+ * @throws {@link NotReadyError} While busy or before the bed has been measured.
+ */
+export function planTape(context: AppContext): void {
+	requireIdle(context);
+	if (!context.store.state.measurements.length) throw new NotReadyError('Measure the bed first');
+	context.store.replace(replan(context.store.state));
+}

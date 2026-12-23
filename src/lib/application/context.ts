@@ -1,0 +1,37 @@
+/** @module The dependencies every use case receives. */
+import type { ClockPort } from './ports/clock-port.ts';
+import type { NoticePort } from './ports/notice-port.ts';
+import type { PrinterPort } from './ports/printer-port.ts';
+import type { StoragePort } from './ports/storage-port.ts';
+import { PrinterActivity } from './printer-activity.ts';
+import { SessionStore } from './session-store.ts';
+
+/** Ports and shared application state. */
+export interface AppContext {
+	printer: PrinterPort;
+	store: SessionStore;
+	clock: ClockPort;
+	notices: NoticePort;
+	activity: PrinterActivity;
+}
+
+/** The adapters an application is built from. */
+export interface Adapters {
+	printer: PrinterPort;
+	storage: StoragePort;
+	clock: ClockPort;
+	notices: NoticePort;
+}
+
+/**
+ * @param adapters - Port implementations.
+ * @returns The context to pass to use cases, with the saved session restored.
+ * @example const app = createAppContext({ printer, storage, clock, notices });
+ */
+export const createAppContext = ({ printer, storage, clock, notices }: Adapters): AppContext => ({
+	printer,
+	clock,
+	notices,
+	store: new SessionStore(storage, notices),
+	activity: new PrinterActivity()
+});
