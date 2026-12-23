@@ -1,11 +1,5 @@
 /** @module Use cases on pieces of tape: place, remove, correct. */
-import {
-	movePieceSide,
-	placePiece,
-	removePiece,
-	unplaceAll,
-	unplacePiece
-} from '../domain/session/pieces.ts';
+import { movePieceSide, placePiece, unplaceAll, unplacePiece } from '../domain/session/pieces.ts';
 import type { Rect } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { requireIdle } from './guards.ts';
@@ -22,17 +16,7 @@ export function placeStrip(context: AppContext, id: number): void {
 
 /**
  * @param context - Dependencies.
- * @param id - Not yet measured piece that has been peeled off.
- * @throws {@link NotReadyError} While busy.
- */
-export function removeStrip(context: AppContext, id: number): void {
-	requireIdle(context);
-	context.store.apply(removePiece(context.store.state, id));
-}
-
-/**
- * @param context - Dependencies.
- * @param id - Not yet measured piece that was marked placed by mistake.
+ * @param id - Not yet measured piece that was marked placed by mistake or has been peeled off.
  * @throws {@link NotReadyError} While busy.
  */
 export function unplaceStrip(context: AppContext, id: number): void {

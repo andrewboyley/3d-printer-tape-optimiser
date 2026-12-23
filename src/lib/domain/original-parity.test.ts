@@ -8,6 +8,7 @@ import { fitTapeModel } from './fit.ts';
 import { planStrips, type PlanOptions } from './planner.ts';
 import { measurementGrid } from './sampling.ts';
 import { decodeSessionFile, encodeSession } from './session-codec.ts';
+import { replan } from './session/fitting.ts';
 import { finishLineScan, recordMeasurement, startLineScan } from './session/measurements.ts';
 import { placePiece, removePiece } from './session/pieces.ts';
 import { createSession, screwPlan, type SessionState } from './session/state.ts';
@@ -111,12 +112,13 @@ describe('session', () => {
 		const now = () => tapedHeights(grid.points, state.placed);
 		const measure = () => {
 			original.addGrid('grid', original.gridPoints(box), now(), 0);
-			state = recordMeasurement(state, 'grid', {
+			const recorded = recordMeasurement(state, 'grid', {
 				...grid,
 				takenAt: 0,
 				heights: now(),
 				bedTemperature: 0
-			}).state;
+			});
+			state = replan(recorded.state);
 		};
 		const place = () => {
 			const { id } = state.planned[0];
@@ -132,7 +134,7 @@ describe('session', () => {
 		state = startLineScan(state, grid.points, now(), state.planned[0].id);
 		place();
 		original.lineFinish(now());
-		state = finishLineScan(state, now()).state;
+		state = replan(finishLineScan(state, now()).state);
 		const last = place();
 		original.remove(last);
 		state = removePiece(state, last).state;
@@ -142,7 +144,8 @@ describe('session', () => {
 			const file = JSON.parse(text);
 			for (const measurement of file.grids) measurement.t = 0;
 			delete file.settings.tapeCost; // the original has no such setting
-			delete file.planStats?.inputs; // nor this record of what the plan was made with
+			// nor these records of what the plan was made with
+			for (const key of ['inputs', 'basis', 'stuck']) delete file.planStats?.[key];
 			for (const piece of [...file.placed, ...file.planned]) delete piece.num; // nor numbers
 			return file;
 		};

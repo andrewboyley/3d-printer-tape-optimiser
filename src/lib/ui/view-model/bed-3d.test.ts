@@ -1,3 +1,4 @@
+import { latticeGrid } from '../../domain/sampling.ts';
 import { describe, expect, it } from 'vitest';
 import type { Grid } from '../../domain/sampling.ts';
 import {
@@ -29,7 +30,13 @@ const grid: Grid = {
 	]
 };
 /** Front left low, back right high. */
-const map: HeightMap = { grid, values: [-0.1, 0, 0, 0.1], what: 'height', scale: 0.1 };
+const map: HeightMap = {
+	grid,
+	values: [-0.1, 0, 0, 0.1],
+	what: 'height',
+	planned: false,
+	scale: 0.1
+};
 
 const vertices = (positions: number[]) =>
 	Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(3 * i, 3 * i + 3));
@@ -76,7 +83,7 @@ describe('exaggeration', () => {
 });
 
 describe('surface', () => {
-	const surface = surfaceOf(map, bed, 100, false);
+	const surface = surfaceOf(map, bed, 100);
 
 	it('covers the measured area only', () => {
 		const xs = vertices(surface.positions).map(([x]) => x + 100);
@@ -93,10 +100,10 @@ describe('surface', () => {
 		expect(Math.max(...surface.indices)).toBeLessThan(surface.positions.length / 3);
 	});
 
-	it('is faint in the tape view, like the 2D map, with the same shape', () => {
-		const faint = surfaceOf(map, bed, 100, true);
-		expect(faint.positions).toEqual(surface.positions);
-		expect(faint.colours.slice(0, 3)).toEqual([0.75, 0.75, 1]);
+	it('keeps to a bounded number of triangles on a big bed', () => {
+		const big = { ...map, grid: latticeGrid({ x0: 0, x1: 1500, y0: 0, y1: 1500 }, 2, 2) };
+		const huge = surfaceOf(big, { bedWidth: 1500, bedDepth: 1500 }, 100);
+		expect(huge.positions.length / 3).toBeLessThanOrEqual(101 * 101);
 	});
 });
 
@@ -133,8 +140,19 @@ describe('strip patches', () => {
 	});
 
 	it('lays planned strips flat on predicted heights, which already count them', () => {
-		const predicted = stripPatches(groups, { ...map, what: 'predicted' }, bed, 100);
+		const predicted = stripPatches(groups, { ...map, what: 'predicted', planned: true }, bed, 100);
 		expect(predicted.map((patch) => patch.levels)).toEqual([[0], [0], [0]]);
+	});
+
+	it('floats planned strips on predicted heights that only include placed tape', () => {
+		const placedOnly = stripPatches(groups, { ...map, what: 'predicted' }, bed, 100, 'x');
+		expect(placedOnly.map((patch) => patch.levels)).toEqual(patches.map((patch) => patch.levels));
+	});
+
+	it('marks the next strip', () => {
+		const key = groups.planned[0].key;
+		const marked = stripPatches(groups, map, bed, 100, key).filter((patch) => patch.next);
+		expect(marked.map((patch) => patch.key)).toEqual([key]);
 	});
 
 	it('works before any measurement', () => {

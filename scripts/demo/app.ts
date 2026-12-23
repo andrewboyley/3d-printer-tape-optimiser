@@ -6,6 +6,7 @@ import { preview } from 'vite';
 import { FakeMoonraker } from '../../e2e/support/moonraker.ts';
 import { createBed } from './bed.ts';
 import { latticeGrid } from '../../src/lib/domain/sampling.ts';
+import { replan } from '../../src/lib/domain/session/fitting.ts';
 import { recordMeasurement } from '../../src/lib/domain/session/measurements.ts';
 import { createSession } from '../../src/lib/domain/session/state.ts';
 import { predictedRise } from '../../src/lib/domain/tape-model.ts';
@@ -32,7 +33,7 @@ function tapingBed() {
 		);
 		const heights = grid.points.map((point) => bare.get(point.join())!.height);
 		const measurement = { ...grid, takenAt: 0, heights, bedTemperature: 0 };
-		return recordMeasurement(createSession(), 'grid', measurement).state.planned;
+		return replan(recordMeasurement(createSession(), 'grid', measurement).state).planned;
 	};
 
 	return (x: number, y: number): number => {

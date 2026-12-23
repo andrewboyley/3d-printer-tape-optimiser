@@ -5,13 +5,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Changed
-
-- The line scan (step 3) is optional and no longer the suggested next step.
-- A fitted tape model stays close to your starting guesses when measurements are noisy, and a
-  comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
-- "How it works and sources" moved from a card in the app to its own page, `/help`.
-
 ### Added
 
 - A 3D view of the bed beside the 2D map, with heights drawn many times taller, the strips on top
@@ -36,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The top levelling screw is the reference, marked ★; ▲ and ▼ choose it instead of a radio button.
+- The line scan (step 3) is optional and no longer the suggested next step.
+- A fitted tape model stays close to your starting guesses when measurements are noisy, and a
+  comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
+- "How it works and sources" moved from a card in the app to its own page, `/help`.
 - New sessions leave tilt to the bed screws instead of taping it ("Let screws remove tilt"), and the
   plan says how much tilt that is. Saved sessions keep their setting.
 - While the tape figures are guesses and the plan has more than four strips, the app advises
@@ -44,7 +42,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   heater target or 0. A different temperature is pointed out before the mesh is recorded.
 - Plans use less tape: a strip has to earn the tape it takes, not only beat probe noise.
 - "Placed" is now "Mark placed", and the main action of each step is a filled button.
-- "Remove" on a placed strip is now "Peeled off", so it is not mistaken for "Undo".
+- "Remove" on a placed strip is now "Peeled off", and puts that layer back in the plan.
+- The next strip's button stays blue while the app advises measuring first.
 - Tape thickness and sheet bridging ℓ moved to "Advanced: starting guesses" under "Tape settings".
 - Bigger controls on touch screens, and the phone step tracker names the current step.
 - On phones the map's view choice is below the map.

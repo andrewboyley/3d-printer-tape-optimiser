@@ -56,10 +56,7 @@
 	const heights = $derived(map.heights);
 	// From the last measurement alone, so that placed and planned tape are seen to flatten the bed.
 	const factor = $derived(
-		exaggeration(
-			heightMapOf(app.session, 'measured')?.scale ?? 0,
-			app.session.settings
-		)
+		exaggeration(heightMapOf(app.session, 'measured')?.scale ?? 0, app.session.settings)
 	);
 	const surface = $derived(heights && surfaceOf(heights, bed, factor));
 	const patches = $derived(stripPatches(map.shown, heights, bed, factor, map.next));

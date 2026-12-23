@@ -228,8 +228,10 @@ describe('session figures', () => {
 	const measured = async (): Promise<SessionState> => {
 		const { context } = createHarness();
 		await measureGrid(context);
+		await context.planning.settled();
 		placeStrip(context, context.store.state.planned[0].id);
 		await measureGrid(context);
+		await context.planning.settled();
 		return context.store.state;
 	};
 
@@ -247,6 +249,25 @@ describe('session figures', () => {
 		expect(fitRows(state)).toMatchObject([{ kind: 'grid', pieces: expect.stringMatching(/^✓/) }]);
 		expect(heightMapOf(state, 'planned')?.what).toBe('predicted');
 		expect(heightMapOf(state, 'measured')?.what).toBe('height');
+	});
+
+	it('shows what was measured, what the placed tape makes of it and what all tape will', async () => {
+		const { context } = createHarness();
+		await measureGrid(context);
+		await context.planning.settled();
+		await context.planning.settled();
+		const empty = context.store.state;
+		placeStrip(context, empty.planned[0].id);
+		const state = context.store.state;
+		const [measuredNow, placed, all] = (['measured', 'placed', 'planned'] as const).map((mode) =>
+			heightMapOf(state, mode)!
+		);
+		expect(measuredNow.values).toEqual(heightMapOf(empty, 'measured')!.values);
+		expect(measuredNow.what).toBe('height');
+		expect(placed.values).not.toEqual(measuredNow.values);
+		expect([placed.what, placed.planned]).toEqual(['predicted', false]);
+		expect([all.what, all.planned]).toEqual(['predicted', true]);
+		expect(all.values).not.toEqual(placed.values);
 	});
 
 	it('says how much tilt is left to screws it does not know', async () => {
@@ -322,8 +343,8 @@ describe('printer texts', () => {
 	it('gives button reasons', async () => {
 		const { context, printer } = createHarness();
 		expect(commandBlockers(context).grid).toBe('');
-		expect(commandBlockers(context).plan).toBe('measure the bed first');
 		await measureGrid(context);
+		await context.planning.settled();
 		expect(commandBlockers(context).lineAfter).toBe("measure 'before' first");
 		printer.disconnect();
 		expect(commandBlockers(context).readScrews).toBe('not connected');
@@ -337,14 +358,19 @@ describe('printer texts', () => {
 		};
 		expect(line()).toEqual(['measure the bed first', 'measure the bed first']);
 		await measureGrid(context);
+		await context.planning.settled();
 		expect(line()).toEqual(['', "measure 'before' first"]);
 		await measureLineBefore(context);
 		expect(line()).toEqual(['', 'mark strip 1 placed first']);
 		placeStrip(context, context.store.state.planned[0].id);
 		expect(line()[1]).toBe('');
 		await measureLineAfter(context);
+		await context.planning.settled();
 		expect(line()[1]).toBe('line already measured');
-		context.store.replace({ ...context.store.state, planned: [] });
+		// A plan that does not say what it was made of, so that it is left as it is.
+		const { state } = context.store;
+		const planSummary = { ...state.planSummary!, basis: undefined, stuck: undefined };
+		context.store.replace({ ...state, planned: [], planSummary });
 		expect(line()[0]).toBe('nothing planned');
 	});
 
@@ -366,7 +392,6 @@ describe('printer texts', () => {
 		for (const command of printerOnly) expect(blockers[command]).toBe(NO_PRINTER);
 		expect(blockers.meshFile).toBe('');
 		expect(blockers.session).toBe('');
-		expect(blockers.plan).toBe('measure the bed first');
 		await expect(measureGrid(context)).rejects.toThrow('Needs the app running');
 		const tracker = progressOf(context.store.state, printerReadiness(context));
 		expect(tracker.next).toBe('paste your bed mesh in step 1.');

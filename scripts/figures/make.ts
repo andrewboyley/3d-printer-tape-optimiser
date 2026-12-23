@@ -13,6 +13,7 @@ import {
 	recordMeasurement,
 	startLineScan
 } from '../../src/lib/domain/session/measurements.ts';
+import { replan } from '../../src/lib/domain/session/fitting.ts';
 import { placePiece } from '../../src/lib/domain/session/pieces.ts';
 import { createSession, tapeModelOf } from '../../src/lib/domain/session/state.ts';
 import { DEFAULT_SETTINGS as settings } from '../../src/lib/domain/settings.ts';
@@ -60,7 +61,7 @@ const measure = (heightsNow: number[]) => ({
 	heights: heightsNow,
 	bedTemperature: 0
 });
-const measured = recordMeasurement(createSession(), 'grid', measure(heights)).state;
+const measured = replan(recordMeasurement(createSession(), 'grid', measure(heights)).state);
 
 // Line scan across the first planned strip.
 const first = measured.planned[0];
@@ -69,14 +70,14 @@ let state = startLineScan(measured, scanPoints, probeAll(scanPoints), first.id);
 state = placePiece(state, first.id);
 const scanBefore = state.lineScan!.before;
 const scanAfter = probeAll(scanPoints, state.placed);
-state = finishLineScan(state, scanAfter).state;
+state = replan(finishLineScan(state, scanAfter).state);
 const calibrated = state;
 
 // Place the rest of the new plan and measure again.
 const predicted = calibrated.planSummary!.residual;
 for (const { id } of calibrated.planned) state = placePiece(state, id);
 const verifiedHeights = probeAll(grid.points, state.placed);
-const verified = recordMeasurement(state, 'grid', measure(verifiedHeights)).state;
+const verified = replan(recordMeasurement(state, 'grid', measure(verifiedHeights)).state);
 
 const flat = planeResidual(grid.points, heights, 'offset');
 const untilted = planeResidual(grid.points, heights, 'offset-and-tilt');

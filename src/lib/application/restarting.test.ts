@@ -13,6 +13,7 @@ type Harness = ReturnType<typeof createHarness>;
 async function measured() {
 	const harness = createHarness();
 	await measureGrid(harness.context);
+	await harness.context.planning.settled();
 	return harness;
 }
 
@@ -39,6 +40,7 @@ describe('unplaceAllStrips', () => {
 		const { context } = harness;
 		placeFirst(harness, 1);
 		await measureGrid(context);
+		await context.planning.settled();
 		const kept = context.store.state.placed;
 		const plan = context.store.state.planned;
 		placeFirst(harness, 2);
@@ -66,6 +68,7 @@ describe('unplaceAllStrips', () => {
 		await measureLineBefore(context);
 		placeFirst(harness, 1);
 		await measureLineAfter(context);
+		await context.planning.settled();
 		unplaceAllStrips(context);
 		expect(context.store.state.placed).toHaveLength(1);
 	});
@@ -78,6 +81,7 @@ describe('startOver', () => {
 		updateSettings(context, { tapeCost: 100, bedWidth: 230, host: 'printer.local' });
 		placeFirst(harness, 1);
 		await measureGrid(context);
+		await context.planning.settled();
 		const { settings } = context.store.state;
 		startOver(context);
 		const empty = createHarness().context.store.state;
@@ -95,8 +99,10 @@ describe('startOver', () => {
 });
 
 describe('the example mesh', () => {
-	const read = ({ context }: Harness, text: string) =>
+	const read = async ({ context }: Harness, text: string) => {
 		importMesh(context, previewMesh(context, text), { bedTemperature: 60 });
+		await context.planning.settled();
+	};
 	const example = ({ context }: Harness) => exampleMeshText(context.store.state.settings);
 	/** As large as the example and at the same points, but not it. */
 	const real = (harness: Harness) =>
@@ -107,11 +113,11 @@ describe('the example mesh', () => {
 	it.each([
 		['a real mesh after the example', example, real],
 		['the example over a real mesh', real, example]
-	])('is not compared: %s', (_, first, second) => {
+	])('is not compared: %s', async (_, first, second) => {
 		const harness = createHarness();
-		read(harness, first(harness));
+		await read(harness, first(harness));
 		placeFirst(harness, 2);
-		read(harness, second(harness));
+		await read(harness, second(harness));
 		const { state } = harness.context.store;
 		expect(state.measurements).toHaveLength(1);
 		expect(state.placed).toEqual([]);
@@ -121,18 +127,19 @@ describe('the example mesh', () => {
 
 	it('is cleared before a probed grid too', async () => {
 		const harness = createHarness();
-		read(harness, example(harness));
+		await read(harness, example(harness));
 		placeFirst(harness, 1);
 		await measureGrid(harness.context);
+		await harness.context.planning.settled();
 		expect(harness.context.store.state.placed).toEqual([]);
 		expect(harness.context.store.state.measurements).toHaveLength(1);
 	});
 
-	it('leaves two real meshes comparable', () => {
+	it('leaves two real meshes comparable', async () => {
 		const harness = createHarness();
-		read(harness, real(harness));
+		await read(harness, real(harness));
 		placeFirst(harness, 1);
-		read(harness, real(harness));
+		await read(harness, real(harness));
 		expect(harness.context.store.state.rounds).toHaveLength(1);
 	});
 });

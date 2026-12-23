@@ -89,9 +89,7 @@ export function planDue(state: SessionState): boolean {
 	if (!planSummary) return true;
 	const { basis } = planSummary;
 	return (
-		planStale(state) ||
-		stripsReturned(state) ||
-		(basis !== undefined && basis !== planBasis(state))
+		planStale(state) || stripsReturned(state) || (basis !== undefined && basis !== planBasis(state))
 	);
 }
 

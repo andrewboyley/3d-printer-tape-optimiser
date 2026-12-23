@@ -3,7 +3,8 @@ import type { PlannerPort } from '../application/ports/planner-port.ts';
 import type { Plan } from '../domain/planner.ts';
 import type { PlanRequest } from '../domain/session/fitting.ts';
 
-const startWorker = () => new Worker(new URL('./plan-worker.ts', import.meta.url), { type: 'module' });
+const startWorker = () =>
+	new Worker(new URL('./plan-worker.ts', import.meta.url), { type: 'module' });
 
 /** Plans in one worker, started when first needed and again after it has failed. */
 export class WorkerPlanner implements PlannerPort {

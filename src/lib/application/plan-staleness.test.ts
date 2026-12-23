@@ -1,54 +1,236 @@
-import { describe, expect, it } from 'vitest';
-import { planStale, replanDue } from '../domain/session/fitting.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { planDue, planStale } from '../domain/session/fitting.ts';
+import type { Plan } from '../domain/planner.ts';
+import { measureLineBefore } from './calibrate-line.ts';
+import { createAppContext } from './context.ts';
 import { measureGrid } from './measure-grid.ts';
-import { placeStrip, planTape } from './pieces.ts';
-import { updateSettings } from './session-files.ts';
+import { correctStripPosition, placeStrip, unplaceAllStrips, unplaceStrip } from './pieces.ts';
+import type { PlannerPort } from './ports/planner-port.ts';
+import { importSession, exportSession, startOver, updateSettings } from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
+import { inlinePlanner } from '../infrastructure/inline-planner.ts';
+import { MemoryStorage } from '../infrastructure/memory-storage.ts';
+
+/** Makes planning on the page fail. */
+const failing = vi.hoisted(() => ({ planStrips: false }));
+vi.mock('../domain/planner.ts', async (original) => {
+	const planner = await original<typeof import('../domain/planner.ts')>();
+	return {
+		...planner,
+		planStrips: (...args: Parameters<typeof planner.planStrips>) => {
+			if (failing.planStrips) throw new Error('out of memory');
+			return planner.planStrips(...args);
+		}
+	};
+});
 
 async function measured() {
 	const harness = createHarness();
 	await measureGrid(harness.context);
+	await harness.context.planning.settled();
 	return harness;
 }
 
-describe('a changed setting', () => {
-	it('is due for planning while no tape is placed', async () => {
-		const { context } = await measured();
-		updateSettings(context, { originX: 2 });
-		expect(planStale(context.store.state)).toBe(false);
-		updateSettings(context, { maxLayers: 1 });
-		expect(replanDue(context.store.state)).toBe(true);
-		planTape(context);
-		expect(planStale(context.store.state)).toBe(false);
-	});
+type Context = ReturnType<typeof createHarness>['context'];
+const first = (context: Context) => context.store.state.planned[0];
+const settle = (context: Context) => context.planning.settled();
 
-	it('leaves the plan alone once tape is placed, until planned again', async () => {
+/** A measured session whose next plan waits until it is released. */
+async function held() {
+	const { context, storage, printer, clock } = await measured();
+	const waiting: { resolve: () => void; reject: (error: Error) => void }[] = [];
+	const planner: PlannerPort = {
+		plan: (request) =>
+			new Promise<Plan>((resolve, reject) =>
+				waiting.push({ resolve: () => void inlinePlanner.plan(request).then(resolve), reject })
+			)
+	};
+	const log: string[] = [];
+	const slow = createAppContext({
+		printer,
+		storage,
+		clock,
+		planner,
+		capabilities: context.capabilities,
+		notices: { notify: (message) => log.push(message) }
+	});
+	const release = async () => {
+		while (slow.planning.planning) {
+			waiting.shift()?.resolve();
+			await new Promise((resolve) => setTimeout(resolve));
+		}
+	};
+	return { context: slow, storage, waiting, release, log };
+}
+
+describe('planning by itself', () => {
+	it('plans after measuring, and not again when strips are placed or unmarked', async () => {
 		const { context } = await measured();
-		placeStrip(context, context.store.state.planned[0].id);
-		const { planned } = context.store.state;
-		updateSettings(context, { tapeCost: 100 });
-		expect(planStale(context.store.state)).toBe(true);
-		expect(replanDue(context.store.state)).toBe(false);
+		const { planned, planSummary } = context.store.state;
+		expect(planned.length).toBeGreaterThan(1);
+		placeStrip(context, planned[0].id);
+		placeStrip(context, planned[1].id);
+		expect(context.planning.planning).toBe(false);
+		unplaceStrip(context, planned[1].id);
+		unplaceAllStrips(context);
+		expect(context.planning.planning).toBe(false);
 		expect(context.store.state.planned).toEqual(planned);
-		updateSettings(context, { tapeCost: 10 });
+		expect(context.store.state.planSummary).toBe(planSummary);
+	});
+
+	it('plans again when a setting it uses changes, with tape placed too', async () => {
+		const { context, log } = await measured();
+		placeStrip(context, first(context).id);
+		const { placed } = context.store.state;
+		updateSettings(context, { originX: 2 });
+		expect(context.planning.planning).toBe(false);
+		updateSettings(context, { tapeCost: 100 });
+		expect(context.planning.planning).toBe(true);
+		await settle(context);
+		expect(planDue(context.store.state)).toBe(false);
+		expect(context.store.state.placed).toEqual(placed);
+		expect(context.store.state.planned[0].number).toBe(2);
+		expect(context.planning.changed).not.toBeNull();
+		expect(log.join()).toContain('check any you have already cut');
+	});
+
+	it('says nothing about changed strips while none is on the bed', async () => {
+		const { context } = await measured();
+		updateSettings(context, { maxLayers: 1 });
+		await settle(context);
+		expect(planStale(context.store.state)).toBe(false);
+		expect(context.planning.changed).toBeNull();
+	});
+
+	it('plans again after the position of a placed strip is corrected', async () => {
+		const { context } = await measured();
+		placeStrip(context, first(context).id);
+		const piece = context.store.state.placed[0];
+		const { residual } = context.store.state.planSummary!;
+		correctStripPosition(context, piece.id, 'x1', piece.x1 - 5);
+		expect(context.planning.planning).toBe(true);
+		await settle(context);
+		expect(context.store.state.placed[0].x1).toBe(piece.x1 - 5);
+		expect(context.store.state.planSummary!.residual).not.toEqual(residual);
+	});
+
+	it('plans again when a strip goes back that the plan counted as stuck on', async () => {
+		const { context } = await measured();
+		const { id } = first(context);
+		placeStrip(context, id);
+		updateSettings(context, { tapeCost: 100 });
+		await settle(context);
+		unplaceStrip(context, id);
+		expect(context.planning.planning).toBe(true);
+		await settle(context);
+		expect(context.store.state.placed).toEqual([]);
+		expect(context.store.state.planSummary!.stuck).toEqual([]);
+		expect(context.planning.changed).not.toBeNull();
+	});
+
+	it('keeps the strip of an open line scan and plans around it', async () => {
+		const { context } = await measured();
+		await measureLineBefore(context);
+		const scanned = first(context);
+		updateSettings(context, { tapeCost: 0 });
+		await settle(context);
+		const { planned, lineScan } = context.store.state;
+		expect(planned[0]).toEqual(scanned);
+		expect(lineScan!.pieceId).toBe(scanned.id);
+		expect(planned.slice(1).every((piece) => piece.number > scanned.number)).toBe(true);
+		await measureGrid(context);
+		await settle(context);
+		expect(context.store.state.planned[0]).toEqual(scanned);
+	});
+
+	it('plans a saved session without its plan on load, and one with a stale one', async () => {
+		const { context, storage } = await measured();
+		const without = { ...JSON.parse(storage.read()!), planned: [], planStats: null };
+		const saved = new MemoryStorage();
+		saved.write(JSON.stringify(without));
+		const reopened = createHarness(saved).context;
+		await settle(reopened);
+		expect(reopened.store.state.planned.length).toBeGreaterThan(1);
+
+		const stale = JSON.parse(exportSession(context));
+		stale.settings.maxLayers = 1;
+		importSession(context, JSON.stringify(stale));
+		await settle(context);
 		expect(planStale(context.store.state)).toBe(false);
 	});
 
-	it('is noticed on a plan from a file that does not say what it was made with', async () => {
+	it('keeps the strips of a file that has no figures about them', async () => {
 		const { context } = await measured();
-		const planSummary = { ...context.store.state.planSummary!, inputs: undefined };
-		context.store.replace({ ...context.store.state, planSummary });
-		updateSettings(context, { maxLayers: 1 });
-		expect(planStale(context.store.state)).toBe(true);
+		const file = JSON.parse(exportSession(context));
+		file.planStats = null;
+		file.planned = file.planned.slice(0, 2);
+		importSession(context, JSON.stringify(file));
+		await settle(context);
+		expect(context.store.state.planned).toHaveLength(2);
+		expect(context.store.state.planSummary!.after.rms).toBeGreaterThan(0);
 	});
 
-	it('plans again with other starting guesses, which fits are judged by', async () => {
-		const { context } = await measured();
-		context.store.replace({
-			...context.store.state,
-			fitted: { height: 0.05, bridgingLength: 30, rms: 0, sampleCount: 1 }
-		});
-		updateSettings(context, { tapeHeight: 0.1, bridgingLength: 40 });
-		expect(planStale(context.store.state)).toBe(true);
+	it('drops a result for a session that has changed, and plans that one', async () => {
+		const { context, waiting, release } = await held();
+		updateSettings(context, { tapeCost: 100 });
+		const { id } = first(context);
+		placeStrip(context, id);
+		updateSettings(context, { maxLayers: 1 });
+		expect(waiting).toHaveLength(1);
+		await release();
+		const { placed, planSummary, settings } = context.store.state;
+		expect(placed.map((piece) => piece.id)).toEqual([id]);
+		expect(settings.maxLayers).toBe(1);
+		expect(planSummary!.inputs).toMatchObject({ maxLayers: 1, tapeCost: 100 });
+		expect(planSummary!.stuck).toEqual([id]);
+	});
+
+	it('applies nothing to a session that was started over meanwhile', async () => {
+		const { context, release } = await held();
+		updateSettings(context, { tapeCost: 100 });
+		startOver(context);
+		await release();
+		expect(context.store.state.measurements).toEqual([]);
+		expect(context.store.state.planned).toEqual([]);
+	});
+
+	it('applies nothing while the printer is at work', async () => {
+		const { context, waiting } = await held();
+		updateSettings(context, { tapeCost: 100 });
+		const { planned } = context.store.state;
+		let finish = () => {};
+		const command = context.activity.run(() => new Promise<void>((resolve) => (finish = resolve)));
+		waiting.shift()!.resolve();
+		await settle(context);
+		expect(context.store.state.planned).toBe(planned);
+		finish();
+		await command;
+		expect(context.planning.planning).toBe(true);
+	});
+
+	it('plans on the page when the background planner fails', async () => {
+		const { context, waiting, log } = await held();
+		updateSettings(context, { tapeCost: 100 });
+		waiting.shift()!.reject(new Error('no worker'));
+		await settle(context);
+		expect(planDue(context.store.state)).toBe(false);
+		expect(context.planning.failure).toBe('');
+		expect(log.join()).toContain('Planning on the page instead');
+	});
+
+	it('says why planning failed and tries again only when asked', async () => {
+		const { context, waiting } = await held();
+		failing.planStrips = true;
+		updateSettings(context, { tapeCost: 100 });
+		waiting.shift()!.reject(new Error('no worker'));
+		await settle(context);
+		failing.planStrips = false;
+		expect(context.planning.failure).toBe('out of memory');
+		expect(context.planning.planning).toBe(false);
+		context.store.replace({ ...context.store.state });
+		expect(waiting).toHaveLength(0);
+		context.planning.retry();
+		expect(context.planning.failure).toBe('');
+		expect(waiting).toHaveLength(1);
 	});
 });

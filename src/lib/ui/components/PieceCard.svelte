@@ -4,7 +4,7 @@
 	Props: `group`, the strip.
 -->
 <script lang="ts">
-	import { removeStrip } from '../../application/pieces.ts';
+	import { unplaceStrip } from '../../application/pieces.ts';
 	import {
 		describeStrip,
 		isPending,
@@ -21,9 +21,7 @@
 	const { printerControl } = app.capabilities;
 	const text = $derived(describeStrip(group, app.groups, app.session.settings.tapeWidth));
 	const selected = $derived(map.selected?.key === group.key);
-	const next = $derived(
-		app.groups.planned[0]?.key === group.key && !group.placed && !app.tracker.measureNow
-	);
+	const next = $derived(app.groups.planned[0]?.key === group.key && !group.placed);
 
 	function click(event: MouseEvent) {
 		if (!(event.target as Element).closest('button,input,summary,details')) map.toggle(group.key);
@@ -85,9 +83,9 @@
 			{#each group.items as piece (piece.id)}
 				{#if 'pending' in piece && piece.pending}
 					<button
-						title="Deletes this layer because you peeled it off (only possible before the next measurement)"
+						title="You peeled this layer off: puts it back in the plan (only possible before the next measurement)"
 						disabled={app.busy}
-						onclick={() => app.run((context) => removeStrip(context, piece.id))}
+						onclick={() => app.run((context) => unplaceStrip(context, piece.id))}
 					>
 						Peeled off {pieceName(group, piece)}
 					</button>

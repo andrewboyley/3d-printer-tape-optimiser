@@ -26,14 +26,22 @@ const tilting = (state: SessionState): SessionState => ({
 	settings: changeSettings(state.settings, { allowTilt: true })
 });
 
+/** As the app leaves a transition: planned. */
+const planned_ = ({ state, notices }: Transition): Transition => ({
+	state: replan(state),
+	notices
+});
+
 function measure(state: SessionState, kind: MeasurementKind = 'grid', temperature = 0): Transition {
 	const grid = measurementGrid(state.settings, reach);
-	return recordMeasurement(state, kind, {
-		...grid,
-		takenAt: 0,
-		heights: tapedHeights(grid.points, state.placed),
-		bedTemperature: temperature
-	});
+	return planned_(
+		recordMeasurement(state, kind, {
+			...grid,
+			takenAt: 0,
+			heights: tapedHeights(grid.points, state.placed),
+			bedTemperature: temperature
+		})
+	);
 }
 
 const planned = measure(tilting(createSession())).state;
@@ -163,12 +171,14 @@ describe('a measurement far from the entered tape figures', () => {
 			const [x, y] = grid.points[i];
 			return z - 0.1 * (((x - 117) / 117) ** 2 + ((y - 117) / 117) ** 2);
 		});
-		return recordMeasurement(taped, 'grid', {
-			...grid,
-			takenAt: 0,
-			heights,
-			bedTemperature: 0
-		});
+		return planned_(
+			recordMeasurement(taped, 'grid', {
+				...grid,
+				takenAt: 0,
+				heights,
+				bedTemperature: 0
+			})
+		);
 	}
 
 	it('keeps the previous model and says why', () => {
@@ -199,7 +209,7 @@ describe('a measurement far from the entered tape figures', () => {
 		const heights = tapedHeights(before.points, added).map(
 			(z, i) => before.heights[i] + z - tapedHeights(before.points, [])[i]
 		);
-		const { state } = recordMeasurement(taped, 'grid', { ...before, heights });
+		const { state } = planned_(recordMeasurement(taped, 'grid', { ...before, heights }));
 		expect(state.rounds).toHaveLength(3);
 		expect(Math.abs(state.fitted!.height - TRUE_MODEL.height)).toBeLessThan(0.002);
 	});
@@ -219,11 +229,13 @@ describe('a measurement far from the entered tape figures', () => {
 	/** A measurement with no tape added, a hair different from the last as probing always is. */
 	function again(state: SessionState, shift = 0.001, temperature = 0): Transition {
 		const last = state.measurements.at(-1)!;
-		return recordMeasurement(state, 'grid', {
-			...last,
-			heights: last.heights.map((height) => height + shift),
-			bedTemperature: temperature
-		});
+		return planned_(
+			recordMeasurement(state, 'grid', {
+				...last,
+				heights: last.heights.map((height) => height + shift),
+				bedTemperature: temperature
+			})
+		);
 	}
 
 	it.each([
@@ -262,7 +274,7 @@ describe('a measurement far from the entered tape figures', () => {
 		const heights = tapedHeights(last.points, strip).map(
 			(z, i) => last.heights[i] + factor * (z - bare[i])
 		);
-		return recordMeasurement(taped, 'grid', { ...last, heights }).state;
+		return planned_(recordMeasurement(taped, 'grid', { ...last, heights })).state;
 	}
 
 	it('names the thickness the tape seems to have after two alike rejections', () => {
@@ -301,11 +313,13 @@ describe('a measurement far from the entered tape figures', () => {
 			const before = startLineScan(planned, grid.points, bare, firstId);
 			const scanned = finishLineScan({ ...before, placed: taped.placed }, tripled).state;
 			expect(rejectionOf(scanned)!.action).toContain('line scan not used');
-			const measured = recordMeasurement(scanned, 'grid', {
-				...scanned.measurements[0],
-				heights: tripled,
-				bedTemperature: temperature
-			}).state;
+			const measured = planned_(
+				recordMeasurement(scanned, 'grid', {
+					...scanned.measurements[0],
+					heights: tripled,
+					bedTemperature: temperature
+				})
+			).state;
 			expect(measured.rounds).toHaveLength(temperature ? 1 : 2);
 			expect(owedMeasurement(measured)).toBeNull();
 		}

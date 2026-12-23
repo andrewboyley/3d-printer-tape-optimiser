@@ -11,12 +11,13 @@ import { createSession, type SessionState } from './state.ts';
 
 function planned(): SessionState {
 	const grid = measurementGrid(DEFAULT_SETTINGS, { x0: 10, x1: 225, y0: 10, y1: 225 });
-	return recordMeasurement(createSession(), 'grid', {
+	const recorded = recordMeasurement(createSession(), 'grid', {
 		...grid,
 		takenAt: 1,
 		heights: tapedHeights(grid.points, []),
 		bedTemperature: 0
-	}).state;
+	});
+	return replan(recorded.state);
 }
 
 const numbers = (pieces: { number: number }[]) => [...new Set(pieces.map((piece) => piece.number))];

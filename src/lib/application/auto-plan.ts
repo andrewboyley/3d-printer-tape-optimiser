@@ -109,9 +109,7 @@ export class AutoPlanner {
 	private async attempt({ request, key }: { request: PlanRequest; key: string }): Promise<void> {
 		const { store, activity, planner, notices } = this.context;
 		const unchanged = () =>
-			!activity.isBusy &&
-			planDue(store.state) &&
-			JSON.stringify(planRequest(store.state)) === key;
+			!activity.isBusy && planDue(store.state) && JSON.stringify(planRequest(store.state)) === key;
 		try {
 			let next: SessionState;
 			try {

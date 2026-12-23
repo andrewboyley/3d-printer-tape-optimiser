@@ -51,8 +51,9 @@
 <h3>
 	Levelling screws
 	<InfoTip label="About screws">
-		Positions in bed mm, from the LEFT and FRONT edges. Any number of screws, anywhere. The ★
-		reference screw is never turned and is listed first. Drag a marker on the map to move a screw.
+		Positions in bed mm, from the LEFT and FRONT edges. Any number of screws, anywhere. The top
+		screw (★) is the reference: it is never turned. Use ▲ to put another one there. Drag a marker on
+		the map to move a screw.
 		{#if printerControl}
 			<br />"Read from Klipper" uses <code>[screws_tilt_adjust]</code> or <code>[bed_screws]</code>.
 			<b>screws_tilt_adjust positions are where the probe can reach</b>, which may be a few mm short
@@ -64,7 +65,6 @@
 	<table id="screwTable">
 		<thead>
 			<tr>
-				<th title="Reference screw: never turned">★</th>
 				<th title="Number of the screw on the map">#</th>
 				<th title="Your name for the screw, used in the screw tweak">Name</th>
 				<th title="Distance from the bed's left edge, mm">X mm</th>
@@ -76,7 +76,7 @@
 			{#each screws.rows as row, index (row)}
 				<ScrewRow {index} />
 			{:else}
-				<tr><td colspan="6" class="muted">No screws yet.</td></tr>
+				<tr><td colspan="5" class="muted">No screws yet.</td></tr>
 			{/each}
 		</tbody>
 	</table>
