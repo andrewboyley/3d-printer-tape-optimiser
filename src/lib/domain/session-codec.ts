@@ -103,112 +103,166 @@ function load(data: unknown): Transition {
 	return dropStaleRounds(fromFile(data));
 }
 
+type Measurement = SessionState['measurements'][number];
+type Placed = SessionState['placed'][number];
+type Planned = SessionState['planned'][number];
+type Round = SessionState['rounds'][number];
+type Fitted = NonNullable<SessionState['fitted']>;
+type LineScan = NonNullable<SessionState['lineScan']>;
+type PlanSummary = NonNullable<SessionState['planSummary']>;
+
+type StoredGrid = SessionFile['grids'][number];
+type StoredPlaced = SessionFile['placed'][number];
+type StoredPlanned = SessionFile['planned'][number];
+type StoredRound = SessionFile['rounds'][number];
+type StoredParams = NonNullable<SessionFile['params']>;
+type StoredLine = NonNullable<SessionFile['line']>;
+type StoredPlanStats = NonNullable<SessionFile['planStats']>;
+
 function toFile(state: SessionState): SessionFile {
 	const { fitted, lineScan, planSummary } = state;
 	return {
-		settings: Object.fromEntries(
-			settingEntries.map(([key, stored]) => [stored, state.settings[key]])
-		),
-		grids: state.measurements.map((m) => ({
-			t: m.takenAt,
-			pts: m.points,
-			nx: m.columns,
-			ny: m.rows,
-			x0: m.x0,
-			x1: m.x1,
-			y0: m.y0,
-			y1: m.y1,
-			z: m.heights,
-			temp: m.bedTemperature,
-			src: m.source
-		})),
-		placed: state.placed.map(({ stripWidth, ...piece }) => ({ ...piece, w: stripWidth })),
-		planned: state.planned.map(({ stripWidth, ...piece }) => ({ ...piece, w: stripWidth })),
-		rounds: state.rounds.map((r) => ({
-			kind: r.kind,
-			points: r.points,
-			dz: r.rise,
-			added: r.addedIds
-		})),
-		params: fitted && {
-			h: fitted.height,
-			l: fitted.bridgingLength,
-			rms: fitted.rms,
-			n: fitted.sampleCount
-		},
-		line: lineScan && {
-			pts: lineScan.points,
-			before: lineScan.before,
-			ids: lineScan.placedIdsBefore,
-			pieceId: lineScan.pieceId,
-			after: lineScan.after,
-			added: lineScan.addedIds
-		},
-		planStats: planSummary && {
-			before: planSummary.before,
-			after: planSummary.after,
-			e: planSummary.residual,
-			candidates: planSummary.candidateCount
-		},
+		settings: settingsToFile(state.settings),
+		grids: state.measurements.map(measurementToFile),
+		placed: state.placed.map(pieceToFile),
+		planned: state.planned.map(pieceToFile),
+		rounds: state.rounds.map(roundToFile),
+		params: fitted && fittedToFile(fitted),
+		line: lineScan && lineScanToFile(lineScan),
+		planStats: planSummary && planSummaryToFile(planSummary),
 		nextId: state.nextId
 	};
 }
 
+const settingsToFile = (settings: Settings): SessionFile['settings'] =>
+	Object.fromEntries(settingEntries.map(([key, stored]) => [stored, settings[key]]));
+
+const measurementToFile = (m: Measurement): StoredGrid => ({
+	t: m.takenAt,
+	pts: m.points,
+	nx: m.columns,
+	ny: m.rows,
+	x0: m.x0,
+	x1: m.x1,
+	y0: m.y0,
+	y1: m.y1,
+	z: m.heights,
+	temp: m.bedTemperature,
+	src: m.source
+});
+
+const pieceToFile = <T extends Planned>({ stripWidth, ...piece }: T) => ({
+	...piece,
+	w: stripWidth
+});
+
+const roundToFile = (r: Round): StoredRound => ({
+	kind: r.kind,
+	points: r.points,
+	dz: r.rise,
+	added: r.addedIds
+});
+
+const fittedToFile = (fitted: Fitted): StoredParams => ({
+	h: fitted.height,
+	l: fitted.bridgingLength,
+	rms: fitted.rms,
+	n: fitted.sampleCount
+});
+
+const lineScanToFile = (line: LineScan): StoredLine => ({
+	pts: line.points,
+	before: line.before,
+	ids: line.placedIdsBefore,
+	pieceId: line.pieceId,
+	after: line.after,
+	added: line.addedIds
+});
+
+const planSummaryToFile = (summary: PlanSummary): StoredPlanStats => ({
+	before: summary.before,
+	after: summary.after,
+	e: summary.residual,
+	candidates: summary.candidateCount
+});
+
 function fromFile(file: SessionFile): SessionState {
-	const fresh = createSession();
 	const { params, line, planStats } = file;
-	const settings = Object.fromEntries(
-		settingEntries.map(([key, stored]) => [key, file.settings[stored] ?? fresh.settings[key]])
-	) as unknown as Settings;
-	const pieces = [...file.placed, ...file.planned];
 	return {
-		settings,
-		measurements: file.grids.map((g) => ({
-			takenAt: g.t,
-			points: g.pts,
-			columns: g.nx,
-			rows: g.ny,
-			x0: g.x0,
-			x1: g.x1,
-			y0: g.y0,
-			y1: g.y1,
-			heights: g.z,
-			bedTemperature: g.temp,
-			source: g.src
-		})),
-		placed: file.placed.map(({ w, pending, ...piece }) => ({
-			...piece,
-			stripWidth: w,
-			pending: !!pending
-		})),
-		planned: file.planned.map(({ w, ...piece }) => ({ ...piece, stripWidth: w })),
-		rounds: file.rounds.map((r) => ({
-			kind: r.kind,
-			points: r.points,
-			rise: r.dz,
-			addedIds: r.added
-		})),
-		fitted: params
-			? { height: params.h, bridgingLength: params.l, rms: params.rms, sampleCount: params.n }
-			: null,
-		lineScan: line
-			? {
-					points: line.pts,
-					before: line.before,
-					placedIdsBefore: line.ids,
-					pieceId: line.pieceId,
-					after: line.after ?? null,
-					addedIds: line.added
-				}
-			: null,
-		planSummary: planStats
-			? {
-					before: planStats.before,
-					after: planStats.after,
-					residual: planStats.e,
-					candidateCount: planStats.candidates
-				}
-			: null,
-		nextId: Math.max(file.nextId ?? fresh.nextId, ...pieces.map((piece) => piece.id + 1))
+		settings: settingsFromFile(file.settings),
+		measurements: file.grids.map(measurementFromFile),
+		placed: file.placed.map(placedFromFile),
+		planned: file.planned.map(plannedFromFile),
+		rounds: file.rounds.map(roundFromFile),
+		fitted: params ? fittedFromFile(params) : null,
+		lineScan: line ? lineScanFromFile(line) : null,
+		planSummary: planStats ? planSummaryFromFile(planStats) : null,
+		nextId: nextFreeId(file)
 	};
+}
+
+/** Settings the file lacks keep their defaults. */
+function settingsFromFile(stored: SessionFile['settings']): Settings {
+	const { settings } = createSession();
+	return Object.fromEntries(
+		settingEntries.map(([key, name]) => [key, stored[name] ?? settings[key]])
+	) as unknown as Settings;
+}
+
+const measurementFromFile = (g: StoredGrid): Measurement => ({
+	takenAt: g.t,
+	points: g.pts,
+	columns: g.nx,
+	rows: g.ny,
+	x0: g.x0,
+	x1: g.x1,
+	y0: g.y0,
+	y1: g.y1,
+	heights: g.z,
+	bedTemperature: g.temp,
+	source: g.src
+});
+
+const plannedFromFile = ({ w, ...piece }: StoredPlanned): Planned => ({ ...piece, stripWidth: w });
+
+const placedFromFile = ({ w, pending, ...piece }: StoredPlaced): Placed => ({
+	...piece,
+	stripWidth: w,
+	pending: !!pending
+});
+
+const roundFromFile = (r: StoredRound): Round => ({
+	kind: r.kind,
+	points: r.points,
+	rise: r.dz,
+	addedIds: r.added
+});
+
+const fittedFromFile = (params: StoredParams): Fitted => ({
+	height: params.h,
+	bridgingLength: params.l,
+	rms: params.rms,
+	sampleCount: params.n
+});
+
+const lineScanFromFile = (line: StoredLine): LineScan => ({
+	points: line.pts,
+	before: line.before,
+	placedIdsBefore: line.ids,
+	pieceId: line.pieceId,
+	after: line.after ?? null,
+	addedIds: line.added
+});
+
+const planSummaryFromFile = (stats: StoredPlanStats): PlanSummary => ({
+	before: stats.before,
+	after: stats.after,
+	residual: stats.e,
+	candidateCount: stats.candidates
+});
+
+/** Above every stored id, even if the file's counter is missing or behind. */
+function nextFreeId({ nextId, placed, planned }: SessionFile): number {
+	const taken = [...placed, ...planned].map((piece) => piece.id + 1);
+	return Math.max(nextId ?? createSession().nextId, ...taken);
 }
