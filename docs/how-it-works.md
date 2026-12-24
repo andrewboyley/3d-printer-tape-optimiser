@@ -99,7 +99,9 @@ tape. That is why $h$ and $\ell$ are fitted from measurements rather than comput
 ## 4. Candidates
 
 The planner only proposes strips you can really cut: the full roll width or half of it, running either
-way, with lengths and positions in 10 mm steps (plus flush with the far edge).
+way, with lengths and positions in 10 mm steps (plus flush with the far edge). Half widths mean
+cutting the roll lengthwise; turn off **Allow cutting the roll lengthwise** to plan with full widths
+only. On simulated beds that costs up to 0.0012 mm of RMS (up to 8%).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/candidates-dark.svg">
@@ -130,12 +132,16 @@ passes).
 Tape has a **price**, so of two strips that help about equally the smaller one wins. A strip of area $A$
 on a bed of area $A_\text{bed}$ is scored by
 
-$$\Delta + c\thinspace N \sigma^2 \frac{A}{A_\text{bed}}$$
+$$\Delta + c\thinspace N \sigma^2 \frac{A}{A_\text{bed}} + p\thinspace N \sigma^2$$
 
 with $N$ probed points, probe noise $\sigma$ = 0.003 mm and $c$ set by the **Tape saving** choice: Flattest
 ($c$ = 0, ignores tape use), Balanced (10, the default), Less tape (30) or Least tape (100). On simulated
 beds 10 saved up to 17% of the tape and cost less than 0.002 mm of RMS; from about 50 the bed ends up
 clearly less flat.
+
+$p$ is a price for every piece to cut and stick, where every layer is one piece. It is 0 except for the
+**Fewest pieces** choice ($c$ = 10, $p$ = 5), which on simulated beds takes about half the pieces of
+Balanced and ends up about 0.004 mm RMS less flat ([measurements](research/fewest-pieces.md)).
 
 Changing a setting the plan uses plans again at once while no tape is stuck on.
 After that the plan stays as it is and says that the settings changed, until you press **Re-plan** or

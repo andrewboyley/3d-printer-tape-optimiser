@@ -5,15 +5,23 @@
 	import { planStale } from '../../domain/session/fitting.ts';
 	import { updateSettings } from '../../application/session-files.ts';
 	import { planChange, planFigures } from '../view-model/reports.ts';
-	import { TAPE_SAVINGS, tapeSavingName } from '../view-model/summaries.ts';
+	import { samePrices, TAPE_SAVINGS, tapeSavingName } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 
 	const { app } = useUi();
-	const cost = $derived(app.session.settings.tapeCost);
+	const settings = $derived(app.session.settings);
 	const choices = $derived(
-		TAPE_SAVINGS.some((choice) => choice.cost === cost)
+		TAPE_SAVINGS.some((choice) => samePrices(choice, settings))
 			? TAPE_SAVINGS
-			: [...TAPE_SAVINGS, { cost, name: tapeSavingName(cost), hint: 'The saved value.' }]
+			: [
+					...TAPE_SAVINGS,
+					{
+						tapeCost: settings.tapeCost,
+						pieceCost: settings.pieceCost,
+						name: tapeSavingName(settings),
+						hint: 'The saved value.'
+					}
+				]
 	);
 
 	let shown: ReturnType<typeof planFigures> | null = null;
@@ -28,15 +36,17 @@
 
 <fieldset id="s_tapeCost" class="choices">
 	<legend>Tape saving</legend>
-	{#each choices as choice (choice.cost)}
-		<label>
+	{#each choices as choice (choice.name)}
+		<label title={choice.hint}>
 			<input
 				type="radio"
 				name="tapeCost"
-				value={choice.cost}
-				checked={cost === choice.cost}
-				onchange={() =>
-					void app.run((context) => updateSettings(context, { tapeCost: choice.cost }))}
+				title={choice.hint}
+				checked={samePrices(choice, settings)}
+				onchange={() => {
+					const { tapeCost, pieceCost } = choice;
+					void app.run((context) => updateSettings(context, { tapeCost, pieceCost }));
+				}}
 			/>
 			{choice.name} <span class="muted">{choice.hint}</span>
 		</label>
