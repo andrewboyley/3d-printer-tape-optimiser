@@ -1,16 +1,17 @@
 <!--
-	@component One row of the screw table, with field errors and reorder / delete buttons.
-	Props: `index` into the editor's rows; row 0 is the reference screw.
+	@component One row of the screw table, with field errors and a delete button.
+	Props: `index` into the editor's rows.
 -->
 <script lang="ts">
 	import { screwEntryErrors } from '../../domain/screws.ts';
-	import { needsRulerCheck } from '../view-model/screw-rows.ts';
+	import { needsRulerCheck, referenceRow } from '../view-model/screw-rows.ts';
 	import { useUi } from '../state/ui.ts';
 
 	let { index }: { index: number } = $props();
 	const { app, screws } = useUi();
 	const row = $derived(screws.rows[index]);
 	const errors = $derived(screwEntryErrors(row, app.session.settings));
+	const starred = $derived(referenceRow(app.session, screws.rows) === index);
 	const FIELDS = [
 		['name', 'Name', 'Name used in the screw tweak'],
 		['x', 'X', "Distance from the bed's left edge, mm"],
@@ -27,8 +28,12 @@
 <tr>
 	<td class="nowrap" title="Number of the screw on the map">
 		{index + 1}
-		{#if !index}
-			<span role="img" aria-label="reference" title="The reference screw, which is never turned">
+		{#if starred}
+			<span
+				role="img"
+				aria-label="reference"
+				title="Leave this one: turning the others takes the least work"
+			>
 				★
 			</span>
 		{/if}
@@ -61,24 +66,6 @@
 		</td>
 	{/each}
 	<td class="nowrap">
-		<button
-			aria-label="Move up screw {index + 1}"
-			title={index === 1
-				? 'Move to the top: makes this the reference screw'
-				: 'Move up in the list'}
-			disabled={index === 0}
-			onclick={() => screws.move(index, index - 1)}
-		>
-			▲
-		</button>
-		<button
-			aria-label="Move down screw {index + 1}"
-			title="Move down in the list"
-			disabled={index === screws.rows.length - 1}
-			onclick={() => screws.move(index, index + 1)}
-		>
-			▼
-		</button>
 		<button
 			aria-label="Delete screw {index + 1}"
 			title="Delete this screw"

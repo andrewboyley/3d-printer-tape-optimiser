@@ -54,15 +54,6 @@ export class ScrewState {
 		this.commit();
 	}
 
-	/**
-	 * @param from - Row to move.
-	 * @param to - Its new position; position 0 is the reference screw.
-	 */
-	move(from: number, to: number): void {
-		this.rows.splice(to, 0, ...this.rows.splice(from, 1));
-		this.commit();
-	}
-
 	private signature(): string {
 		const screws: readonly Screw[] = this.app.session.settings.screws;
 		return JSON.stringify(screws);

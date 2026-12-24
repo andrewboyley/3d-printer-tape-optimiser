@@ -95,7 +95,8 @@ describe('session', () => {
 			tilt: true,
 			screws: [
 				{ name: 'a', x: 20, y: 30 },
-				{ name: 'b', x: 200, y: 180 }
+				{ name: 'b', x: 200, y: 180 },
+				{ name: 'c', x: 60, y: 200 }
 			],
 			screwsSet: true
 		});
@@ -105,7 +106,8 @@ describe('session', () => {
 			allowTilt: true,
 			screws: [
 				{ name: 'a', x: 20, y: 30 },
-				{ name: 'b', x: 200, y: 180 }
+				{ name: 'b', x: 200, y: 180 },
+				{ name: 'c', x: 60, y: 200 }
 			]
 		});
 		const grid = measurementGrid(state.settings, box);
@@ -153,8 +155,16 @@ describe('session', () => {
 		expect(comparable(back.export())).toEqual(comparable(original.export()));
 		const reloaded = decodeSessionFile(original.export()).state;
 		expect(comparable(encodeSession(reloaded))).toEqual(comparable(original.export()));
-		expect(screwPlan(state)!.map(({ name, rise, turns }) => ({ name, d: rise, turns }))).toEqual(
-			original.screwTurns()
-		);
+		// The original always leaves its first screw alone, so compare each screw against ours.
+		const [first, ...others] = screwPlan(state)!;
+		const [originalFirst, ...originalOthers] = original.screwTurns();
+		expect(first.name).toBe(originalFirst.name);
+		expect(originalFirst.d).toBeCloseTo(0, 12);
+		expect(others.map(({ name }) => name)).toEqual(['b', 'c']);
+		for (const [i, { name, rise, turns }] of others.entries()) {
+			expect(name).toBe(originalOthers[i].name);
+			expect(rise - first.rise).toBeCloseTo(originalOthers[i].d, 12);
+			expect(turns - first.turns).toBeCloseTo(originalOthers[i].turns, 12);
+		}
 	});
 });
