@@ -7,7 +7,12 @@ import type { SessionState } from '../domain/session/state.ts';
 import type { Point } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { requireIdle } from './guards.ts';
-import { recordMesh, suggestedBedTemperature, temperatureBlocker } from './record-mesh.ts';
+import {
+	recordMesh,
+	requireNewMesh,
+	suggestedBedTemperature,
+	temperatureBlocker
+} from './record-mesh.ts';
 
 /** Printer coordinates of the first and last points of a mesh. */
 export interface MeshArea {
@@ -131,7 +136,7 @@ export function importMesh(
 	const unanswered = missingAnswers(preview, answers);
 	if (unanswered) throw new MeshFileError(unanswered[0].toUpperCase() + unanswered.slice(1));
 	const name = mesh.profile ?? mesh.format;
-	recordMesh(context, {
+	const reading = {
 		profile: name,
 		meshMin,
 		meshMax,
@@ -139,7 +144,9 @@ export function importMesh(
 			mesh.rowOrderUnknown && !answers.frontRowFirst ? [...mesh.matrix].reverse() : mesh.matrix,
 		bedTemperature: preview.missing.includes('bedTemperature') ? answers.bedTemperature! : 0,
 		source: `mesh ${name}${answers.source ? ` (file ${answers.source})` : ''}`
-	});
+	};
+	requireNewMesh(context, reading, 'the text holds');
+	recordMesh(context, reading);
 }
 
 const isArea = (min: Point, max: Point): boolean =>

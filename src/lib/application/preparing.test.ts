@@ -430,7 +430,7 @@ describe('the soak', () => {
 
 describe('probeKlipperMesh', () => {
 	it('prepares, calibrates, records the real temperature and saves nothing', async () => {
-		const { context, printer, control, commands } = setup({ bedMesh: true, homedAxes: '' });
+		const { context, printer, control, commands } = setup({ bedMesh: {}, homedAxes: '' });
 		printer.objects = { bed_mesh: MESH };
 		await probeKlipperMesh(context, control());
 		expect(commands()).toEqual([...SOAK, 'G28', 'BED_MESH_CALIBRATE', 'G90\nG1 Z10 F900']);
@@ -442,7 +442,7 @@ describe('probeKlipperMesh', () => {
 	});
 
 	it('needs a [bed_mesh] section', async () => {
-		const { context, printer, control } = setup({ bedMesh: false });
+		const { context, printer, control } = setup();
 		await expect(probeKlipperMesh(context, control())).rejects.toThrow('[bed_mesh]');
 		expect(printer.sentScripts).toEqual([]);
 	});

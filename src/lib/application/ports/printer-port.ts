@@ -26,8 +26,18 @@ export interface PrinterStatus {
 	idleState?: string;
 	/** The gantry levelling the printer has; `null` for none, absent while Klipper has not said. */
 	gantry?: { command: 'QUAD_GANTRY_LEVEL' | 'Z_TILT_ADJUST'; applied: boolean } | null;
-	/** Whether the printer has a `[bed_mesh]` section. */
-	bedMesh?: boolean;
+	/** Klipper's `bed_mesh` object; absent without a `[bed_mesh]` section. */
+	bedMesh?: KlipperBedMesh;
+}
+
+/** The loaded mesh and the saved profiles, as Klipper reports them; unvalidated. */
+export interface KlipperBedMesh {
+	profile_name?: unknown;
+	mesh_min?: unknown;
+	mesh_max?: unknown;
+	probed_matrix?: unknown;
+	/** Name to `{ points, mesh_params }`. */
+	profiles?: Record<string, unknown>;
 }
 
 /** Options of one G-code request. */

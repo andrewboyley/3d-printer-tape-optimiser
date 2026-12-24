@@ -239,7 +239,9 @@ describe('what the printer has', () => {
 	};
 
 	it('has no levelling and no bed mesh without their config sections', async () => {
-		expect(await reported(none)).toMatchObject({ gantry: null, bedMesh: false });
+		const status = await reported(none);
+		expect(status.gantry).toBeNull();
+		expect(status.bedMesh).toBeUndefined();
 	});
 
 	it.each([
@@ -251,9 +253,8 @@ describe('what the printer has', () => {
 	});
 
 	it('has a bed mesh once [bed_mesh] is configured, even with no mesh loaded', async () => {
-		expect(await reported({ ...none, bed_mesh: { profile_name: '' } })).toMatchObject({
-			bedMesh: true
-		});
+		const status = await reported({ ...none, bed_mesh: { profile_name: '' } });
+		expect(status.bedMesh).toBeDefined();
 	});
 
 	it('gives Klipper’s message when it is already shut down on connect', async () => {

@@ -2,20 +2,15 @@
 import type { Point } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { MeasurementError } from './errors.ts';
+import { klipperMeshes } from './klipper-meshes.ts';
 import { requirePrinterReady } from './guards.ts';
 import { probingTemperature } from './measure-grid.ts';
 import { measurePrepared, type CommandControl } from './prepare.ts';
+import type { KlipperBedMesh } from './ports/printer-port.ts';
 import { liftNozzle } from './probe-points.ts';
-import { recordMesh, temperatureBlocker } from './record-mesh.ts';
+import { recordMesh, requireNewMesh, temperatureBlocker, type MeshReading } from './record-mesh.ts';
 
 const CALIBRATE_TIMEOUT_MS = 30 * 60_000;
-
-interface BedMesh {
-	profile_name?: string;
-	mesh_min: Point;
-	mesh_max: Point;
-	probed_matrix?: number[][];
-}
 
 /**
  * Records `bed_mesh.probed_matrix` like a probed grid. No motion, so homing is not needed.
@@ -28,13 +23,22 @@ interface BedMesh {
  */
 export async function importKlipperMesh(
 	context: AppContext,
-	bedTemperature: number
+	bedTemperature: number,
+	saved?: string
 ): Promise<void> {
 	requirePrinterReady(context);
 	const wrong = temperatureBlocker(bedTemperature);
 	if (wrong) throw new MeasurementError(wrong);
 	const mesh = await context.activity.run(() => readMesh(context));
-	record(context, mesh, bedTemperature);
+	let reading: MeshReading;
+	if (!saved) reading = loadedReading(mesh, bedTemperature);
+	else {
+		const profile = klipperMeshes(context, mesh).find((one) => one.saved === saved);
+		if (!profile) throw new MeasurementError(`The saved mesh “${saved}” is gone or unusable`);
+		reading = toReading(profile, profile.name, bedTemperature);
+	}
+	requireNewMesh(context, reading, 'Klipper still has');
+	recordMesh(context, reading);
 }
 
 /**
@@ -59,27 +63,40 @@ export async function probeKlipperMesh(
 			sequence.progress('Probing Klipper’s mesh…');
 			await sequence.send('BED_MESH_CALIBRATE', CALIBRATE_TIMEOUT_MS);
 			sequence.checkpoint();
-			record(context, await readMesh(context), bedTemperature);
+			recordMesh(context, loadedReading(await readMesh(context), bedTemperature));
 		},
 		lift: (settings) => `G90\n${liftNozzle(settings)}`
 	});
 }
 
-async function readMesh({ printer }: AppContext): Promise<BedMesh | undefined> {
+async function readMesh({ printer }: AppContext): Promise<KlipperBedMesh | undefined> {
 	const status = await printer.queryObjects({
-		bed_mesh: ['profile_name', 'mesh_min', 'mesh_max', 'probed_matrix']
+		bed_mesh: ['profile_name', 'mesh_min', 'mesh_max', 'probed_matrix', 'profiles']
 	});
-	return status.bed_mesh as BedMesh | undefined;
+	return status.bed_mesh as KlipperBedMesh | undefined;
 }
 
-function record(context: AppContext, mesh: BedMesh | undefined, bedTemperature: number): void {
-	const profile = mesh?.profile_name ?? '';
-	recordMesh(context, {
-		profile,
-		meshMin: mesh?.mesh_min as Point,
-		meshMax: mesh?.mesh_max as Point,
-		matrix: mesh?.probed_matrix,
-		bedTemperature,
-		source: `mesh ${profile}`
-	});
+function loadedReading(mesh: KlipperBedMesh | undefined, bedTemperature: number): MeshReading {
+	return toReading(
+		{
+			meshMin: mesh?.mesh_min as Point,
+			meshMax: mesh?.mesh_max as Point,
+			matrix: mesh?.probed_matrix as number[][] | undefined
+		},
+		String(mesh?.profile_name ?? ''),
+		bedTemperature
+	);
 }
+
+const toReading = (
+	{ meshMin, meshMax, matrix }: Pick<MeshReading, 'meshMin' | 'meshMax' | 'matrix'>,
+	profile: string,
+	bedTemperature: number
+): MeshReading => ({
+	profile,
+	meshMin,
+	meshMax,
+	matrix,
+	bedTemperature,
+	source: `mesh ${profile}`
+});

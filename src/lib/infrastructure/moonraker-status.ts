@@ -11,7 +11,7 @@ export const SUBSCRIBED_OBJECTS: Record<string, string[]> = {
 	// Klipper answers `null` fields for objects the config does not define.
 	quad_gantry_level: ['applied'],
 	z_tilt: ['applied'],
-	bed_mesh: ['profile_name']
+	bed_mesh: ['profile_name', 'mesh_min', 'mesh_max', 'probed_matrix', 'profiles']
 };
 
 /** Accumulated status objects, keyed by object name. */
@@ -56,7 +56,7 @@ export function toPrinterStatus(objects: KlipperObjects): PrinterStatus {
 		bedTarget: bed?.target,
 		idleState: idle?.state,
 		gantry: toGantry(objects),
-		bedMesh: objects.bed_mesh && typeof objects.bed_mesh.profile_name === 'string'
+		bedMesh: typeof objects.bed_mesh?.profile_name === 'string' ? objects.bed_mesh : undefined
 	};
 	return Object.fromEntries(
 		Object.entries(fields).filter(([, value]) => value !== undefined)
