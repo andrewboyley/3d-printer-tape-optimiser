@@ -37,6 +37,8 @@ const options: PlanOptions = {
 	maxStrips: 25,
 	noise: 0.003,
 	tapeCost: 0, // the original ignores how much tape it uses
+	pieceCost: 0, // or how many pieces
+	allowHalfWidth: true, // and always cuts half widths
 	region: { x0: 10, x1: 265, y0: 10, y1: 300 }
 };
 
@@ -141,6 +143,8 @@ describe('session', () => {
 			const file = JSON.parse(text);
 			for (const measurement of file.grids) measurement.t = 0;
 			delete file.settings.tapeCost; // the original has no such setting
+			delete file.settings.pieceCost; // nor this
+			delete file.settings.halfWidth; // nor this
 			// nor these records of what the plan was made with
 			for (const key of ['inputs', 'basis', 'stuck']) delete file.planStats?.[key];
 			for (const piece of [...file.placed, ...file.planned]) delete piece.num; // nor numbers

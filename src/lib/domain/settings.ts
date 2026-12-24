@@ -23,6 +23,10 @@ export interface Settings extends BedGeometry, GridRequest {
 	maxLayers: number;
 	/** How much a strip must improve flatness for the tape it uses; 0 ignores tape use. */
 	tapeCost: number;
+	/** How much every piece to cut and stick must improve flatness on top; 0 ignores their number. */
+	pieceCost: number;
+	/** Whether the roll may be cut lengthwise into half-width strips. */
+	allowHalfWidth: boolean;
 	/** Whether the plan may assume the screws remove tilt. */
 	allowTilt: boolean;
 	/** Strip length and position increment. */
@@ -54,6 +58,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
 	maxLayers: 4,
 	// On simulated beds 10 costs at most about 0.002 mm RMS; from 50 on, flatness clearly suffers.
 	tapeCost: 10,
+	pieceCost: 0,
+	allowHalfWidth: true,
 	allowTilt: true,
 	placementStep: 10,
 	gridFromX: 0,
@@ -112,6 +118,7 @@ export const LIMITS: Readonly<Record<NumberSettingKey, Limit>> = {
 	bridgingLength: mm('Sheet bridging ℓ', 1, 500),
 	maxLayers: count('Max layers', 1, 8),
 	tapeCost: { name: 'Tape saving', min: 0, max: 1000 },
+	pieceCost: { name: 'Price per piece', min: 0, max: 1000 },
 	placementStep: mm('Placement step', 1, 100),
 	gridFromX: mm('Grid X from', 0, 1500),
 	gridToX: mm('Grid X to', 0, 1500),
@@ -144,7 +151,10 @@ export const POSITIVE_SETTINGS = [
 ] as const satisfies readonly (keyof Settings)[];
 
 /** Settings a session file may have at zero but not less. */
-export const NON_NEGATIVE_SETTINGS = ['tapeCost'] as const satisfies readonly (keyof Settings)[];
+export const NON_NEGATIVE_SETTINGS = [
+	'tapeCost',
+	'pieceCost'
+] as const satisfies readonly (keyof Settings)[];
 
 const GEOMETRY_KEYS: readonly (keyof Settings)[] = ['bedWidth', 'bedDepth', 'originX', 'originY'];
 const PROBE_KEYS: readonly (keyof Settings)[] = ['probeOffsetX', 'probeOffsetY'];

@@ -38,6 +38,8 @@ const PLAN_SETTINGS = [
 	'bedDepth',
 	'maxLayers',
 	'tapeCost',
+	'pieceCost',
+	'allowHalfWidth',
 	'allowTilt',
 	'placementStep',
 	'probeNoise'
@@ -93,15 +95,17 @@ export function planDue(state: SessionState): boolean {
 }
 
 /**
- * Call before changing settings, so that a plan from an older file can tell it is stale afterwards.
+ * Call before changing settings, so that a plan from an older file, which records none or only some
+ * of them, can tell it is stale afterwards.
  *
  * @param state - Session.
  * @returns The session with the plan's settings recorded.
  */
 export function recordPlanInputs(state: SessionState): SessionState {
 	const { planSummary, settings } = state;
-	if (!planSummary || planSummary.inputs) return state;
-	return { ...state, planSummary: { ...planSummary, inputs: planInputs(settings) } };
+	if (!planSummary) return state;
+	const inputs = { ...planInputs(settings), ...planSummary.inputs };
+	return { ...state, planSummary: { ...planSummary, inputs } };
 }
 
 /**
@@ -325,6 +329,8 @@ export function planRequest(state: SessionState): PlanRequest | null {
 			maxStrips: MAX_STRIPS_PER_PLAN,
 			noise: settings.probeNoise,
 			tapeCost: settings.tapeCost,
+			pieceCost: settings.pieceCost,
+			allowHalfWidth: settings.allowHalfWidth,
 			region: { x0, x1, y0, y1 }
 		}
 	};

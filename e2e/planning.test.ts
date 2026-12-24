@@ -129,7 +129,16 @@ test('planning never blocks the page, also on a slow processor', async ({ page }
 	test.slow();
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
-	await page.locator('#bMeshExample').click();
+	// Large enough that planning on the page would hold it for seconds.
+	const row = (j: number) =>
+		Array.from({ length: 50 }, (_, i) => (0.1 * Math.sin(i / 8) * Math.cos(j / 9)).toFixed(4));
+	await page
+		.locator('#meshText')
+		.fill(Array.from({ length: 50 }, (_, j) => row(j).join(' ')).join('\n'));
+	for (const [id, value] of Object.entries({ MinX: 5, MinY: 5, MaxX: 230, MaxY: 230 }))
+		await page.locator(`#mesh${id}`).fill(String(value));
+	await page.getByRole('radio', { name: 'front of the bed' }).check();
+	await page.locator('#meshTemp').fill('60');
 	const session = await page.context().newCDPSession(page);
 	await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 	const longest = await page.evaluate(
@@ -147,7 +156,7 @@ test('planning never blocks the page, also on a slow processor', async ({ page }
 				planned();
 			})
 	);
-	// Painting the new map takes some; planning on the page took over two seconds at this rate.
+	// Showing the new map takes some.
 	expect(longest).toBeLessThan(600);
 });
 

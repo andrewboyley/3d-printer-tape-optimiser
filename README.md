@@ -78,7 +78,7 @@ not been tried on a real printer. Plans of four strips or fewer can be stuck in 
 |                    |                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------- |
 | **Measure**        | Probe a grid with heating and soaking, or paste your printer's bed mesh               |
-| **Plan**           | Real strips of your roll, full or half width, within a layer limit                    |
+| **Plan**           | Strips of your roll, full or half width; flattest, least tape or fewest pieces        |
 | **Place**          | Step through strips one at a time, with ruler distances from the left and front edges |
 | **Fit**            | Fits how much your tape and plate really rise from before/after measurements          |
 | **See in 3D**      | Turn the bed around, heights exaggerated, to see which corner is low                  |

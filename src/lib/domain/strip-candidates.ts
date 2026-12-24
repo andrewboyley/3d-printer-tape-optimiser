@@ -11,6 +11,8 @@ export interface StripDictionaryOptions {
 	/** Measured area; strips further than one bridging length from it are ignored. */
 	region: Rect;
 	bridgingLength: number;
+	/** Whether the roll may be cut lengthwise into half-width strips. */
+	allowHalfWidth: boolean;
 }
 
 const MIN_STRIP_LENGTH = 20;
@@ -38,7 +40,7 @@ export function startPositions(length: number, axisLength: number, step: number)
 }
 
 /**
- * Every full- and half-width strip, in both orientations, that fits on the bed near the region.
+ * Every full-width and, if allowed, half-width strip, in both orientations, that fits on the bed near the region.
  * The order is significant: the planner breaks ties by it.
  *
  * @param options - Roll, bed, step and measured region.
@@ -48,7 +50,8 @@ export function buildStripCandidates(options: StripDictionaryOptions): Required<
 	const { rollWidth, bedWidth, bedDepth, step } = options;
 	const longest = Math.max(bedWidth, bedDepth);
 	const candidates: Required<Strip>[] = [];
-	for (const width of [rollWidth, rollWidth / 2]) {
+	const widths = options.allowHalfWidth ? [rollWidth, rollWidth / 2] : [rollWidth];
+	for (const width of widths) {
 		const shortest = Math.ceil(Math.max(width, MIN_STRIP_LENGTH) / step) * step;
 		for (let length = shortest; length <= longest; length += step) {
 			addPlacements(candidates, options, width, length, width);

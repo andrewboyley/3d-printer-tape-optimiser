@@ -29,6 +29,8 @@ All lengths are millimetres.
 | RMS, peak to valley  | Flatness figures of a residual                                                    |
 | Probe noise          | Improvement per point below which a strip is not worth placing                    |
 | Tape cost            | Extra improvement a strip must bring for its tape; "Tape saving" in the UI        |
+| Piece cost           | Extra improvement every piece must bring; set by "Fewest pieces"                  |
+| Half-width strip     | Cut by halving the roll lengthwise; "Allow cutting the roll lengthwise" in the UI |
 | Stale plan           | A plan made before a setting it uses changed                                      |
 | Plan basis           | The tape model and strips a plan assumed; a change of either makes planning due   |
 | Reference screw      | First screw; never turned, the others are adjusted to it                          |

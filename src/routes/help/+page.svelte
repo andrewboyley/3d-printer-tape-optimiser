@@ -312,7 +312,10 @@
 			<h2>Candidates and layer limit</h2>
 			<p>The planner only proposes strips you can really cut and place:</p>
 			<ul>
-				<li>the full roll width (48 mm unless you change it) or half of it,</li>
+				<li>
+					the full roll width (48 mm unless you change it) or half of it (cut the roll lengthwise;
+					turn off <b>Allow cutting the roll lengthwise</b> if you would rather not),
+				</li>
 				<li>running left to right or front to back,</li>
 				<li>with lengths and positions in 10 mm steps (plus flush with the far edge),</li>
 				<li>near the measured area.</li>
@@ -352,14 +355,16 @@
 			</p>
 			{@render formula(
 				eq.price,
-				'A is the area of the strip: the more of the bed it covers, the more it has to help.'
+				'A is the area of the strip: the more of the bed it covers, the more it has to help. p is a price for every piece.'
 			)}
 			<p>
-				The factor {@html m.c} comes from the <b>Tape saving</b> choice in step 2: Flattest (0) ignores
-				how much tape is used; Balanced (10), the default, saves some tape for almost no loss of flatness;
-				Less tape (30) and Least tape (100) save more, and from about 50 the bed ends up clearly less
-				flat. The app plans by itself whenever a setting or the bed changes; tape already placed stays
-				and keeps its numbers.
+				The factor {@html m.c} comes from the <b>Tape saving</b> choice in step 2: Flattest (0)
+				ignores how much tape is used; Balanced (10), the default, saves some tape for almost no
+				loss of flatness; Less tape (30) and Least tape (100) save more, and from about 50 the bed
+				ends up clearly less flat. <b>Fewest pieces</b> also charges for every piece (p = 5, with c =
+				10): every layer is one to cut and stick. On simulated beds it takes about half the pieces of
+				Balanced and ends up about 0.004 mm RMS less flat. The other choices have p = 0. The app plans
+				by itself whenever a setting or the bed changes; tape already placed stays and keeps its numbers.
 			</p>
 			<p>
 				A strip is only worth adding if, after paying for its tape, it helps by more than probe

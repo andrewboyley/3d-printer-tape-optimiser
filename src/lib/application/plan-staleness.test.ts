@@ -93,6 +93,26 @@ describe('planning by itself', () => {
 		expect(log.join()).toContain('check any you have already cut');
 	});
 
+	it.each([{ pieceCost: 5 }, { allowHalfWidth: false }])(
+		'plans again with %o and tape placed, also on a plan saved before the setting existed',
+		async (patch) => {
+			const { context } = await measured();
+			placeStrip(context, first(context).id);
+			const { planSummary } = context.store.state;
+			const inputs = { ...planSummary!.inputs };
+			delete inputs.pieceCost;
+			delete inputs.allowHalfWidth;
+			context.store.replace({
+				...context.store.state,
+				planSummary: { ...planSummary!, inputs }
+			});
+			updateSettings(context, patch);
+			expect(context.planning.planning).toBe(true);
+			await settle(context);
+			expect(context.store.state.planSummary!.inputs).toMatchObject(patch);
+		}
+	);
+
 	it('says nothing about changed strips while none is on the bed', async () => {
 		const { context } = await measured();
 		updateSettings(context, { maxLayers: 1 });
@@ -113,13 +133,16 @@ describe('planning by itself', () => {
 		expect(context.store.state.planSummary!.residual).not.toEqual(residual);
 	});
 
-	it('plans again when a strip goes back that the plan counted as stuck on', async () => {
+	it.each([
+		['Undo or Peeled off', (context: Context, id: number) => unplaceStrip(context, id)],
+		['Unmark all', (context: Context) => unplaceAllStrips(context)]
+	])('plans again after %s of a strip the plan counted as stuck on', async (_, takeBack) => {
 		const { context } = await measured();
 		const { id } = first(context);
 		placeStrip(context, id);
 		updateSettings(context, { tapeCost: 100 });
 		await settle(context);
-		unplaceStrip(context, id);
+		takeBack(context, id);
 		expect(context.planning.planning).toBe(true);
 		await settle(context);
 		expect(context.store.state.placed).toEqual([]);

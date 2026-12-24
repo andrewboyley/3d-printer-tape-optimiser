@@ -19,6 +19,8 @@
 	const { printerControl } = app.capabilities;
 	const TILT_HINT =
 		'Assume you will turn the screws to remove tilt, so tape only fixes what is not flat';
+	const HALF_WIDTH_HINT =
+		'Off: only strips of the full roll width, so no cutting along the roll. A bit less flat on some beds';
 	const session = $derived(app.session);
 	const model = $derived(tapeModelOf(session));
 	const tweaks = $derived(screwTweaks(session));
@@ -97,6 +99,18 @@
 			Identical or overlapping strips stack, one layer each. The limit applies to every 10 mm cell
 			of the bed.
 		</InfoTip>
+		<label title={HALF_WIDTH_HINT}>
+			<input
+				type="checkbox"
+				id="s_halfWidth"
+				title={HALF_WIDTH_HINT}
+				checked={session.settings.allowHalfWidth}
+				onchange={(event) => {
+					const allowHalfWidth = event.currentTarget.checked;
+					void app.run((context) => updateSettings(context, { allowHalfWidth }));
+				}}
+			/> Allow cutting the roll lengthwise (half-width strips)
+		</label>
 		<TapeSaving />
 		<label title={TILT_HINT}>
 			<input

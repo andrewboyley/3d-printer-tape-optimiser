@@ -149,6 +149,10 @@ button[aria-busy='true']::after {
 		spin 0.8s linear infinite,
 		late 0.15s step-end;
 }
+/* Kept while empty, so that the settings below do not move under the pointer. */
+#planStatus {
+	min-height: 1.5em;
+}
 .outdated {
 	opacity: 0.45;
 }
