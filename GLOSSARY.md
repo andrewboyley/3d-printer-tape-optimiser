@@ -16,7 +16,6 @@ All lengths are millimetres.
 | Baseline             | First measurement of a set of points; later ones are compared with it             |
 | Start over           | Delete measurements, strips and fit, keep settings: a new or cleared bed          |
 | Round                | One before/after comparison and its added pieces; input to the fit if believed    |
-| Line scan            | Points every 5 mm across one strip, before and after sticking it                  |
 | Reach                | The box the probe can touch: travel limits shifted by the probe offset            |
 | Bed frame            | Origin at the plate's left front corner (`[x, y]`)                                |
 | Nozzle frame         | Printer coordinates, what G-code moves                                            |

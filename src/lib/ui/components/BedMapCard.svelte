@@ -1,5 +1,5 @@
 <!--
-	@component The map card: view choice, stepping controls, the map and the line plot. No props.
+	@component The map card: view choice, stepping controls and the map. No props.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -8,7 +8,6 @@
 	import { useUi } from '../state/ui.ts';
 	import BedMap from './BedMap.svelte';
 	import CommandButton from './CommandButton.svelte';
-	import LinePlot from './LinePlot.svelte';
 	import Stepper from './Stepper.svelte';
 	import StripPanel from './StripPanel.svelte';
 
@@ -42,7 +41,6 @@
 		],
 		['tape', 'Tape only', 'Colour the map by how much the tape alone raises the surface']
 	] as const;
-	let width = $state(0);
 	let wants3d = $state(false);
 	let Bed3D = $state.raw<typeof import('./Bed3D.svelte').default>();
 	let failed = $state(false);
@@ -50,7 +48,7 @@
 	const show3d = $derived(wants3d && !screws.adding);
 </script>
 
-<section id="mapCard" class="card" bind:clientWidth={width}>
+<section id="mapCard" class="card">
 	<div class="head">
 		<h2>
 			Bed map <span
@@ -109,8 +107,6 @@
 	{:else}
 		<BedMap />
 	{/if}
-	<!-- The card's padding and border are not available to the plot. -->
-	<LinePlot width={Math.max(0, width - 24)} />
 </section>
 
 <style>

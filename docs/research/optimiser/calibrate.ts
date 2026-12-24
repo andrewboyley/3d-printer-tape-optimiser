@@ -7,7 +7,7 @@ import { fitTapeModel } from '../../../src/lib/domain/fit.ts';
 import { dot } from '../../../src/lib/domain/linear-algebra.ts';
 import { planeBasis, removeComponents } from '../../../src/lib/domain/plane.ts';
 import { planStrips } from '../../../src/lib/domain/planner.ts';
-import { lineScanPoints } from '../../../src/lib/domain/sampling.ts';
+import { lineScanPoints } from '../line-scan-points.ts';
 import { predictedRise, tapeResponse } from '../../../src/lib/domain/tape-model.ts';
 import type { Point, Rect, TapeModel } from '../../../src/lib/domain/types.ts';
 import { area, BEDS, loadCase, normal, OPTIONS, REGION, rng } from './problem.ts';

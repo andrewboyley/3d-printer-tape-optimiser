@@ -68,7 +68,7 @@
 			{#if isPending(group)}
 				<div class="note">
 					{printerControl
-						? 'not measured yet: re-measure in step 1 (or finish an open line scan in step 3)'
+						? 'not measured yet: re-measure in step 1'
 						: 'not measured yet: paste a new mesh in step 1'}
 				</div>
 				{#if !loose.length}

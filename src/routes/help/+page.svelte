@@ -182,8 +182,8 @@
 			<p class="tip">
 				<b>Online or local?</b> The
 				<a href="https://bed-tape-planner.netlify.app/" rel="external">online copy</a>
-				cannot reach a printer: it plans from a pasted mesh. Probing, homing, the line scan and reading
-				screws from Klipper need the app
+				cannot reach a printer: it plans from a pasted mesh. Probing, homing and reading screws from Klipper
+				need the app
 				<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">run locally</a>.
 			</p>
 			{@render figure(
@@ -396,12 +396,6 @@
 				again after the first four strips.
 			</p>
 			<p>
-				With a connected printer you can also, optionally, probe a line across one strip before and
-				after you stick it down: a point every 5 mm, reaching up to 70 mm past both sides. It gives
-				an early answer, but a single line is easily misled by probe noise, so only use it with a
-				steady probe.
-			</p>
-			<p>
 				For every {@html m.l} from 5 to 100 mm in steps of 2.5, least squares finds {@html m.h} and, for
 				each before/after comparison <i>k</i>, a plane that absorbs homing differences and bed
 				movement:
@@ -421,13 +415,6 @@
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can
 				still pass these checks, so measure the same way every time.
 			</p>
-			{@render figure(
-				'calibrate',
-				'Measured rise along the line scan, the fitted model and the first guess',
-				'The plane is removed, as the app does. One short line gives a rough answer: h = 0.070 mm, ℓ = 32.5 mm.',
-				760,
-				370
-			)}
 		</section>
 
 		<section id="verify">
@@ -451,8 +438,8 @@
 				320
 			)}
 			<p>
-				On the simulated bed the prediction was RMS 0.031 mm and the measurement 0.032 mm. Refitted
-				over 168 points, the model is h = 0.070 mm and ℓ = 35 mm, close to the truth, and the new
+				On the simulated bed the prediction was RMS 0.032 mm and the measurement 0.032 mm. Refitted
+				over 288 points, the model is h = 0.069 mm and ℓ = 35 mm, close to the truth, and the new
 				plan has no more strips.
 			</p>
 			<p class="tip">
@@ -533,8 +520,6 @@
 				<dd>Heights the printer probed itself, read from it or pasted.</dd>
 				<dt>Round</dt>
 				<dd>One before/after comparison and the pieces added in between.</dd>
-				<dt>Line scan</dt>
-				<dd>Points every 5 mm across one strip, before and after sticking it.</dd>
 				<dt>Reach</dt>
 				<dd>The box the probe can touch.</dd>
 				<dt>Effective height h</dt>

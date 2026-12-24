@@ -417,9 +417,6 @@ details.i > summary.term {
 	color: #fff;
 	font-weight: bold;
 }
-#steps .optional button {
-	border-style: dashed;
-}
 #steps .locked button {
 	color: #888;
 	border-style: dashed;
@@ -429,8 +426,7 @@ details.i > summary.term {
 	position: relative;
 	width: 100%;
 }
-#bed,
-#line {
+#bed {
 	display: block;
 	margin: 0 auto;
 }

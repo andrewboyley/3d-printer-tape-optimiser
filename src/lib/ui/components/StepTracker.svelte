@@ -1,5 +1,5 @@
 <!--
-	@component The five steps with their state; a step button opens its card and scrolls to it. Narrow screens show
+	@component The four steps with their state; a step button opens its card and scrolls to it. Narrow screens show
 	numbers only. No props.
 -->
 <script lang="ts">
@@ -11,7 +11,6 @@
 		current: 'do this next',
 		done: 'done',
 		locked: 'needs an earlier step first',
-		optional: 'optional, you can skip it',
 		todo: 'not done yet'
 	};
 </script>

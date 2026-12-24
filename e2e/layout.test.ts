@@ -82,7 +82,7 @@ test.describe('phone', () => {
 		expect(spread(header)).toBeLessThan(8);
 		await expect(page.locator('#bEstop')).toBeInViewport({ ratio: 1 });
 		const steps = await middles('#steps li');
-		expect(steps).toHaveLength(5);
+		expect(steps).toHaveLength(4);
 		expect(spread(steps)).toBeLessThan(2);
 		expect(await overflow(page)).toBe(0);
 

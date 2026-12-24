@@ -15,22 +15,19 @@ test('shows no printer controls and asks for a pasted mesh', async ({ page }) =>
 	await expect(page.locator('#step1 .next')).toHaveText('Next: paste your bed mesh in step 1.');
 	await expect(page.locator('#mapBox .empty')).toHaveText('Paste your bed mesh in step 1');
 	await expect(page.locator('#log')).toContainText('Paste your bed mesh in step 1.');
-	await expect(page.locator('#step3')).toContainText('needs a connected printer');
 
 	await openDetails(bedCard(page));
 	await expect(page.locator('#edgeL')).toBeVisible();
-	await expect(
-		page.locator('#bGrid, #bMesh, #bLineBefore, #bEdgeGo, #bScrewsKlipper, #s_nx')
-	).toHaveCount(0);
+	await expect(page.locator('#bGrid, #bMesh, #bEdgeGo, #bScrewsKlipper, #s_nx')).toHaveCount(0);
 });
 
-test('a pasted mesh is planned and step 3 is skipped', async ({ page }) => {
+test('a pasted mesh is planned and moves on from measuring', async ({ page }) => {
 	await page.goto('/');
 	await page.locator('#meshText').fill(await readFile('e2e/fixtures/marlin-bilinear.txt', 'utf8'));
 	await page.locator('#meshTemp').fill('60');
 	await page.locator('#bMeshRead').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
-	await expect(page.locator('#steps li.current')).not.toContainText(/Measure|Calibrate/);
+	await expect(page.locator('#steps li.current')).not.toContainText(/Measure/);
 });
 
 test('the example mesh can be tried without a printer', async ({ page }) => {
