@@ -557,6 +557,20 @@ describe('a bed someone else heated', () => {
 		expect(progress.join()).toContain('bed has been at 60 °C for 12 min, no soak needed');
 	});
 
+	it('does not credit a late history to a bed that cooled and was heated again', async () => {
+		const { context, printer } = setup();
+		let answer = () => {};
+		printer.disconnect();
+		printer.bedHistory = () => new Promise((resolve) => (answer = () => resolve(samples(720))));
+		printer.update({ bedTarget: 60, bedTemperature: 60 });
+		await printer.connect();
+		printer.update({ bedTemperature: 30 });
+		printer.update({ bedTemperature: 60 });
+		answer();
+		await context.soak.settled();
+		expect(preparation(context)).toMatchObject({ heat: 'soak', held: 0 });
+	});
+
 	it('soaks no more than was confirmed when the bed cooled since', async () => {
 		const { context, printer, control } = await connectTo(samples(10));
 		const confirmed = control();
