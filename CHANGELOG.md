@@ -29,11 +29,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   comes next after the last strip.
 - The plan shows how much tape it uses, and a "Tape saving" setting sets how much that matters.
 
+### Removed
+
+- The optional line scan. The steps are now Measure, Plan, Place and Verify, and the tape model is
+  fitted from re-measured whole beds only. Older sessions and files still load: rounds and fitted
+  values from line scans are kept, and a scan with only its "before" half is dropped.
+
 ### Changed
 
 - Planning is several times faster, with the same plans.
 - The top levelling screw is the reference, marked ★; ▲ and ▼ choose it instead of a radio button.
-- The line scan (step 3) is optional and no longer the suggested next step.
 - A fitted tape model stays close to your starting guesses when measurements are noisy, and a
   comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
 - "How it works and sources" moved from a card in the app to its own page, `/help`.
