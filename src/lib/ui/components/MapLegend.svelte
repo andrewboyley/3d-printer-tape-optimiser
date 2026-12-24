@@ -26,10 +26,12 @@
 				text="{TERMS.leaveScrew}. They are adjusted to match it."
 			/>){/if}
 	</li>
-	<li title="A strip still to be stuck on, numbered in the order to place them">
-		<span class="swatch planned">1</span>{map.mode === 'placed' ? 'next strip' : 'planned strip'}
-	</li>
-	<li title="A strip you have marked as stuck on"><span class="swatch placed"></span>placed</li>
+	{#if map.tape}
+		<li title="A strip still to be stuck on, numbered in the order to place them">
+			<span class="swatch planned">1</span>planned strip
+		</li>
+		<li title="A strip you have marked as stuck on"><span class="swatch placed"></span>placed</li>
+	{/if}
 </ul>
 <div id="scale" hidden={scale === null}>
 	<div class="grad"></div>

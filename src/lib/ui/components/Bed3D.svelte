@@ -226,7 +226,7 @@
 						'No heights yet.'} The 2D map and the strip list have the same information."
 					title={hovered
 						? undefined
-						: 'Drag to turn, scroll to zoom, click a strip to select it; arrow keys step through strips'}
+						: `Drag to turn, scroll to zoom${map.tape ? ', click a strip to select it' : ''}; arrow keys step through strips`}
 					data-ready={overlay ? '' : undefined}
 					data-view={overlay &&
 						[overlay.view.azimuth, overlay.view.polar, overlay.view.distance]
@@ -309,7 +309,7 @@
 			<button title="Back to the view from the front" onclick={() => scene?.reset()}>
 				Reset view
 			</button>
-			{#if app.groups.all.length}
+			{#if app.groups.all.length && map.tape}
 				<label title="Hide the strips to see the bed's shape; a selected strip stays visible">
 					<input
 						type="checkbox"
@@ -325,22 +325,18 @@
 			<span class="touch">Two fingers turn and zoom; one finger scrolls the page.</span>
 		</p>
 		{#if extremes}<p id="extremes">{extremes.text}</p>{/if}
-		{#if app.groups.all.length && showStrips}
+		{#if map.shown.all.length && showStrips}
 			<p class="hint muted">
-				{#if app.groups.planned.length}
+				{#if map.shown.planned.length}
 					{#if heights?.planned}
 						Planned strips lie flat: these predicted heights already include them.
-					{:else if map.mode === 'placed'}
-						The next strip floats just above the bed; the other planned strips are hidden.
 					{:else}
 						Planned strips float just above the bed, one step per layer (gaps not to scale).
 					{/if}
 				{/if}
-				{#if app.groups.placed.length && heights}
+				{#if map.shown.placed.length && heights}
 					{#if !pending}
 						Placed strips lie flat: the surface already includes them.
-					{:else if map.mode === 'measured'}
-						Placed strips lie flat. The heights are as measured, without the tape placed since.
 					{:else}
 						Placed strips lie flat: the surface already includes them (estimated until you measure
 						again).

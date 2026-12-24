@@ -3,7 +3,7 @@ import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
 import { placeStrip, unplaceStrip } from '../../application/pieces.ts';
 import { heightMapOf, type MapMode } from '../view-model/height-map.ts';
-import { shownGroups } from '../view-model/shown-strips.ts';
+import { nextKey, shownGroups } from '../view-model/shown-strips.ts';
 import { steppedKey, type StripGroup } from '../view-model/strips.ts';
 import { tapeModelOf } from '../../domain/session/state.ts';
 import { stripTooltip, type StripTooltip } from '../view-model/tooltip.ts';
@@ -11,7 +11,11 @@ import type { AppState } from './app-state.svelte.ts';
 
 /** Selection never moves the page: the user stays where they are looking. */
 export class MapState {
-	mode = $state<MapMode>('measured');
+	/** Whether the tape view is chosen rather than the measured heights. */
+	tape = $state(false);
+	/** In the tape view: leave out the strips still to place. */
+	onlyPlaced = $state(false);
+	mode: MapMode = $derived(!this.tape ? 'measured' : this.onlyPlaced ? 'placed' : 'planned');
 	hovered = $state<string | null>(null);
 	private selectedKey = $state<string | null>(null);
 
@@ -22,10 +26,8 @@ export class MapState {
 	shown = $derived.by(() =>
 		shownGroups(this.app.groups, this.mode, [this.selected?.key, this.hovered])
 	);
-	/** The strip to mark as next, where only it is shown besides the placed ones. */
-	next = $derived.by(() =>
-		this.mode === 'placed' ? (this.app.groups.planned[0]?.key ?? null) : null
-	);
+	/** The strip to mark as next, if any. */
+	next = $derived.by(() => nextKey(this.app.groups, this.mode));
 	/** Tells the plan the view was last chosen for. */
 	private plan: readonly number[] | undefined;
 
@@ -90,26 +92,27 @@ export class MapState {
 		const { planSummary, planned } = this.app.session;
 		if (planSummary?.residual === this.plan) return;
 		this.plan = planSummary?.residual;
-		this.mode = this.plan && planned.length ? 'planned' : 'measured';
+		this.tape = !!this.plan && planned.length > 0;
+		this.onlyPlaced = false;
 	}
 
 	/** Forgets what was looked at, for a new bed or session. */
 	clear(): void {
-		this.mode = 'measured';
 		this.plan = undefined;
 		this.followPlan();
 		this.hovered = null;
 		this.selectedKey = null;
 	}
 
-	/** @param key - Strip to select, `null` for none. */
+	/** @param key - Strip to select and show, `null` for none. */
 	select(key: string | null): void {
 		this.selectedKey = key;
+		if (key) this.tape = true;
 	}
 
-	/** @param key - Selects the strip, or clears the selection if it is selected already. */
+	/** @param key - Selects the strip, or clears the selection if it is selected and on the map. */
 	toggle(key: string | null): void {
-		this.select(key === this.selectedKey ? null : key);
+		this.select(key === this.selectedKey && this.tape ? null : key);
 	}
 
 	/** @param direction - Next or previous strip. */

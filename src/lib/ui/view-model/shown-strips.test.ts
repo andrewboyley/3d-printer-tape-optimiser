@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { greyPlanned, shownGroups } from './shown-strips.ts';
+import type { MapMode } from './height-map.ts';
+import { greyPlanned, nextKey, shownGroups } from './shown-strips.ts';
 import { groupStrips } from './strips.ts';
 
 const piece = (number: number) => ({
@@ -14,21 +15,32 @@ const piece = (number: number) => ({
 
 describe('the strips each view shows', () => {
 	const groups = groupStrips([{ ...piece(1), pending: true }], [2, 3, 4].map(piece));
-	const labels = (...asked: (string | null)[]) =>
-		shownGroups(groups, 'placed', asked).all.map((group) => group.label);
+	const labels = (mode: MapMode, ...asked: (string | null)[]) =>
+		shownGroups(groups, mode, asked).all.map((group) => group.label);
 
-	it('shows everything on the measured and the all-tape maps', () => {
-		expect(shownGroups(groups, 'measured', [])).toBe(groups);
-		expect(shownGroups(groups, 'planned', [])).toBe(groups);
+	it('shows no tape on the measured map, not even a selected or pointed strip', () => {
+		const shown = shownGroups(groups, 'measured', [groups.planned[0].key, groups.placed[0].key]);
+		expect(shown).toEqual({ planned: [], placed: [], all: [] });
 	});
 
-	it('shows placed strips and the next one on the placed-tape map', () => {
-		expect(labels()).toEqual(['2', '✓1']);
+	it('shows placed and planned strips in the tape view', () => {
+		expect(labels('planned')).toEqual(['2', '3', '4', '✓1']);
 	});
 
-	it('also shows a hidden strip that is selected or pointed at', () => {
-		expect(labels(groups.planned[2].key, null)).toEqual(['2', '4', '✓1']);
-		expect(labels(null, groups.planned[1].key)).toEqual(['2', '3', '✓1']);
+	it('shows only placed strips when asked to, not even the next one', () => {
+		expect(labels('placed')).toEqual(['✓1']);
+	});
+
+	it('still shows a planned strip that is selected or pointed at', () => {
+		expect(labels('placed', groups.planned[2].key, null)).toEqual(['4', '✓1']);
+		expect(labels('placed', null, groups.planned[1].key)).toEqual(['3', '✓1']);
+	});
+
+	it('makes the next strip stand out where the plan is shown', () => {
+		expect(nextKey(groups, 'planned')).toBe(groups.planned[0].key);
+		expect(nextKey(groups, 'placed')).toBeNull();
+		expect(nextKey(groups, 'measured')).toBeNull();
+		expect(nextKey(groupStrips([], []), 'planned')).toBeNull();
 	});
 
 	it('greys the planned strips of an outdated plan and leaves placed ones alone', () => {

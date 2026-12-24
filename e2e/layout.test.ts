@@ -17,8 +17,13 @@ test('an empty map says what to do, and the legend explains the symbols', async 
 	const message = page.locator('#mapBox .empty');
 	await page.goto('/');
 	await expect(message).toHaveText('Connect to the printer, then Measure grid');
-	for (const kind of ['reach', 'screw', 'planned', 'placed'])
-		await expect(page.locator(`#legend .swatch.${kind}`)).toBeVisible();
+	const swatch = (kind: string) => page.locator(`#legend .swatch.${kind}`);
+	for (const kind of ['reach', 'screw']) await expect(swatch(kind)).toBeVisible();
+	await page.getByRole('radio', { name: 'Tape', exact: true }).check();
+	for (const kind of ['planned', 'placed']) await expect(swatch(kind)).toBeVisible();
+	await page.getByRole('radio', { name: 'Measured now' }).check();
+	// The measured map has no tape to explain.
+	for (const kind of ['planned', 'placed']) await expect(swatch(kind)).toHaveCount(0);
 	await expect(page.locator('#scale')).toBeHidden();
 	await connect(page, printer);
 	await expect(message).toHaveText('Measure grid');

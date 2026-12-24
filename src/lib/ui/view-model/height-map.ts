@@ -4,7 +4,7 @@ import type { Grid } from '../../domain/sampling.ts';
 import { effectiveHeights, planeFreedomOf, type SessionState } from '../../domain/session/state.ts';
 import type { Rect } from '../../domain/types.ts';
 
-/** What the map can show. */
+/** What the map can show: as measured, the tape view, or the tape view with only the placed tape. */
 export type MapMode = 'measured' | 'placed' | 'planned';
 
 /** Heights on a grid, as drawn. */
@@ -24,7 +24,7 @@ const SAMPLES_PER_SIDE = 7;
 
 /**
  * @param state - Session.
- * @param mode - Chosen view: what was measured, that with the tape placed since, or with all tape.
+ * @param mode - Chosen view.
  * @returns The map to draw, or `null` without a measurement.
  */
 export function heightMapOf(state: SessionState, mode: MapMode): HeightMap | null {

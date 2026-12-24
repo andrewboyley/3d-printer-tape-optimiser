@@ -178,7 +178,6 @@ export function stripLook(
 ): StripLook {
 	const chosen = key === selected;
 	const pointed = key === hovered;
-	// A selection that is not on the map fades nothing.
 	const faded = !!selected && !chosen;
 	const fill = key === next ? NEXT_FILL : placed ? PLACED_FILL : PLANNED_FILL;
 	return {

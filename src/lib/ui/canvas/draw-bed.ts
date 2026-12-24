@@ -141,11 +141,10 @@ function drawCaption(context: CanvasRenderingContext2D, { width, height }: MapLa
 	context.textAlign = 'left';
 }
 function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels['strips'] {
-	const { groups, hovered } = scene;
+	const { groups, selected, hovered } = scene;
 	const order = stackingOrder(groups);
-	const chosen = order.find((group) => group.key === scene.selected);
+	const chosen = order.find((group) => group.key === selected);
 	const pointed = order.find((group) => group.key === hovered);
-	const selected = chosen?.key ?? null;
 	const looks = new Map(
 		order.map((group) => [group, stripLook(group, { selected, hovered, next: scene.next })])
 	);

@@ -14,8 +14,8 @@ export function greyPlanned({ planned, placed, all }: StripGroups): StripGroups 
 }
 
 /**
- * The view of the placed tape leaves out the planned strips, except the next one and those the user
- * has selected or is pointing at.
+ * The measured map shows no tape. With only the placed tape asked for, planned strips are left out,
+ * except those the user has selected or is pointing at.
  *
  * @param groups - All strips.
  * @param mode - Chosen view.
@@ -27,11 +27,20 @@ export function shownGroups(
 	mode: MapMode,
 	asked: readonly (string | null | undefined)[]
 ): StripGroups {
-	if (mode !== 'placed') return groups;
-	const planned = groups.planned.filter((group, i) => !i || asked.includes(group.key));
+	if (mode === 'planned') return groups;
+	if (mode === 'measured') return { planned: [], placed: [], all: [] };
+	const planned = groups.planned.filter((group) => asked.includes(group.key));
 	return {
 		planned,
 		placed: groups.placed,
 		all: [...planned, ...groups.all.filter((group) => group.placed)]
 	};
 }
+
+/**
+ * @param groups - All strips.
+ * @param mode - Chosen view.
+ * @returns The strip to mark as next: the first to stick on, where the plan is shown.
+ */
+export const nextKey = ({ planned }: StripGroups, mode: MapMode): string | null =>
+	mode === 'planned' ? (planned[0]?.key ?? null) : null;

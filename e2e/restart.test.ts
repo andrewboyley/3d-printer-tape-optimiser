@@ -48,7 +48,7 @@ test('start over asks, clears the bed and keeps the settings', async ({
 	await openDetails(bedCard(page));
 	await page.locator('#s_BW').fill('230');
 	await page.locator('#s_BW').press('Tab');
-	await page.getByRole('radio', { name: 'With placed tape' }).tap();
+	await page.getByRole('checkbox', { name: 'Only placed tape' }).tap();
 	await page.locator('#meshText').fill('half typed');
 	const button = page.getByRole('button', { name: 'Start over…' });
 	await page.evaluate(() => window.scrollTo(0, 0));
