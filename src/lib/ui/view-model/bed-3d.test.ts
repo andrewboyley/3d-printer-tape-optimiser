@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Grid } from '../../domain/sampling.ts';
 import {
 	badgeAt,
+	bedLabels,
 	exaggeration,
 	extremesOf,
-	spreadLabels,
 	START_VIEW,
 	stripPatches,
 	surfaceOf,
@@ -12,6 +12,7 @@ import {
 } from './bed-3d.ts';
 import { heatColour, type HeightMap } from './height-map.ts';
 import { groupStrips } from './strips.ts';
+import type { Point } from '../../domain/types.ts';
 
 const bed = { bedWidth: 200, bedDepth: 100 };
 const grid: Grid = {
@@ -193,36 +194,92 @@ describe('low and high', () => {
 	});
 });
 
-describe('strip numbers', () => {
-	it('move to the nearest free place instead of covering each other', () => {
-		const placed = spreadLabels([
-			[100, 100],
-			[110, 105],
-			[200, 100]
+describe('labels', () => {
+	const stage = { width: 600, height: 300 };
+	/** Looking straight down, the bed in the middle of the stage. */
+	const project = ([x, , z]: readonly number[]) => [x + 300, z + 150] as const;
+	const groups = groupStrips(
+		[],
+		[piece(1, 20, 120, 20, 68), piece(2, 30, 110, 20, 68), piece(3, 140, 190, 20, 80)]
+	);
+	const strips = stripPatches(groups, map, bed, 100);
+	const [one, two, three] = strips.map((strip) => strip.key);
+	const view = {
+		project,
+		stage,
+		bed,
+		factor: 100,
+		extremes: extremesOf(map),
+		strips,
+		selected: null,
+		hovered: null
+	};
+	const texts = (labels: readonly { text: string }[]) => labels.map((label) => label.text);
+	const apart = (a: Point, b: Point) => Math.abs(a[0] - b[0]) >= 30 || Math.abs(a[1] - b[1]) >= 20;
+
+	it('names the front and left edges and every corner height', () => {
+		const { edges, spots, strips } = bedLabels(view);
+		expect(texts(edges)).toEqual(['FRONT (you)', 'LEFT']);
+		expect(texts(spots)).toEqual(['-0.100', '0.000', '0.000', '+0.100']);
+		expect(texts(strips)).toEqual(['1', '2', '3']);
+	});
+
+	it('gives a corner that is also the lowest point one label', () => {
+		const { spots } = bedLabels(view);
+		expect(spots.filter((spot) => spot.text.includes('-0.100'))).toHaveLength(1);
+	});
+
+	it('names a lowest or highest point that is not in a corner', () => {
+		const points = [10, 50, 90].flatMap((y) => [10, 100, 190].map((x) => [x, y] as const));
+		const bowl: HeightMap = {
+			...map,
+			grid: { ...grid, columns: 3, rows: 3, points },
+			values: [0, 0, 0, 0, -0.1, 0, 0, 0.1, 0]
+		};
+		const { spots } = bedLabels({ ...view, extremes: extremesOf(bowl) });
+		expect(texts(spots).slice(4)).toEqual(['low -0.100', 'high +0.100']);
+	});
+
+	it('labels nothing outside the picture', () => {
+		// Moved so far that only the bed's right part is left.
+		const moved = ([x, y, z]: readonly number[]) => {
+			const [a, b] = project([x, y, z]);
+			return [a - 330, b] as const;
+		};
+		const { edges, spots, strips } = bedLabels({ ...view, project: moved });
+		expect(texts(edges)).toEqual([]);
+		expect(texts(spots)).toEqual(['0.000', '+0.100']);
+		expect(texts(strips)).toEqual(['3']);
+	});
+
+	it('keeps numbers clear of each other and of the heights, and ties a moved one to its strip', () => {
+		const flat = () => [300, 150] as const;
+		const { spots, strips } = bedLabels({ ...view, project: flat });
+		for (const [i, strip] of strips.entries()) {
+			for (const other of [...spots, ...strips.slice(i + 1)])
+				expect(apart(strip.at, other.at)).toBe(true);
+			expect(strip.from).toEqual([300, 150]);
+		}
+		expect(bedLabels({ ...view, strips: [view.strips[2]] }).strips[0].from).toBeNull();
+	});
+
+	it('paints the highlighted number over the selected one, and that over the rest', () => {
+		const { strips } = bedLabels({ ...view, selected: one, hovered: two });
+		expect(strips.map((strip) => strip.key)).toEqual([three, one, two]);
+	});
+
+	it('on a narrow screen leaves only the selected and highlighted numbers', () => {
+		const narrow = { ...view, stage: { width: 320, height: 300 }, selected: one };
+		const near = ([x, y, z]: readonly number[]) => {
+			const [a, b] = project([x, y, z]);
+			return [a - 140, b] as const;
+		};
+		expect(texts(bedLabels({ ...narrow, project: near }).strips)).toEqual(['1']);
+		expect(texts(bedLabels({ ...narrow, project: near, hovered: three }).strips)).toEqual([
+			'1',
+			'3'
 		]);
-		expect(placed[0]).toEqual([100, 100]);
-		expect(placed[1]).toEqual([110, 127]);
-		expect(placed[2]).toEqual([200, 100]);
-	});
-
-	it('stay inside the stage, and still apart', () => {
-		const stage = { width: 300, height: 200 };
-		const [first, second] = spreadLabels(
-			[
-				[299, 1],
-				[299, 1]
-			],
-			[],
-			stage
-		);
-		expect(first).toEqual([276, 12]);
-		expect(second[0]).toBeLessThanOrEqual(276);
-		expect(second[1]).toBeGreaterThanOrEqual(12);
-		expect(second).not.toEqual(first);
-	});
-
-	it('keep clear of labels that stay put', () => {
-		expect(spreadLabels([[100, 100]], [[100, 100]])).toEqual([[100, 78]]);
+		expect(bedLabels({ ...narrow, project: near, selected: null }).strips).toHaveLength(3);
 	});
 });
 

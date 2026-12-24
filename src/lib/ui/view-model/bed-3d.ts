@@ -6,7 +6,7 @@
 import { overlaps } from '../../domain/session/pieces.ts';
 import type { Point, Rect } from '../../domain/types.ts';
 import { heatRgb, interpolate, signedHeight, type HeightMap } from './height-map.ts';
-import { stackingOrder, type StripGroup, type StripGroups } from './strips.ts';
+import { paintOrder, stackingOrder, type StripGroup, type StripGroups } from './strips.ts';
 
 /** Bed size in mm. */
 export interface BedSize {
@@ -34,6 +34,14 @@ const FLUSH = 0.3;
 const FLAT = 0.02;
 /** Heights this close count as equal. */
 const SAME = 0.005;
+/** How far outside the bed its edge names sit, in mm. */
+export const EDGE_ROOM = 14;
+/** Below this width in px the view counts as narrow. */
+export const NARROW = 500;
+/** Half the extra width of a height or edge label, in px. */
+const WIDE = 24;
+/** Middle of the exaggeration note, from the top, in px. */
+const FACTOR_ROW = 16;
 /** Screen px two strip numbers need between their middles. */
 const LABEL_WIDTH = 34;
 const LABEL_HEIGHT = 22;
@@ -286,15 +294,10 @@ const EDGE_Y = 12;
  * @param stage - Size of the drawing; numbers stay inside it.
  * @returns Where to put them, in the same order.
  */
-export function spreadLabels(
-	middles: readonly Point[],
-	fixed: readonly Point[] = [],
-	stage = { width: Infinity, height: Infinity }
-): Point[] {
+function spreadLabels(middles: readonly Point[], fixed: readonly Point[], stage: Stage): Point[] {
 	const taken = [...fixed];
-	const inside = stage.width < Infinity;
 	const clamp = (value: number, edge: number, size: number) =>
-		inside ? Math.min(size - edge, Math.max(edge, value)) : value;
+		Math.min(size - edge, Math.max(edge, value));
 	const keep = ([x, y]: Point): Point => [
 		clamp(x, EDGE_X, stage.width),
 		clamp(y, EDGE_Y, stage.height)
@@ -307,6 +310,119 @@ export function spreadLabels(
 		taken.push(places.find(free) ?? [x, y]);
 	}
 	return taken.slice(fixed.length);
+}
+
+/** Size of the drawing in px. */
+export interface Stage {
+	width: number;
+	height: number;
+}
+
+/** What the labels over the 3D view depend on. */
+export interface LabelledView {
+	/** @returns Where a scene point is on the screen. */
+	project: (at: readonly number[]) => Point;
+	stage: Stage;
+	bed: BedSize;
+	/** Height exaggeration. */
+	factor: number;
+	/** `null` without heights. */
+	extremes: Extremes | null;
+	/** The strips drawn, bottom first. */
+	strips: readonly StripPatch[];
+	selected: string | null;
+	hovered: string | null;
+}
+
+/**
+ * The labels over the 3D view and where they go: edge names, corner heights with the lowest and
+ * highest spot, and strip numbers. A label whose spot is out of the picture is left out: kept in, it
+ * would point somewhere else.
+ *
+ * @param view - What is drawn and how it is seen.
+ * @returns Strip numbers in paint order; `from` is the strip a number had to move away from.
+ */
+export function bedLabels(view: LabelledView) {
+	const { project, stage, bed, factor, extremes, selected, hovered } = view;
+	const at = (x: number, y: number, height = 0) => project(toWorld(bed, [x, y], height, factor));
+	const seen = ([x, y]: Point) => x >= 0 && y >= 0 && x <= stage.width && y <= stage.height;
+
+	const edges = [
+		{
+			name: 'front',
+			text: 'FRONT (you)',
+			at: at(bed.bedWidth / 2, -EDGE_ROOM),
+			from: at(bed.bedWidth / 2, 0)
+		},
+		{
+			name: 'left',
+			text: 'LEFT',
+			at: at(-EDGE_ROOM, bed.bedDepth / 2),
+			from: at(0, bed.bedDepth / 2)
+		}
+	].filter((edge) => seen(edge.from));
+
+	const spots = extremes?.spots;
+	const corners = spots ? extremes.corners.map((corner) => ({ ...corner, name: 'corner' })) : [];
+	// A lowest or highest spot in a corner already has that corner's number.
+	const inside = (['low', 'high'] as const).flatMap((name) => {
+		const spot = spots?.[name];
+		return spot && !corners.some((corner) => corner.value === spot.value)
+			? [{ ...spot, name }]
+			: [];
+	});
+	const marks = [...corners, ...inside]
+		.map(({ name, value, at: [x, y] }) => ({
+			key: `${name} ${x} ${y}`,
+			name,
+			low: value < 0,
+			text: (name === 'corner' ? '' : `${name} `) + signedHeight(value),
+			at: at(x, y, value)
+		}))
+		.filter((mark) => seen(mark.at));
+
+	// Where numbers overlap too much to read, a selection leaves only its own and the pointed one.
+	const only = stage.width < NARROW && selected;
+	const shown = view.strips
+		.map(({ key, text, colour, placed, label }) => ({
+			key,
+			text,
+			colour,
+			placed,
+			from: project(label)
+		}))
+		.filter(
+			(strip) => seen(strip.from) && (!only || strip.key === selected || strip.key === hovered)
+		);
+	// The names and heights matter most: the strip numbers move out of their way. These labels are
+	// wider than a number, so their ends are kept clear too.
+	const wide = ([x, y]: Point, reach = WIDE): Point[] => [
+		[x - reach, y],
+		[x, y],
+		[x + reach, y]
+	];
+	const numbers = spreadLabels(
+		shown.map((strip) => strip.from),
+		[
+			// The front edge has the longest name; the factor sits in the top left corner.
+			...edges.flatMap((edge) => wide(edge.at, edge.name === 'front' ? 2 * WIDE : WIDE)),
+			...marks.flatMap((mark) => wide(mark.at)),
+			...wide([2 * WIDE, FACTOR_ROW]),
+			...wide([5 * WIDE, FACTOR_ROW])
+		],
+		stage
+	);
+	const moved = shown.map(({ from, ...strip }, i) => {
+		const [x, y] = numbers[i];
+		const tied = Math.hypot(x - from[0], y - from[1]) > 1;
+		return { ...strip, at: numbers[i], from: tied ? from : null };
+	});
+	return {
+		edges,
+		spots: marks,
+		// The selected and then the highlighted number on top, as on the 2D map.
+		strips: paintOrder(moved, selected, hovered)
+	};
 }
 
 /**

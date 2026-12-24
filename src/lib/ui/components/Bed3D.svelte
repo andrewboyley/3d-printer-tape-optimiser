@@ -9,19 +9,19 @@
 	import { untrack } from 'svelte';
 	import { devicePixelRatio } from 'svelte/reactivity/window';
 	import type { Point } from '../../domain/types.ts';
-	import { createBedScene, EDGE_ROOM } from '../canvas/bed-scene.ts';
+	import { createBedScene } from '../canvas/bed-scene.ts';
 	import {
 		badgeAt,
+		bedLabels,
 		exaggeration,
 		extremesOf,
-		spreadLabels,
+		NARROW,
 		stripPatches,
 		surfaceOf,
 		toWorld
 	} from '../view-model/bed-3d.ts';
-	import { heightMapOf, signedHeight } from '../view-model/height-map.ts';
+	import { heightMapOf } from '../view-model/height-map.ts';
 	import { mapLayout } from '../view-model/map-geometry.ts';
-	import { paintOrder, stackingOrder } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
 	import StripTip from './StripTip.svelte';
@@ -34,12 +34,6 @@
 	const TURN = Math.PI / 12;
 	const TILT = Math.PI / 18;
 	const ZOOM = 1.2;
-	/** Half the extra width of a height or edge label, in px. */
-	const WIDE = 24;
-	/** Middle of the exaggeration note, from the top, in px. */
-	const FACTOR_ROW = 16;
-	/** Below this width in px the card counts as narrow. */
-	const NARROW = 500;
 
 	let scene = $state.raw<ReturnType<typeof createBedScene> | null>(null);
 	let failure = $state<'missing' | 'lost' | null>(null);
@@ -93,82 +87,20 @@
 		]);
 	});
 
-	/** Where the HTML over the canvas goes. */
+	/** The HTML over the canvas, placed again after each paint. */
 	const overlay = $derived.by(() => {
 		if (!scene || !frame) return null;
-		const at = (x: number, y: number, z = 0) => scene!.project(toWorld(bed, [x, y], z, factor));
-		const stage = { width: boxWidth, height };
-		// A label whose spot is out of the picture would point somewhere else if it were kept in.
-		const seen = ([x, y]: Point) => x >= 0 && y >= 0 && x <= stage.width && y <= stage.height;
-		const edges = [
-			{
-				name: 'front',
-				text: 'FRONT (you)',
-				at: at(bed.bedWidth / 2, -EDGE_ROOM),
-				from: at(bed.bedWidth / 2, 0)
-			},
-			{
-				name: 'left',
-				text: 'LEFT',
-				at: at(-EDGE_ROOM, bed.bedDepth / 2),
-				from: at(0, bed.bedDepth / 2)
-			}
-		].filter((edge) => seen(edge.from));
-		const spots = extremes?.spots;
-		const corners = extremes?.spots
-			? extremes.corners.map((corner) => ({ ...corner, name: 'corner' }))
-			: [];
-		// A lowest or highest spot in a corner already has that corner's number.
-		const inside = (['low', 'high'] as const).flatMap((name) => {
-			const spot = spots?.[name];
-			return spot && !corners.some((corner) => corner.value === spot.value)
-				? [{ ...spot, name }]
-				: [];
-		});
-		const marks = [...corners, ...inside]
-			.map(({ name, value, at: [x, y] }) => ({
-				key: `${name} ${x} ${y}`,
-				name,
-				low: value < 0,
-				text: (name === 'corner' ? '' : `${name} `) + signedHeight(value),
-				at: at(x, y, value)
-			}))
-			.filter((mark) => seen(mark.at));
-		// Where numbers overlap too much to read, a selection leaves only its own and the pointed one.
-		const only = boxWidth < NARROW && selected;
-		const shown = strips
-			.map((strip) => ({ ...strip, from: scene!.project(strip.label) }))
-			.filter(
-				(strip) =>
-					seen(strip.from) && (!only || strip.key === selected || strip.key === map.hovered)
-			);
-		// The names and heights matter most: the strip numbers move out of their way. These labels are
-		// wider than a number, so their ends are kept clear too.
-		const wide = ([x, y]: Point, reach = WIDE): Point[] => [
-			[x - reach, y],
-			[x, y],
-			[x + reach, y]
-		];
-		const numbers = spreadLabels(
-			shown.map((strip) => strip.from),
-			[
-				// The front edge has the longest name; the factor sits in the top left corner.
-				...edges.flatMap((edge) => wide(edge.at, edge.name === 'front' ? 2 * WIDE : WIDE)),
-				...marks.flatMap((mark) => wide(mark.at)),
-				...wide([2 * WIDE, FACTOR_ROW]),
-				...wide([5 * WIDE, FACTOR_ROW])
-			],
-			stage
-		);
-		const placed = new Map(shown.map((strip, i) => [strip.key, { ...strip, at: numbers[i] }]));
-		// The selected and then the highlighted number on top, as on the 2D map.
-		const badges = paintOrder(stackingOrder(map.shown), selected, map.hovered).flatMap(
-			({ key }) => placed.get(key) ?? []
-		);
 		return {
-			edges,
-			strips: badges,
-			spots: marks,
+			...bedLabels({
+				project: scene.project,
+				stage: { width: boxWidth, height },
+				bed,
+				factor,
+				extremes,
+				strips,
+				selected,
+				hovered: map.hovered
+			}),
 			view: scene.view()
 		};
 	});
@@ -320,7 +252,7 @@
 					<!-- Ties a number that had to move aside to its strip. -->
 					<svg width="100%" height="100%">
 						{#each overlay.strips as { key, at, from } (key)}
-							{#if at !== from && Math.hypot(at[0] - from[0], at[1] - from[1]) > 1}
+							{#if from}
 								<line x1={from[0]} y1={from[1]} x2={at[0]} y2={at[1]} />
 								<circle cx={from[0]} cy={from[1]} r="2.5" />
 							{/if}

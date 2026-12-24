@@ -167,12 +167,12 @@ export const stripAt = (groups: StripGroups, [x, y]: Point): StripGroup | undefi
  * @param hovered - The highlighted key, if any.
  * @returns The order their numbers are painted in: the selected and then the highlighted one last.
  */
-export function paintOrder(
-	order: readonly StripGroup[],
+export function paintOrder<T extends { key: string }>(
+	order: readonly T[],
 	selected: string | null,
 	hovered: string | null
-): StripGroup[] {
-	const rank = ({ key }: StripGroup) => (key === hovered ? 2 : key === selected ? 1 : 0);
+): T[] {
+	const rank = ({ key }: T) => (key === hovered ? 2 : key === selected ? 1 : 0);
 	return order.toSorted((a, b) => rank(a) - rank(b));
 }
 

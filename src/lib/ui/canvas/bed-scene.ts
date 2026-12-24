@@ -28,6 +28,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import {
+	EDGE_ROOM,
 	START_VIEW,
 	toWorld,
 	type BedSize,
@@ -65,8 +66,6 @@ const FARTHEST = 1.5;
 const MAX_PIXEL_RATIO = 2;
 const FADED = 0.3;
 const PLANE = '#c0c5c9';
-/** How far outside the bed its edge names sit, in mm. */
-export const EDGE_ROOM = 14;
 /** Share of the canvas the bed fills at the start. */
 const FILL = 0.9;
 
