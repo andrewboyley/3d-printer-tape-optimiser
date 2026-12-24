@@ -25,8 +25,12 @@
 	const why = $derived(host.trim() ? '' : 'enter the printer address');
 
 	// The adapter explains a failed connection in the log, so no alert.
-	const connect = () => app.run((context) => connectPrinter(context, host), { alert: false });
-	const stop = () => app.run(emergencyStop, { alert: false });
+	const connect = () =>
+		app.run((context) => connectPrinter(context, host), {
+			alert: false,
+			doing: 'Connecting to the printer…'
+		});
+	const stop = () => app.run(emergencyStop, { alert: false, doing: 'Sending emergency stop…' });
 
 	onMount(() => {
 		if (!printerControl) app.log.notify('Paste your bed mesh in step 1.');
@@ -76,6 +80,7 @@
 				<button
 					id="bConnect"
 					disabled={!!why}
+					aria-busy={app.connection === 'connecting' || undefined}
 					title={why || 'Connect to the printer at this address'}
 				>
 					Connect
@@ -130,8 +135,8 @@
 		</a>
 		<GitHubLink />
 	</div>
-	<div id="runBar" hidden={!app.progress}>
-		<span id="progress" role="status" title="What the app is doing now">{app.progress}</span>
+	<div id="runBar" hidden={!app.activity}>
+		<span id="progress" role="status" title="What the app is doing now">{app.activity}</span>
 		<button
 			id="bStop"
 			hidden={!app.measuring}

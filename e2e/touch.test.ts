@@ -6,7 +6,8 @@ import {
 	importText,
 	measureGrid,
 	openDetails,
-	sessionCard
+	sessionCard,
+	readExample
 } from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
@@ -70,8 +71,7 @@ test.describe('phone', () => {
 
 	test('the whole plan is placed from the panel, without scrolling', async ({ page }) => {
 		await page.goto('/');
-		await page.locator('#bMeshExample').tap();
-		await page.locator('#bMeshRead').tap();
+		await readExample(page);
 		const panel = page.locator('#stripPanel');
 		await expect(panel.locator('#bSelUndo')).toHaveCount(0);
 		const strips = await page.locator('#plannedList .piece').count();

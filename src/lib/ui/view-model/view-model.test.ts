@@ -1,7 +1,8 @@
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
+import { importMesh, previewMesh } from '../../application/import-mesh-text.ts';
 import { measureGrid } from '../../application/measure-grid.ts';
-import { placeStrip, planTape } from '../../application/pieces.ts';
+import { placeStrip } from '../../application/pieces.ts';
 import { updateSettings } from '../../application/session-files.ts';
 import { createHarness } from '../../application/testing/harness.ts';
 import { createSession, type SessionState } from '../../domain/session/state.ts';
@@ -61,7 +62,7 @@ const groups = groupStrips(
 	[piece(2, 10, 20), piece(3, 10, 20, 48, 100, 2), piece(4, 50, 30, 24, 100, 3)]
 );
 const grid = { x0: 0, x1: 10, y0: 0, y1: 10, columns: 2, rows: 2, points: [] };
-const map = { grid, values: [0, 1, 2, 3], what: 'height' as const, scale: 3 };
+const map = { grid, values: [0, 1, 2, 3], what: 'height' as const, planned: false, scale: 3 };
 
 const session = (
 	placed: SessionState['placed'],
@@ -258,8 +259,10 @@ describe('session figures', () => {
 	const measured = async (): Promise<SessionState> => {
 		const { context } = createHarness();
 		await measureGrid(context);
+		await context.planning.settled();
 		placeStrip(context, context.store.state.planned[0].id);
 		await measureGrid(context);
+		await context.planning.settled();
 		return context.store.state;
 	};
 
@@ -276,6 +279,30 @@ describe('session figures', () => {
 		expect(fitRows(state)).toMatchObject([{ kind: 'grid', pieces: expect.stringMatching(/^✓/) }]);
 		expect(heightMapOf(state, 'planned')?.what).toBe('predicted');
 		expect(heightMapOf(state, 'measured')?.what).toBe('height');
+	});
+
+	it('shows what was measured, what the placed tape makes of it and what all tape will', async () => {
+		const { context } = createHarness();
+		const flat = '0 0.1 0\n0 0.2 0\n0 0.1 0';
+		importMesh(context, previewMesh(context, flat), {
+			meshMin: [10, 10],
+			meshMax: [220, 220],
+			frontRowFirst: true,
+			bedTemperature: 60
+		});
+		await context.planning.settled();
+		const strip = { id: 90, number: 1, stripWidth: 48, x0: 90, x1: 140, y0: 60, y1: 180 };
+		const state = { ...context.store.state, placed: [{ ...strip, pending: true }] };
+		const [measuredNow, placed, all] = (['measured', 'placed', 'planned'] as const).map((mode) =>
+			heightMapOf(state, mode)!
+		);
+		// The middle was measured at 0.2; the mean of the nine heights, 0.4 / 9, is taken off.
+		expect(measuredNow.values[4]).toBeCloseTo(0.2 - 0.4 / 9, 6);
+		expect(measuredNow.what).toBe('height');
+		// Tape only raises the bed, here where the strip is.
+		expect(placed.values[4]).toBeGreaterThan(measuredNow.values[4]);
+		expect([placed.what, placed.planned]).toEqual(['predicted', false]);
+		expect([all.what, all.planned]).toEqual(['predicted', true]);
 	});
 
 	it('says how much tilt is left to screws it does not know', async () => {
@@ -360,7 +387,6 @@ describe('printer texts', () => {
 	it('gives button reasons', async () => {
 		const { context, printer } = createHarness();
 		expect(commandBlockers(context).grid).toBe('');
-		expect(commandBlockers(context).plan).toBe('measure the bed first');
 		await measureGrid(context);
 		printer.disconnect();
 		expect(commandBlockers(context).readScrews).toBe('not connected');
@@ -382,7 +408,6 @@ describe('printer texts', () => {
 		for (const command of printerOnly) expect(blockers[command]).toBe(NO_PRINTER);
 		expect(blockers.meshFile).toBe('');
 		expect(blockers.session).toBe('');
-		expect(blockers.plan).toBe('measure the bed first');
 		await expect(measureGrid(context)).rejects.toThrow('Needs the app running');
 		const tracker = progressOf(context.store.state, printerReadiness(context));
 		expect(tracker.next).toBe('paste your bed mesh in step 1.');
@@ -484,16 +509,17 @@ describe('what a tape saving changed', () => {
 	it('counts the pieces, also for the lengthwise cuts, and ignores other changes', async () => {
 		const { context } = createHarness();
 		await measureGrid(context);
+		await context.planning.settled();
 		const figures = () => planFigures(context.store.state);
-		const change = (patch: Parameters<typeof updateSettings>[1]) => {
+		const change = async (patch: Parameters<typeof updateSettings>[1]) => {
 			const before = figures();
 			updateSettings(context, patch);
-			planTape(context);
+			await context.planning.settled();
 			return planChange(before, figures());
 		};
-		expect(change({ pieceCost: 5 })).toMatch(/\d+ fewer pieces?/);
-		expect(change({ pieceCost: 0 })).toMatch(/\d+ more pieces?/);
-		expect(change({ allowHalfWidth: false })).toContain('Compared with the plan before');
-		expect(change({ pieceCost: 5, maxLayers: 1 })).toBe('');
+		expect(await change({ pieceCost: 5 })).toMatch(/\d+ fewer pieces?/);
+		expect(await change({ pieceCost: 0 })).toMatch(/\d+ more pieces?/);
+		expect(await change({ allowHalfWidth: false })).toContain('Compared with the plan before');
+		expect(await change({ pieceCost: 5, maxLayers: 1 })).toBe('');
 	});
 });

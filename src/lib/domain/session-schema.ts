@@ -48,6 +48,9 @@ export interface SessionFile {
 		candidates: number;
 		/** Not in the original planner, which ignores it. Not validated: only ever compared. */
 		inputs?: unknown;
+		/** Likewise. */
+		basis?: unknown;
+		stuck?: unknown;
 	} | null;
 	nextId?: number;
 }

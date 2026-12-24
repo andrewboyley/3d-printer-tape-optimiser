@@ -42,7 +42,7 @@
 			{#each app.groups.planned as group (group.items[0].id)}
 				<PieceCard {group} />
 			{:else}
-				<span class="muted">Nothing planned.</span>
+				<span class="muted">{app.planning ? 'Planning…' : 'Nothing planned.'}</span>
 			{/each}
 		</div>
 	</details>

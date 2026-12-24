@@ -116,7 +116,7 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		if (!connected) return [1, 'connect to the printer (top bar).'];
 		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
 	}
-	if (!state.planSummary) return [2, 'press Re-plan.'];
+	if (!state.planSummary) return [2, 'wait while the tape is planned.'];
 	if (owedMeasurement(state))
 		return [
 			4,

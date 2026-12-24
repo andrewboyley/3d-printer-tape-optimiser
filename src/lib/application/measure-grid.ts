@@ -13,7 +13,7 @@ export const plannedGrid = (context: AppContext) =>
 	measurementGrid(context.store.state.settings, currentReach(context));
 
 /**
- * Probes the grid, records it and replans.
+ * Probes the grid and records it.
  *
  * @param context - Dependencies.
  * @param control - Abort and progress.

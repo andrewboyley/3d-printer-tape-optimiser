@@ -3,11 +3,10 @@ import { expect, test } from './support/test.ts';
 
 test('disconnected: commands are disabled and say why', async ({ page }) => {
 	await page.goto('/');
-	const commands = 'Home Park Grid Mesh Plan EdgeGo ScrewsKlipper Connect';
+	const commands = 'Home Park Grid Mesh EdgeGo ScrewsKlipper Connect';
 	for (const name of commands.split(' ')) await expect(page.locator(`#b${name}`)).toBeDisabled();
 	await expect(page.locator('#bEstop')).toBeEnabled();
 	await expect(page.locator('[data-why="bGrid bMesh bMeshFile"]')).toContainText('not connected');
-	await expect(page.locator('[data-why="bPlan"]')).toContainText('measure the bed first');
 	await expect(page.locator('#connText')).toHaveText('disconnected');
 	await expect(page.locator('#steps li.current')).toHaveText('1 Measure');
 	await expect(page.locator('#steps li.locked')).toHaveCount(3);

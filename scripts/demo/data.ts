@@ -9,6 +9,7 @@ import { exampleMeshText } from '../../src/lib/domain/example-mesh.ts';
 import { parseMeshText } from '../../src/lib/domain/mesh-text.ts';
 import { fitPlane, flatness, planeResidual } from '../../src/lib/domain/plane.ts';
 import { latticeGrid } from '../../src/lib/domain/sampling.ts';
+import { replan } from '../../src/lib/domain/session/fitting.ts';
 import { recordMeasurement } from '../../src/lib/domain/session/measurements.ts';
 import { overlaps, placePiece } from '../../src/lib/domain/session/pieces.ts';
 import {
@@ -64,7 +65,7 @@ function measure(state: SessionState) {
 	const rise = (point: Point) => predictedRise(state.placed, point, TRUE_MODEL);
 	const seen = surfaceOf(rise);
 	const measurement = { ...grid, takenAt: 0, heights: seen.heights, bedTemperature: 0 };
-	return { ...seen, state: recordMeasurement(state, 'grid', measurement).state };
+	return { ...seen, state: replan(recordMeasurement(state, 'grid', measurement).state) };
 }
 
 const stick = (state: SessionState, pieces: readonly Piece[]) =>

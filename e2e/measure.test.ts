@@ -21,12 +21,13 @@ test('measuring the grid probes every point and plans', async ({ page, printer }
 	expect(printer.probeCount).toBe(144);
 	await expect(page.locator('#steps li.current')).toHaveText('3 Place');
 	await expect(page.locator('#steps li')).toHaveCount(4);
-	await expect(page.locator('#bPlan')).toBeEnabled();
 	await expect(page.locator('#planStats')).toContainText('predicted');
+	await expect(page.getByRole('radio', { name: 'With all tape' })).toBeChecked();
+	await page.getByRole('radio', { name: 'Measured now' }).check();
 	await hoverMap(page, 120, 120);
 	await expect(page.locator('#readout')).toContainText(/height [+-]?\d/);
 
-	await page.getByRole('radio', { name: 'Predicted after planned tape' }).check();
+	await page.getByRole('radio', { name: 'With all tape' }).check();
 	await hoverMap(page, 121, 121);
 	await expect(page.locator('#readout')).toContainText(/predicted [+-]?\d/);
 });
@@ -42,7 +43,7 @@ test('a tape saving choice plans again and says what changed', async ({ page, pr
 	await page.getByRole('radio', { name: /^Least tape/ }).check();
 	await expect.poll(metres).toBeLessThan(before);
 	await expect(page.locator('#tapeChange')).toContainText('less tape');
-	await expect(page.locator('#planStale')).toBeEmpty();
+	await expect(page.locator('#planStatus')).toBeEmpty();
 });
 
 test('fewest pieces and no lengthwise cuts plan again', async ({ page, printer }) => {
@@ -78,25 +79,17 @@ test('a saved tape saving without a name is shown as it is', async ({ page }) =>
 	expect((await exportSession(page)).settings.tapeCost).toBe(25);
 });
 
-test('with tape placed a changed setting waits for Re-plan, also after a reload', async ({
-	page,
-	printer
-}) => {
+test('with tape placed a changed setting plans again and says so', async ({ page, printer }) => {
 	await connectAndHome(page, printer);
 	await measureGrid(page);
 	await placeNext(page);
 	const length = await page.locator('#tapeLength').innerText();
-	await openDetails(page.locator('details.sub:has(#s_tapeCost)'));
+	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
 	await page.getByRole('radio', { name: /^Least tape/ }).check();
-	const note = page.locator('#planStale');
-	await expect(note).toHaveText('Settings changed: re-plan to use them.');
-	await expect(page.locator('#tapeLength')).toHaveText(length);
-	await expect(page.locator('#tapeChange')).toBeEmpty();
-
-	await page.reload();
-	await expect(note).toHaveText('Settings changed: re-plan to use them.');
-	await page.locator('#bPlan').click();
-	await expect(note).toBeEmpty();
+	await expect(page.locator('#planStatus')).toContainText('have changed');
+	await expect(page.locator('#stripPanel')).toContainText('have changed');
+	await expect(page.locator('#tapeLength')).not.toHaveText(length);
+	await expect(page.locator('#placedList .piece')).toHaveCount(1);
 });
 
 test('an impossible value stays in the field with the reason under it', async ({ page }) => {
@@ -128,11 +121,10 @@ test('while measuring, other commands are blocked and it can be stopped', async 
 	await page.locator('#edgeL').fill('60');
 	await page.locator('#edgeF').fill('60');
 	await expect(page.locator('#bEdgeApply')).toBeEnabled();
-	await expect(page.locator('#bPlan')).toBeEnabled();
 	const release = printer.holdProbes();
 	await page.locator('#bGrid').click();
 	await expect(page.locator('#progress')).toHaveText('Grid: starting');
-	for (const name of 'Home Park Grid Mesh MeshFile Plan EdgeGo EdgeApply ScrewsKlipper Import Reset'.split(
+	for (const name of 'Home Park Grid Mesh MeshFile EdgeGo EdgeApply ScrewsKlipper Import Reset'.split(
 		' '
 	))
 		await expect(page.locator(`#b${name}`)).toBeDisabled();

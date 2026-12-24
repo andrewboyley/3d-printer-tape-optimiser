@@ -3,6 +3,7 @@ import { createAppContext } from '../application/context.ts';
 import { LocalStorageAdapter } from '../infrastructure/local-storage-adapter.ts';
 import { MoonrakerPrinter } from '../infrastructure/moonraker-printer.ts';
 import { SystemClock } from '../infrastructure/system-clock.ts';
+import { WorkerPlanner } from '../infrastructure/worker-planner.ts';
 import { HOSTED } from './hosted.ts';
 import { AppState } from './state/app-state.svelte.ts';
 import { LogBook } from './state/log-book.svelte.ts';
@@ -18,6 +19,7 @@ export function createUi(): Ui {
 		storage: new LocalStorageAdapter(localStorage),
 		clock: new SystemClock(),
 		notices: log,
+		planner: new WorkerPlanner(),
 		capabilities: { printerControl: !HOSTED }
 	});
 	const app = new AppState(context, log);

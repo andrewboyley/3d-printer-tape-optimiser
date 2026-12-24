@@ -10,7 +10,7 @@
 	const selected = $derived(map.selected);
 </script>
 
-<div id="stepper" hidden={!app.groups.all.length}>
+<div id="stepper" hidden={!app.groups.all.length && !app.planning}>
 	<button
 		id="bPrev"
 		aria-label="Previous strip"
@@ -20,7 +20,7 @@
 		◀
 	</button>
 	<span id="stepTxt" aria-live="polite" title="The strip selected on the map">
-		{stepperText(app.groups, selected)}
+		{app.groups.all.length ? stepperText(app.groups, selected) : 'Planning…'}
 	</span>
 	<button
 		id="bNext"

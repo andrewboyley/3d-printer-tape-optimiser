@@ -21,7 +21,8 @@
 	);
 </script>
 
-{#if app.groups.all.length}
+<!-- Kept while the first plan is made, so that its arrival does not move the map. -->
+{#if app.groups.all.length || app.planning}
 	<section
 		id="stripPanel"
 		aria-label="Selected strip"
@@ -33,8 +34,10 @@
 				<button
 					id="bSelPlaced"
 					class={[selected.key === next?.key && !app.tracker.measureNow && 'primary']}
-					disabled={app.busy}
-					title="Records that you have stuck this strip on"
+					disabled={app.busy || app.outdated}
+					title={app.outdated
+						? 'Unavailable until the new plan is there: this strip may change'
+						: 'Records that you have stuck this strip on'}
 					onclick={() => map.place(selected)}
 				>
 					{placeButtonText(selected)}
@@ -61,7 +64,17 @@
 			{/if}
 			<UnmarkAllButton id="bSelUnmarkAll" />
 		</div>
-		{#if !next}
+		{#if app.outdated}
+			<div class="next now">
+				{app.planFailure
+					? 'This plan is out of date: see step 2.'
+					: 'Old plan: wait for the new one.'}
+			</div>
+		{:else if app.stripsChanged}
+			<div class="next now">The strips to place have changed: check any you have cut.</div>
+		{:else if !next && app.planning}
+			<span class="muted">Planning the tape…</span>
+		{:else if !next}
 			<div class="next">{pending ? 'All strips placed. ' : ''}Next: {app.tracker.next}</div>
 		{:else if app.tracker.measureNow}
 			<div class="next now">Next: measure again before adding more.</div>

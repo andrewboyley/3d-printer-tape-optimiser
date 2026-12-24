@@ -27,6 +27,15 @@
 		children?: Snippet;
 	} = $props();
 
+	/** Set while what this button started is still going on. */
+	let working = $state(false);
+	function click() {
+		const started = onclick();
+		if (!(started instanceof Promise)) return;
+		working = true;
+		void started.finally(() => (working = false));
+	}
+
 	// A button keeps or lacks its caption for life, so joining once is enough.
 	// svelte-ignore state_referenced_locally
 	if (caption)
@@ -49,7 +58,8 @@
 	disabled={!!why}
 	title={why || hint}
 	aria-describedby={why && hint ? `${id}Hint` : undefined}
-	{onclick}
+	aria-busy={working || undefined}
+	onclick={click}
 >
 	{#if children}{@render children()}{:else}{caption}{/if}
 </button>

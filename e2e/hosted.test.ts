@@ -1,6 +1,6 @@
 /** @module The public hosted build: nothing that talks to a printer. */
 import { readFile } from 'node:fs/promises';
-import { bedCard, openDetails, sessionCard } from './support/app.ts';
+import { bedCard, openDetails, sessionCard, readExample } from './support/app.ts';
 import { unexplained } from './support/hints.ts';
 import { expect, test } from './support/test.ts';
 
@@ -55,8 +55,7 @@ test('the 3D view works under the policy', async ({ page }) => {
 		)
 	);
 	await page.goto('/');
-	await page.locator('#bMeshExample').click();
-	await page.locator('#bMeshRead').click();
+	await readExample(page);
 	await page.getByRole('radio', { name: '3D', exact: true }).check();
 	await expect(page.locator('#bed3d')).toHaveAttribute('data-ready');
 	await expect(page.locator('.bed3d .number').first()).toBeVisible();

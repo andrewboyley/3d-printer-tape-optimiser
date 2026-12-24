@@ -19,8 +19,10 @@ const MESH = file([
 	[0, 0.1, 0]
 ]);
 
-const importText = (context: AppContext, text: string, answers?: MeshAnswers) =>
+const importText = async (context: AppContext, text: string, answers?: MeshAnswers) => {
 	importMesh(context, previewMesh(context, text), { bedTemperature: 60, ...answers });
+	await context.planning.settled();
+};
 
 const rows = (size: number) => Array(size).fill(Array(size).fill('0.1').join(' '));
 const bilinear = (size: number) =>
@@ -63,10 +65,10 @@ describe('previewMesh', () => {
 		});
 	});
 
-	it('reuses the area of the last mesh only for the same size', () => {
+	it('reuses the area of the last mesh only for the same size', async () => {
 		const { context } = createHarness();
 		const area: MeshAnswers = { meshMin: [15, 20], meshMax: [205, 195] };
-		importText(context, bilinear(5), area);
+		await importText(context, bilinear(5), area);
 		expect(previewMesh(context, bilinear(5)).defaultArea).toEqual(area);
 		expect(previewMesh(context, prusa).defaultArea?.meshMin).toEqual([24, 6]);
 	});
@@ -93,10 +95,10 @@ describe('missingAnswers', () => {
 });
 
 describe('importMesh', () => {
-	it('records and plans without a printer', () => {
+	it('records and plans without a printer', async () => {
 		const { context, printer, log } = createHarness();
 		printer.disconnect();
-		importText(context, MESH, { source: 'printer.cfg' });
+		await importText(context, MESH, { source: 'printer.cfg' });
 		const [measurement] = context.store.state.measurements;
 		expect(measurement).toMatchObject({
 			columns: 3,
@@ -110,10 +112,10 @@ describe('importMesh', () => {
 		expect(log[0]).toContain('imported mesh "t": 3×3 points');
 	});
 
-	it('records the temperature entered, not what the printer is set to now', () => {
+	it('records the temperature entered, not what the printer is set to now', async () => {
 		const { context, printer } = createHarness();
 		printer.currentStatus.bedTarget = 100;
-		importText(context, MESH, { bedTemperature: 0 });
+		await importText(context, MESH, { bedTemperature: 0 });
 		expect(context.store.state.measurements[0].bedTemperature).toBe(0);
 	});
 
@@ -125,59 +127,60 @@ describe('importMesh', () => {
 		expect(context.store.state.measurements).toEqual([]);
 	});
 
-	it('suggests the temperature of the last measurement, but never a 0', () => {
+	it('suggests the temperature of the last measurement, but never a 0', async () => {
 		const { context } = createHarness();
 		expect(previewMesh(context, MESH).defaultBedTemperature).toBeUndefined();
-		importText(context, MESH, { bedTemperature: 65 });
+		await importText(context, MESH, { bedTemperature: 65 });
 		expect(previewMesh(context, MESH).defaultBedTemperature).toBe(65);
 		// Older versions recorded 0 for every pasted mesh without asking.
-		importText(context, MESH, { bedTemperature: 0 });
+		await importText(context, MESH, { bedTemperature: 0 });
 		const preview = previewMesh(context, MESH);
 		expect(preview.defaultBedTemperature).toBeUndefined();
 		expect(preview.missing).toContain('bedTemperature');
 	});
 
-	it('asks nothing about the example and suggests nothing from it', () => {
+	it('asks nothing about the example and suggests nothing from it', async () => {
 		const { context } = createHarness();
 		const example = exampleMeshText(context.store.state.settings);
 		const preview = previewMesh(context, example);
 		expect(preview.missing).toEqual([]);
 		importMesh(context, preview);
+		await context.planning.settled();
 		expect(context.store.state.measurements[0].bedTemperature).toBe(0);
 		expect(previewMesh(context, MESH).defaultBedTemperature).toBeUndefined();
 	});
 
-	it('does not learn from tape between meshes at different temperatures', () => {
+	it('does not learn from tape between meshes at different temperatures', async () => {
 		const { context, log } = createHarness();
-		importText(context, MESH);
+		await importText(context, MESH);
 		placeStrip(context, context.store.state.planned[0].id);
-		importText(context, MESH, { bedTemperature: 61 });
+		await importText(context, MESH, { bedTemperature: 61 });
 		expect(context.store.state.rounds).toEqual([]);
 		expect(log.join()).toContain('Temperature differs');
 	});
 
-	it('rejects a mesh that is too small and records nothing', () => {
+	it('rejects a mesh that is too small and records nothing', async () => {
 		const { context } = createHarness();
-		expect(() => importText(context, file([[0, 0]]))).toThrow('at least 3×3');
+		await expect(importText(context, file([[0, 0]]))).rejects.toThrow('at least 3×3');
 		expect(context.store.state.measurements).toEqual([]);
 	});
 
-	it('takes the area and row order a plain grid does not say', () => {
+	it('takes the area and row order a plain grid does not say', async () => {
 		const { context } = createHarness();
 		const grid = '0 0 0\n0 0 0\n0.3 0.2 0.1';
 		const area = { meshMin: [20, 30], meshMax: [200, 190] } as const;
-		expect(() => importText(context, grid)).toThrow('where the mesh points are');
-		expect(() => importText(context, grid, { meshMin: [20, 30], meshMax: [20, 190] })).toThrow(
-			'maximum must be above'
-		);
-		expect(() => importText(context, grid, { meshMin: [20, 30], meshMax: [200, NaN] })).toThrow(
-			'maximum must be above'
-		);
-		expect(() => importText(context, grid, { meshMin: [20, 30], meshMax: [200, 190] })).toThrow(
-			'front or the back'
-		);
+		await expect(importText(context, grid)).rejects.toThrow('where the mesh points are');
+		await expect(
+			importText(context, grid, { meshMin: [20, 30], meshMax: [20, 190] })
+		).rejects.toThrow('maximum must be above');
+		await expect(
+			importText(context, grid, { meshMin: [20, 30], meshMax: [200, NaN] })
+		).rejects.toThrow('maximum must be above');
+		await expect(
+			importText(context, grid, { meshMin: [20, 30], meshMax: [200, 190] })
+		).rejects.toThrow('front or the back');
 		expect(context.store.state.measurements).toEqual([]);
-		importText(context, grid, {
+		await importText(context, grid, {
 			meshMin: [...area.meshMin],
 			meshMax: [...area.meshMax],
 			frontRowFirst: false
@@ -192,7 +195,7 @@ describe('importMesh', () => {
 	it('is refused while busy', async () => {
 		const { context } = createHarness();
 		const running = context.activity.run(async () => {});
-		expect(() => importText(context, MESH)).toThrow('Busy');
+		await expect(importText(context, MESH)).rejects.toThrow('Busy');
 		await running;
 	});
 });

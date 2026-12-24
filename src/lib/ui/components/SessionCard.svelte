@@ -29,10 +29,13 @@
 	async function load() {
 		const chosen = file.files?.[0];
 		if (chosen)
-			await app.run(async (context) => {
-				importSession(context, await chosen.text());
-				discardViewState();
-			});
+			await app.run(
+				async (context) => {
+					importSession(context, await chosen.text());
+					discardViewState();
+				},
+				{ doing: 'Reading the file…' }
+			);
 		file.value = '';
 	}
 
