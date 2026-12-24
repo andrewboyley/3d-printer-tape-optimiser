@@ -468,8 +468,10 @@
 			<p>
 				Unless you turn off <b>Let screws remove tilt</b>, the plan leaves tilt to the screws. Turn
 				them before taping, then measure again. If at least three screws are known, the fitted plane
-				<i>p</i> is turned into screw adjustments. The first screw is the reference and is never turned;
-				the others are brought level with it.
+				<i>p</i> is turned into screw adjustments. One screw, the reference (★), is left alone and the
+				others are brought level with it. The app chooses the one that needs the least turning of the
+				others in total; a tie goes to the smallest single turn, then to the screw listed first. Any choice
+				removes the same tilt, but changes how high the bed ends up.
 			</p>
 			{@render formula(
 				eq.screws,

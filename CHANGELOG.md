@@ -50,7 +50,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The demo at the top of the README is a motion graphic of a warped bed being measured, taped and
   measured again, instead of a screen recording.
 - Planning is several times faster, with the same plans.
-- The top levelling screw is the reference, marked ★; ▲ and ▼ choose it instead of a radio button.
+- The app chooses the levelling screw to leave alone from your measurement, so that turning the others
+  takes the least work, and marks it ★. The screws can be listed in any order.
 - A fitted tape model stays close to your starting guesses when measurements are noisy, and a
   comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
 - "How it works and sources" moved from a card in the app to its own page, `/help`.

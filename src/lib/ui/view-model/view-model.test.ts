@@ -31,7 +31,7 @@ import {
 	screwTweaks,
 	tiltLeftOut
 } from './reports.ts';
-import { needsRulerCheck, toRows, toScrews, withNewRow } from './screw-rows.ts';
+import { needsRulerCheck, referenceRow, toRows, toScrews, withNewRow } from './screw-rows.ts';
 import { progressOf } from './steps.ts';
 import {
 	describeStrip,
@@ -291,9 +291,41 @@ describe('session figures', () => {
 		const settings = { ...state.settings, screws };
 		expect(Number(tiltLeftOut(tilted))).toBeGreaterThan(0.1);
 		expect(tiltLeftOut({ ...tilted, settings })).toBe('');
-		expect(screwTweaks({ ...tilted, settings })).toHaveLength(2);
+		expect(screwTweaks({ ...tilted, settings })).toHaveLength(3);
 		const inputs = { ...state.planSummary!.inputs, allowTilt: false };
 		expect(tiltLeftOut({ ...tilted, planSummary: { ...state.planSummary!, inputs } })).toBe('');
+	});
+
+	it('marks a screw to leave alone only once the bed is measured', async () => {
+		const screws = [
+			{ name: 'low', x: 20, y: 20 },
+			{ name: 'high', x: 200, y: 20 },
+			{ name: 'mid', x: 100, y: 200 }
+		];
+		const unmeasured = createSession();
+		unmeasured.settings = { ...unmeasured.settings, screws };
+		expect(referenceRow(unmeasured, toRows(screws))).toBe(-1);
+
+		const state = await measured();
+		const latest = state.measurements.at(-1)!;
+		const tilted = {
+			...state,
+			settings: { ...state.settings, screws },
+			measurements: [{ ...latest, heights: latest.points.map(([x]) => x / 1000) }],
+			placed: []
+		};
+		expect(referenceRow(tilted, toRows(screws))).toBe(2);
+		expect(screwTweaks(tilted).filter((line) => line.includes('★'))).toEqual([
+			expect.stringMatching(/^mid /)
+		]);
+		// A name saved with spaces around it, as older files may hold, is still marked.
+		const spaced = screws.map((screw) => ({ ...screw, name: ` ${screw.name} ` }));
+		const older = { ...tilted, settings: { ...tilted.settings, screws: spaced } };
+		expect(referenceRow(older, toRows(spaced))).toBe(2);
+		// A row still being typed does not unmark the screw the turns list names.
+		expect(referenceRow(tilted, withNewRow(toRows(screws)))).toBe(2);
+		// Rows that no longer line up with the saved screws mark nothing rather than the wrong one.
+		expect(referenceRow(tilted, withNewRow(toRows(screws.slice(1))))).toBe(-1);
 	});
 
 	it('walks the step tracker', async () => {

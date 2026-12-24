@@ -12,9 +12,10 @@ import {
 	tapeModelOf,
 	type SessionState
 } from '../../domain/session/state.ts';
+import { MIN_SCREWS_FOR_TILT } from '../../domain/screws.ts';
 import { predictedRise } from '../../domain/tape-model.ts';
+import { TERMS } from '../hints.ts';
 
-const MIN_SCREWS_FOR_TILT = 3;
 /** Less tilt than this over the measured area, in mm, is not worth a message. */
 const TILT_WORTH_SAYING = 0.02;
 
@@ -89,13 +90,12 @@ export function fitRows(state: SessionState): FitRow[] {
  * @returns The screw turns the plan assumes, one line each; empty unless tilt may be removed.
  */
 export function screwTweaks(state: SessionState): string[] {
-	if (!tiltAssumed(state) || state.settings.screws.length < MIN_SCREWS_FOR_TILT) return [];
-	return (screwPlan(state) ?? [])
-		.slice(1)
-		.map(
-			({ name, rise, direction, degrees }) =>
-				`${name}: ${rise > 0 ? 'raise' : 'lower'} ${formatHeight(Math.abs(rise))} mm = ${direction} from above, ${degrees}°`
-		);
+	if (!tiltAssumed(state)) return [];
+	return (screwPlan(state) ?? []).map(({ name, rise, direction, degrees, reference }) =>
+		reference
+			? `${name} ★ ${TERMS.leaveScrew}`
+			: `${name}: ${rise > 0 ? 'raise' : 'lower'} ${formatHeight(Math.abs(rise))} mm = ${direction} from above, ${degrees}°`
+	);
 }
 
 /** What the plan on screen assumed, even if the setting has changed since. */
