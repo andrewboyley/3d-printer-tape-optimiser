@@ -143,7 +143,7 @@ beds 10 saved up to 17% of the tape and cost less than 0.002 mm of RMS; from abo
 clearly less flat.
 
 The app plans by itself, in a background thread, whenever the plan could come out differently: after a
-measurement or line scan, when a setting the plan uses changes, when the position of a placed strip is
+measurement, when a setting the plan uses changes, when the position of a placed strip is
 corrected, when a strip goes back that the plan counted as stuck on, and when a saved session has no
 plan or an old one. Placing or unmarking strips as planned changes nothing. Tape already placed keeps its
 numbers, and the app says when the strips still to place have changed, in case you have cut them.

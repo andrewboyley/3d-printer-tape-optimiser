@@ -1,6 +1,6 @@
 /** @module Planning by itself: the page stays responsive, says what it is doing and shows the result. */
 import type { Page } from '@playwright/test';
-import { connectAndHome, importText, openDetails } from './support/app.ts';
+import { connectAndHome, importText, openDetails, readExample } from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
@@ -29,7 +29,7 @@ const holdPlanning = (page: Page) =>
 const release = (page: Page) =>
 	page.evaluate(() => (window as never as { release(): void }).release());
 
-async function readExample(page: Page) {
+async function readMesh(page: Page) {
 	await page.locator('#bMeshExample').click();
 	await page.locator('#bMeshRead').click();
 }
@@ -39,7 +39,7 @@ test('the mesh is shown at once, then that it is planning, then the prediction',
 }) => {
 	await holdPlanning(page);
 	await page.goto('/');
-	await readExample(page);
+	await readMesh(page);
 	await expect(rows(page)).toHaveCount(1);
 	await expect(busy(page)).toHaveText('Planning the tape…');
 	await expect(page.getByRole('button', { name: 'Stop after current point' })).toBeHidden();
@@ -57,7 +57,6 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 }) => {
 	await page.goto('/');
 	await readExample(page);
-	await expect(page.locator('#tapeLength')).toBeVisible();
 	await view(page, 'Measured now').check();
 	await page.locator('#bSelStart').click();
 	await page.locator('#bSelPlaced').click();
@@ -72,7 +71,7 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 		};
 		Object.assign(window, { release: () => held.splice(0).forEach((send) => send()) });
 	});
-	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
 	await page.getByRole('radio', { name: /^Least tape/ }).check();
 	await expect(busy(page)).toHaveText('Planning the tape…');
 	await expect(page.locator('#stripPanel')).toContainText('Old plan');
@@ -86,6 +85,23 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 	await expect(page.locator('#stripPanel')).toContainText('have changed');
 	await expect(page.locator('#mapHint')).toBeEmpty();
 	await expect(view(page, 'With all tape')).toBeChecked();
+});
+
+test('the placed tape view draws the placed strips and the next, and any selected', async ({
+	page
+}) => {
+	await page.goto('/');
+	await importText(page, OVERLAPPING);
+	const drawn = async () =>
+		JSON.parse((await page.locator('#bed').getAttribute('data-labels'))!).strips.length;
+	await expect.poll(drawn).toBe(4);
+	await view(page, 'With placed tape').check();
+	await expect.poll(drawn).toBe(2);
+	// Stepping reaches the hidden strips too, without leaving the view.
+	await page.locator('#bNext').click();
+	await page.locator('#bNext').click();
+	await expect.poll(drawn).toBe(3);
+	await expect(view(page, 'With placed tape')).toBeChecked();
 });
 
 test('a saved session without its plan plans on load', async ({ page }) => {
@@ -105,7 +121,7 @@ test('without a working worker it says so and plans on the page', async ({ page 
 		};
 	});
 	await page.goto('/');
-	await readExample(page);
+	await readMesh(page);
 	await expect(page.locator('#tapeLength')).toBeVisible();
 	await expect(page.locator('#log')).toContainText('Planning on the page instead');
 });

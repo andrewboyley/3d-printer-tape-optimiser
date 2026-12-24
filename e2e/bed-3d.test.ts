@@ -1,6 +1,6 @@
 /** @module The 3D view of the bed. WebGL cannot be queried, so this reads the canvas's `data-*`. */
 import type { Page } from '@playwright/test';
-import { bedCard, clickMap, importText, openDetails } from './support/app.ts';
+import { bedCard, clickMap, importText, openDetails, readExample } from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
@@ -48,6 +48,7 @@ test('the build ships the licences of its bundled packages', async ({ request })
 
 test('switches to 3D and back, and shows what each mode shows', async ({ page }) => {
 	await importText(page, OVERLAPPING);
+	await option(page, 'Measured now').check();
 	// Its own switch by the heading, apart from the choice of what to colour by.
 	const toggle = page.locator('#mapCard .head').getByRole('radiogroup', { name: 'Map or 3D view' });
 	await expect(toggle.getByRole('radio')).toHaveCount(2);
@@ -79,8 +80,7 @@ test('switches to 3D and back, and shows what each mode shows', async ({ page })
 test('predicted heights already include the planned strips, which then lie flat', async ({
 	page
 }) => {
-	await page.locator('#bMeshExample').click();
-	await page.locator('#bMeshRead').click();
+	await readExample(page);
 	await expect(option(page, 'With all tape')).toBeChecked();
 	await option(page, 'Measured now').check();
 	await show3d(page);
@@ -211,8 +211,7 @@ test.describe('phone', () => {
 	test('every label stays whole inside the view, also after turning and zooming', async ({
 		page
 	}) => {
-		await page.locator('#bMeshExample').tap();
-		await page.locator('#bMeshRead').tap();
+		await readExample(page);
 		await show3d(page);
 		const check = async () => {
 			const { count, out } = await clipped(page);
@@ -228,8 +227,7 @@ test.describe('phone', () => {
 	});
 
 	test('with a strip selected only its number is shown', async ({ page }) => {
-		await page.locator('#bMeshExample').tap();
-		await page.locator('#bMeshRead').tap();
+		await readExample(page);
 		await show3d(page);
 		const numbers = page.locator('.bed3d .number');
 		expect(await numbers.count()).toBeGreaterThan(5);

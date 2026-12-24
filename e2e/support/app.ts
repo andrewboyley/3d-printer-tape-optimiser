@@ -41,6 +41,13 @@ export async function placeNext(page: Page): Promise<void> {
 	await page.keyboard.press('Escape');
 }
 
+/** Records the example mesh and waits for its plan. */
+export async function readExample(page: Page): Promise<void> {
+	await page.locator('#bMeshExample').click();
+	await page.locator('#bMeshRead').click();
+	await expect(page.locator('#tapeLength')).toBeVisible();
+}
+
 export async function importText(page: Page, text: string): Promise<void> {
 	await page.locator('#fImport').setInputFiles({
 		name: 'session.json',

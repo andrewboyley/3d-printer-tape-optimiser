@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickMap, hoverMap, importText, placeNext } from './support/app.ts';
+import { clickMap, hoverMap, importText, placeNext, readExample } from './support/app.ts';
 import { CROSSED_GUIDE, OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
@@ -163,8 +163,7 @@ test('strips are marked placed by the map only, and come off from the top down',
 
 test('one layer peeled off a stack goes back into the plan', async ({ page }) => {
 	await page.reload();
-	await page.locator('#bMeshExample').click();
-	await page.locator('#bMeshRead').click();
+	await readExample(page);
 	const planned = page.locator('#plannedList .piece');
 	const peel = page.getByRole('button', { name: /^Peeled off/ });
 	const stack = planned.filter({ hasText: '2 layers stacked' }).first();

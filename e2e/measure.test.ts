@@ -28,6 +28,8 @@ test('measuring the grid probes every point and plans', async ({ page, printer }
 	);
 	await expect(page.locator('#bLineBefore')).toBeEnabled();
 	await expect(page.locator('#bLineAfter')).toBeDisabled();
+	await expect(page.getByRole('radio', { name: 'With all tape' })).toBeChecked();
+	await page.getByRole('radio', { name: 'Measured now' }).check();
 	await hoverMap(page, 120, 120);
 	await expect(page.locator('#readout')).toContainText(/height [+-]?\d/);
 
@@ -66,7 +68,7 @@ test('with tape placed a changed setting plans again and says so', async ({ page
 	await measureGrid(page);
 	await placeNext(page);
 	const length = await page.locator('#tapeLength').innerText();
-	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
 	await page.getByRole('radio', { name: /^Least tape/ }).check();
 	await expect(page.locator('#planStatus')).toContainText('have changed');
 	await expect(page.locator('#stripPanel')).toContainText('have changed');
