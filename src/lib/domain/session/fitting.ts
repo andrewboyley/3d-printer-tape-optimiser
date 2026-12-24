@@ -99,7 +99,7 @@ export function planDue(state: SessionState): boolean {
  * @param settings - Holds the entered tape figures.
  * @returns The lowest and highest h and ℓ a measurement is believed to show.
  */
-export const fitLimits = ({ tapeHeight, bridgingLength }: Settings) => ({
+const fitLimits = ({ tapeHeight, bridgingLength }: Settings) => ({
 	height: HEIGHT_LIMITS.map((factor) => factor * tapeHeight),
 	bridgingLength: BRIDGING_LIMITS.map((factor) => factor * bridgingLength)
 });

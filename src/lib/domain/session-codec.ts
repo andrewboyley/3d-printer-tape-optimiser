@@ -23,7 +23,7 @@ import { migrateLegacyScrews } from './session-migration.ts';
 import { assertSessionFile, type SessionFile } from './session-schema.ts';
 
 /** Stored name of every setting. */
-export const SETTING_KEYS: Readonly<Record<keyof Settings, string>> = {
+const SETTING_KEYS: Readonly<Record<keyof Settings, string>> = {
 	host: 'host',
 	geometryKnown: 'geomSet',
 	bedWidth: 'BW',
