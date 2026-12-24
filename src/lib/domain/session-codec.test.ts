@@ -56,6 +56,7 @@ describe('session files', () => {
 		['a missing coordinate', broken((f) => (f.placed[0].x1 = null))],
 		['a zero step', broken((f) => (f.settings.step = 0))],
 		['a negative tape cost', broken((f) => (f.settings.tapeCost = -1))],
+		['a negative piece cost', broken((f) => (f.settings.pieceCost = -1))],
 		[
 			'markup in a screw name',
 			broken((f) => (f.settings.screws = [{ name: '<img>', x: 1, y: 1 }]))
@@ -63,6 +64,24 @@ describe('session files', () => {
 		['an unknown round kind', broken((f) => (f.rounds[0].kind = 'x'))]
 	])('rejects %s', (_, text) => {
 		expect(() => decodeSessionFile(text)).toThrow('Not a tape session');
+	});
+
+	it('keeps the piece price and the lengthwise cuts, and defaults them for older files', () => {
+		const set = broken((f) => Object.assign(f.settings, { pieceCost: 5, halfWidth: false }));
+		const { state } = decodeSessionFile(set);
+		expect(state.settings).toMatchObject({ pieceCost: 5, allowHalfWidth: false });
+		expect(JSON.parse(encodeSession(state)).settings).toMatchObject({
+			pieceCost: 5,
+			halfWidth: false
+		});
+		const older = broken((f) => {
+			delete f.settings.pieceCost;
+			delete f.settings.halfWidth;
+		});
+		expect(decodeSessionFile(older).state.settings).toMatchObject({
+			pieceCost: 0,
+			allowHalfWidth: true
+		});
 	});
 
 	it('still opens values that could no longer be entered', () => {

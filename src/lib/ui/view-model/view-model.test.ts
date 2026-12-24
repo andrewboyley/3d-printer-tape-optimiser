@@ -1,7 +1,8 @@
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
 import { measureGrid } from '../../application/measure-grid.ts';
-import { placeStrip } from '../../application/pieces.ts';
+import { placeStrip, planTape } from '../../application/pieces.ts';
+import { updateSettings } from '../../application/session-files.ts';
 import { createHarness } from '../../application/testing/harness.ts';
 import { createSession, type SessionState } from '../../domain/session/state.ts';
 import { NO_PRINTER } from '../../application/capabilities.ts';
@@ -20,7 +21,14 @@ import {
 	placeGuideLabel
 } from './map-geometry.ts';
 import { printerSummary } from './printer-summary.ts';
-import { fitRows, measurementRows, screwTweaks, tiltLeftOut } from './reports.ts';
+import {
+	fitRows,
+	measurementRows,
+	planChange,
+	planFigures,
+	screwTweaks,
+	tiltLeftOut
+} from './reports.ts';
 import { needsRulerCheck, toRows, toScrews, withNewRow } from './screw-rows.ts';
 import { progressOf } from './steps.ts';
 import {
@@ -437,5 +445,23 @@ describe('arrow keys', () => {
 		expect(keys.map((key) => stepDirection(press(key)))).toEqual([1, 1, -1, -1, undefined]);
 		expect(stepDirection(press('ArrowRight', true))).toBeUndefined();
 		expect(stepDirection(press('ArrowRight', false, true))).toBeUndefined();
+	});
+});
+
+describe('what a tape saving changed', () => {
+	it('counts the pieces, also for the lengthwise cuts, and ignores other changes', async () => {
+		const { context } = createHarness();
+		await measureGrid(context);
+		const figures = () => planFigures(context.store.state);
+		const change = (patch: Parameters<typeof updateSettings>[1]) => {
+			const before = figures();
+			updateSettings(context, patch);
+			planTape(context);
+			return planChange(before, figures());
+		};
+		expect(change({ pieceCost: 5 })).toMatch(/\d+ fewer pieces?/);
+		expect(change({ pieceCost: 0 })).toMatch(/\d+ more pieces?/);
+		expect(change({ allowHalfWidth: false })).toContain('Compared with the plan before');
+		expect(change({ pieceCost: 5, maxLayers: 1 })).toBe('');
 	});
 });

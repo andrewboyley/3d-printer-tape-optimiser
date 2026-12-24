@@ -1,7 +1,7 @@
 /**
  * @module Chooses which strips to add: greedy matching pursuit over every buildable strip, followed by
  * swap refinement, minimising the sum of squares of the non-flat part of the surface plus a price for
- * the tape used.
+ * the tape used and, if asked for, one for each piece to cut and stick.
  */
 import { LayerCoverage } from './layer-coverage.ts';
 import { dot } from './linear-algebra.ts';
@@ -12,6 +12,7 @@ import {
 	type Flatness,
 	type PlaneFreedom
 } from './plane.ts';
+import { ScoreTable } from './score-table.ts';
 import { buildStripCandidates } from './strip-candidates.ts';
 import { decayRate, stepResponse, tapeResponse } from './tape-model.ts';
 import type { Point, Rect, Strip, TapeModel } from './types.ts';
@@ -33,6 +34,9 @@ export interface PlanOptions extends TapeModel {
 	 * covered. 0 ignores how much tape is used.
 	 */
 	tapeCost: number;
+	/** Extra improvement every piece has to bring, in units of the noise threshold. 0 for none. */
+	pieceCost: number;
+	allowHalfWidth: boolean;
 	region: Rect;
 }
 
@@ -49,6 +53,8 @@ export interface Plan {
 
 const MAX_SWAP_PASSES = 3;
 const IMPROVEMENT_TOLERANCE = 1e-12;
+/** Far above the rounding difference between the two ways of scoring, far below any real gain. */
+const SCREEN_TOLERANCE = 1e-9;
 
 interface Candidate {
 	strip: Required<Strip>;
@@ -63,7 +69,7 @@ interface Chosen {
 
 interface Scored {
 	candidate: Candidate;
-	/** Change of the sum of squares plus the price of the tape if added; negative is better. */
+	/** Change of the sum of squares plus the price of the tape and piece if added; negative is better. */
 	change: number;
 }
 
@@ -97,6 +103,9 @@ export function planStrips(
 
 const area = (rect: Rect): number => (rect.x1 - rect.x0) * (rect.y1 - rect.y0);
 
+const isGrid = (points: readonly Point[]): boolean =>
+	new Set(points.map(([x]) => x)).size * new Set(points.map(([, y]) => y)).size <= points.length;
+
 /** Mutable state of one planning run. */
 class StripSearch {
 	readonly chosen: Chosen[] = [];
@@ -104,11 +113,15 @@ class StripSearch {
 	private readonly basis: Float64Array[];
 	private readonly coverage: LayerCoverage;
 	private readonly candidates: Candidate[];
+	/** Only for points on a grid; others are scored one candidate at a time. */
+	private readonly table: ScoreTable | null;
 	private readonly edgeCaches = [new Map<number, Float64Array>(), new Map<number, Float64Array>()];
 	private readonly response: Float64Array;
 	private readonly worthwhile: number;
 	/** Sum of squares that one mm² of tape has to earn. */
 	private readonly price: number;
+	/** Sum of squares that one piece has to earn. */
+	private readonly piecePrice: number;
 
 	constructor(
 		private readonly points: readonly Point[],
@@ -121,12 +134,21 @@ class StripSearch {
 		this.response = new Float64Array(points.length);
 		this.worthwhile = points.length * options.noise * options.noise;
 		this.price = (options.tapeCost * this.worthwhile) / (options.bedWidth * options.bedDepth);
+		this.piecePrice = options.pieceCost * this.worthwhile;
 		this.coverage = new LayerCoverage(options.bedWidth, options.bedDepth, options.maxLayers);
 		for (const strip of existing) this.coverage.add(this.coverage.cellsUnder(strip));
 		this.candidates = buildStripCandidates(options).map((strip) => ({
 			strip,
 			cells: this.coverage.cellsUnder(strip)
 		}));
+		this.table = isGrid(points)
+			? new ScoreTable(
+					points,
+					this.candidates.map((candidate) => candidate.strip),
+					this.basis,
+					options.bridgingLength
+				)
+			: null;
 	}
 
 	get candidateCount(): number {
@@ -162,7 +184,9 @@ class StripSearch {
 	private swap(index: number): boolean {
 		const current = this.chosen[index];
 		const errorWithCurrent =
-			dot(this.residual, this.residual) + this.price * area(current.candidate.strip);
+			dot(this.residual, this.residual) +
+			this.price * area(current.candidate.strip) +
+			this.piecePrice;
 		this.withdraw(current);
 		const errorWithout = dot(this.residual, this.residual);
 		const best = this.best(-Infinity);
@@ -197,37 +221,76 @@ class StripSearch {
 			this.residual[i] += sign * this.options.height * effect[i];
 	}
 
-	/** Best candidate that lowers the sum of squares by more than `minimumGain`: 2h<e,Pr> + h²|Pr|². */
+	/**
+	 * Best candidate that lowers the sum of squares by more than `minimumGain`. With a table, only
+	 * those it estimates as good as its best are scored point by point, which settles ties and
+	 * rounding.
+	 */
 	private best(minimumGain: number): Scored | null {
-		const { height } = this.options;
-		const { residual, response } = this;
+		const { estimates, lowest } = this.estimate(-minimumGain);
 		let best: Candidate | null = null;
 		let bestChange = -minimumGain;
-		for (const candidate of this.candidates) {
-			const { x0, x1, y0, y1 } = candidate.strip;
-			const left = this.edgeResponse(x0, 0);
-			const right = this.edgeResponse(x1, 0);
-			const front = this.edgeResponse(y0, 1);
-			const back = this.edgeResponse(y1, 1);
-			let correlation = 0;
-			for (let i = 0; i < residual.length; i++) {
-				response[i] = (left[i] - right[i]) * (front[i] - back[i]);
-				correlation += residual[i] * response[i];
-			}
-			if (correlation >= 0) continue;
-			let norm = dot(response, response);
-			for (const vector of this.basis) {
-				const along = dot(vector, response);
-				norm -= along * along;
-			}
-			const change =
-				2 * height * correlation + height * height * norm + this.price * area(candidate.strip);
-			if (change < bestChange && this.coverage.hasRoomFor(candidate.cells)) {
+		for (let j = 0; j < this.candidates.length; j++) {
+			if (estimates && estimates[j] > lowest + SCREEN_TOLERANCE) continue;
+			const candidate = this.candidates[j];
+			if (!this.coverage.hasRoomFor(candidate.cells)) continue;
+			const change = this.change(candidate);
+			if (change < bestChange) {
 				bestChange = change;
 				best = candidate;
 			}
 		}
 		return best ? { candidate: best, change: bestChange } : null;
+	}
+
+	/** The table's score of every candidate, and the lowest of a usable one below `limit`. */
+	private estimate(limit: number): { estimates: Float64Array | null; lowest: number } {
+		const { table } = this;
+		let lowest = limit;
+		if (!table) return { estimates: null, lowest };
+		const correlations = table.correlate(this.residual);
+		const estimates = new Float64Array(this.candidates.length);
+		this.candidates.forEach((candidate, j) => {
+			estimates[j] = this.objective(candidate, correlations[j], table.norms[j]);
+			// A strip that may not correlate at all must not set the bar: it could score as useless.
+			if (
+				estimates[j] < lowest &&
+				correlations[j] < -SCREEN_TOLERANCE &&
+				this.coverage.hasRoomFor(candidate.cells)
+			)
+				lowest = estimates[j];
+		});
+		return { estimates, lowest };
+	}
+
+	/** 2h<e,Pr> + h²|Pr|² plus the price of the tape and the piece. */
+	private objective({ strip }: Candidate, correlation: number, norm: number): number {
+		const { height } = this.options;
+		return (
+			2 * height * correlation + height * height * norm + this.price * area(strip) + this.piecePrice
+		);
+	}
+
+	/** Change of the objective if the candidate is added; `Infinity` if it cannot help. */
+	private change(candidate: Candidate): number {
+		const { x0, x1, y0, y1 } = candidate.strip;
+		const { residual, response } = this;
+		const left = this.edgeResponse(x0, 0);
+		const right = this.edgeResponse(x1, 0);
+		const front = this.edgeResponse(y0, 1);
+		const back = this.edgeResponse(y1, 1);
+		let correlation = 0;
+		for (let i = 0; i < residual.length; i++) {
+			response[i] = (left[i] - right[i]) * (front[i] - back[i]);
+			correlation += residual[i] * response[i];
+		}
+		if (correlation >= 0) return Infinity;
+		let norm = dot(response, response);
+		for (const vector of this.basis) {
+			const along = dot(vector, response);
+			norm -= along * along;
+		}
+		return this.objective(candidate, correlation, norm);
 	}
 
 	/** Step response of one strip edge at every point, cached because many candidates share edges. */
