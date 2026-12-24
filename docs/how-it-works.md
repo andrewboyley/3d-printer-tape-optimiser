@@ -36,7 +36,11 @@ Three coordinate frames are involved:
 To touch bed point $(x, y)$ the nozzle goes to $(x + \text{originX} - \text{offsetX},\ y + \text{originY} - \text{offsetY})$.
 The **probe reach** is the travel range shifted by the offset, kept 3 mm inside the bed. Outside it
 nothing is measured. You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing, under
-**Use a mesh you already have**.
+**Use a mesh you already have**. That offers the loaded mesh and every saved profile, since Klipper
+loads none after a restart; saved ones are marked, because they may be old and Klipper stores no date.
+A mesh covering less than 60 % of what the probe reaches is flagged as probably adaptive. An imported
+or pasted mesh with the same points, heights and temperature as the latest measurement is not recorded:
+after taping it would count as tape that raised nothing.
 
 The app prepares the printer itself, heating to **Heat bed to** and waiting **Soak** seconds, both beside
 **Measure grid**, in this order, skipping what is done: firmware restart, heating

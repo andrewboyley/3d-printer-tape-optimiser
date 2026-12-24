@@ -98,6 +98,11 @@ describe('the choices', () => {
 		]);
 	});
 
+	it('keep a loaded mesh apart from a saved one with the same heights elsewhere', () => {
+		const { context } = klipperHas({ ...loaded, mesh_min: [50, 50] });
+		expect(klipperMeshes(context)).toHaveLength(2);
+	});
+
 	it('offer every saved profile, and nothing when there is no mesh', () => {
 		const { context } = klipperHas({
 			...NOTHING_LOADED,
@@ -162,7 +167,9 @@ describe('the same mesh again', () => {
 		placeStrip(context, context.store.state.planned[0].id);
 		clock.advance(60_000);
 
-		await expect(importKlipperMesh(context, 60)).rejects.toThrow(/already recorded.*Run a new one/i);
+		await expect(importKlipperMesh(context, 60)).rejects.toThrow(
+			/already recorded.*Run a new one/i
+		);
 		expect(context.store.state.measurements).toHaveLength(1);
 		expect(context.store.state.placed[0].pending).toBe(true);
 	});

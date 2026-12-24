@@ -9,11 +9,18 @@ import { preparation, type CommandControl } from '../../application/prepare.ts';
 import { replanDue } from '../../domain/session/fitting.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
+import { recordedText } from '../view-model/klipper-mesh.ts';
 import { preparationQuestion } from '../view-model/confirmations.ts';
 import { progressOf, type Progress } from '../view-model/steps.ts';
 import type { LogBook } from './log-book.svelte.ts';
 
 const PAINT_DELAY_MS = 20;
+
+/** What became of an import, to be shown beside its button. */
+export interface Outcome {
+	text: string;
+	failed: boolean;
+}
 
 /** What the views read. Every property is reactive. */
 export class AppState {
@@ -80,6 +87,26 @@ export class AppState {
 			this.log.notify(`ERROR: ${message}`);
 			if (options.alert ?? true) alert(message);
 		}
+	}
+
+	/**
+	 * {@link run} for a command that records a measurement, saying what became of it.
+	 *
+	 * @param command - An importing use case call.
+	 * @returns What was recorded, or why nothing was.
+	 */
+	async record(command: (context: AppContext) => unknown): Promise<Outcome> {
+		let outcome: Outcome = { text: '', failed: false };
+		await this.run(async (context) => {
+			try {
+				await command(context);
+				outcome = { text: recordedText(this.session.measurements.at(-1)!), failed: false };
+			} catch (error) {
+				outcome = { text: (error as Error).message, failed: true };
+				throw error;
+			}
+		});
+		return outcome;
 	}
 
 	/**

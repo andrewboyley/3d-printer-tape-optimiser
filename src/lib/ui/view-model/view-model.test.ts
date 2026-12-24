@@ -1,3 +1,4 @@
+import { coverageWarning, meshDescription } from './klipper-mesh.ts';
 import { preparationQuestion } from './confirmations.ts';
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
@@ -495,5 +496,35 @@ describe('before measuring', () => {
 		const why = commandBlockers(context).grid;
 		if (reason) expect(why).toMatch(reason);
 		else expect(why).toBe('');
+	});
+});
+
+describe('a mesh Klipper has', () => {
+	const reach = { x0: 0, x1: 200, y0: 0, y1: 200 };
+	const mesh = {
+		name: 'default',
+		saved: 'default',
+		loaded: false,
+		columns: 7,
+		rows: 5,
+		area: { x0: 10, x1: 190, y0: 10, y1: 190 }
+	};
+
+	it('is described by name, points and area, and a saved one may be old', () => {
+		const text = meshDescription(mesh);
+		expect(text).toMatch(/saved.*“default”.*7×5.*10.*190.*may be old/is);
+		expect(meshDescription({ ...mesh, loaded: true, saved: undefined })).not.toMatch(
+			/saved|may be old/i
+		);
+	});
+
+	// 200 × 200 mm can be probed; the warning starts under 60 % of that area.
+	it.each([
+		[{ x0: 10, x1: 190, y0: 10, y1: 190 }, false],
+		[{ x0: 0, x1: 200, y0: 0, y1: 122 }, false],
+		[{ x0: 0, x1: 200, y0: 0, y1: 118 }, true],
+		[{ x0: 60, x1: 120, y0: 60, y1: 120 }, true]
+	])('over %o warns that it looks adaptive: %s', (area, warns) => {
+		expect(coverageWarning({ ...mesh, area }, reach) !== '').toBe(warns);
 	});
 });

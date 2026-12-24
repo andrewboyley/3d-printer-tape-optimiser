@@ -46,14 +46,15 @@ export function klipperMeshes(
 		mesh_params: { min_x: minX, max_x: maxX, min_y: minY, max_y: maxY }
 	});
 	if (!reading) return saved;
-	const same = saved.find((one) => sameMatrix(one.matrix, reading.matrix));
+	const same = saved.find((one) => sameReading(one, reading));
 	const name = String(bedMesh?.profile_name ?? '');
 	const loaded = describe(context, name, same?.saved, reading);
 	return [{ ...loaded, loaded: true }, ...saved.filter((one) => one !== same)];
 }
 
-const sameMatrix = (a: number[][], b: number[][]): boolean =>
-	JSON.stringify(a) === JSON.stringify(b);
+const sameReading = (a: Reading, b: Reading): boolean =>
+	JSON.stringify([a.meshMin, a.meshMax, a.matrix]) ===
+	JSON.stringify([b.meshMin, b.meshMax, b.matrix]);
 
 function describe(
 	{ store }: AppContext,

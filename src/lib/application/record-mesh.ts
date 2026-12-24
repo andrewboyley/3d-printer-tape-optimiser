@@ -2,6 +2,7 @@
 import { isExampleMesh } from '../domain/example-mesh.ts';
 import { toBedPoint } from '../domain/geometry.ts';
 import { latticeGrid } from '../domain/sampling.ts';
+import { clockTime } from '../domain/format.ts';
 import { haveSamePoints } from '../domain/session/measurements.ts';
 import type { SessionState } from '../domain/session/state.ts';
 import { LIMITS, limitMessage } from '../domain/settings.ts';
@@ -87,12 +88,8 @@ export function requireNewMesh(context: AppContext, reading: MeshReading, holder
 		haveSamePoints(last.points, grid.points) &&
 		heights.every((height, i) => Math.abs(height - last.heights[i]) < SAME_HEIGHT);
 	if (!same) return;
-	const time = new Date(last.takenAt).toLocaleTimeString([], {
-		hour: '2-digit',
-		minute: '2-digit'
-	});
 	throw new MeasurementError(
-		`Already recorded here: ${holder} the same mesh (${grid.columns}×${grid.rows}, ${time}). Run a new one to update it.`
+		`Already recorded here: ${holder} the same mesh (${grid.columns}×${grid.rows}, ${clockTime(last.takenAt)}). Run a new one to update it.`
 	);
 }
 

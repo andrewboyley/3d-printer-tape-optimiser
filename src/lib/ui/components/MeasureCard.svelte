@@ -3,9 +3,8 @@
 	no probing controls. No props.
 -->
 <script lang="ts">
-	import { importKlipperMesh, probeKlipperMesh } from '../../application/import-klipper-mesh.ts';
+	import { probeKlipperMesh } from '../../application/import-klipper-mesh.ts';
 	import { measureGrid } from '../../application/measure-grid.ts';
-	import { suggestedBedTemperature, temperatureBlocker } from '../../application/record-mesh.ts';
 	import type { CommandControl } from '../../application/prepare.ts';
 	import type { AppContext } from '../../application/context.ts';
 	import { preparationQuestion } from '../view-model/confirmations.ts';
@@ -17,16 +16,14 @@
 	import CommandGroup from './CommandGroup.svelte';
 	import GridHistory from './GridHistory.svelte';
 	import InfoTip from './InfoTip.svelte';
+	import KlipperMesh from './KlipperMesh.svelte';
 	import MeshInput from './MeshInput.svelte';
 	import NumberSetting from './NumberSetting.svelte';
-	import ProbedTemperature from './ProbedTemperature.svelte';
 	import StepCard from './StepCard.svelte';
 
 	const { app } = useUi();
 	const { printerControl } = app.capabilities;
 	const estimate = $derived(gridEstimate(app.gridPoints, app.session.settings));
-	const mayReplace = () =>
-		!switchLosesData(app.session, false) || confirm(exampleSwitchQuestion(app.session, false));
 	/** One dialog for everything, including what the new measurement replaces. */
 	function start(
 		measurement: (context: AppContext, control: CommandControl) => Promise<void>,
@@ -39,28 +36,11 @@
 		if (confirm(replaces + preparationQuestion(confirmed, action)))
 			void app.measure((context, control) => measurement(context, { ...control, confirmed }));
 	}
-	/** For Klipper's mesh; `undefined` while untouched, so that the suggestion shows. */
-	let typedTemperature = $state<number | null>();
-	const temperature = $derived(
-		typedTemperature === undefined
-			? (suggestedBedTemperature(app.session) ?? (app.status.bedTarget || undefined))
-			: (typedTemperature ?? undefined)
-	);
-	// After a mesh, a grid starts a new baseline whatever its temperature.
-	$effect(() => {
-		void app.restarts;
-		typedTemperature = undefined;
-	});
 	const gridWarning = $derived(
 		app.session.measurements.at(-1)?.source
 			? ''
 			: temperatureWarning(app.session, app.session.settings.measureTemperature)
 	);
-	const importMesh = () =>
-		app.run(async (context) => {
-			await importKlipperMesh(context, temperature!);
-			typedTemperature = undefined;
-		});
 	// `MeshInput` draws this button itself.
 	const meshFile = $derived<[string, string, string][]>([
 		['bMeshFile', 'Open a mesh file', app.blockers.meshFile]
@@ -145,27 +125,7 @@
 				Use a mesh you already have<span class="sum">paste, file or Klipper’s</span>
 			</summary>
 			<CommandGroup others={meshFile}>
-				{#if !app.blockers.mesh}
-					<ProbedTemperature
-						id="klipperTemp"
-						value={temperature}
-						oninput={(value) => (typedTemperature = value)}
-					/>
-				{/if}
-				<CommandButton
-					id="bMesh"
-					why={app.blockers.mesh || temperatureBlocker(temperature)}
-					hint="Records the mesh Klipper already has as a measurement, without probing"
-					onclick={() => mayReplace() && importMesh()}
-					caption="Use Klipper's current bed mesh"
-				/>
-				<InfoTip label="About mesh import">
-					“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh
-					settings and records the result; it is offered when the config has
-					<code>[bed_mesh]</code>. “Use Klipper’s current bed mesh” probes nothing: heat and soak
-					before probing that mesh yourself, and enter the temperature it had. For before/after
-					fitting, use the same way both times.
-				</InfoTip>
+				<KlipperMesh />
 				{#key app.restarts}<MeshInput />{/key}
 			</CommandGroup>
 		</details>

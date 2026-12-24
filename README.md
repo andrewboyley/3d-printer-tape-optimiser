@@ -166,7 +166,9 @@ One press of **Measure grid** does whatever is still needed, after one confirmat
 restart the firmware if Klipper has shut down, heat and soak, home, level the gantry
 (`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`, if configured and not yet applied), then probe. It can also
 run Klipper's `BED_MESH_CALIBRATE` and record that. **Heat bed to** and **Soak**, beside the button,
-set the heating; a mesh you probed yourself goes in under **Use a mesh you already have**. It never sends `SAVE_CONFIG`, and never moves or
+set the heating; a mesh you probed yourself goes in under **Use a mesh you already have**: Klipper's
+loaded mesh or a saved profile (read without sending anything), or pasted text. A mesh identical to
+the latest measurement is not recorded again. It never sends `SAVE_CONFIG`, and never moves or
 restarts anything on its own.
 
 > [!WARNING]

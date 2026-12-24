@@ -33,7 +33,6 @@ export class FakeMoonraker {
 	probeDelayMs = 0;
 	/** Klipper's parsed configuration. */
 	config: Objects = { bltouch: { x_offset: 0, y_offset: 0 } };
-	mesh: Record<string, unknown> = { profile_name: '', probed_matrix: [[]] };
 	/** Makes `server.info` fail with this message. */
 	refusal = '';
 	/** What Klipper says instead of becoming ready after a firmware restart. */
@@ -63,6 +62,11 @@ export class FakeMoonraker {
 		const server = new WebSocketServer({ port, host: '127.0.0.1' });
 		await new Promise((resolve, reject) => server.once('listening', resolve).once('error', reject));
 		return new FakeMoonraker(server);
+	}
+
+	/** The `bed_mesh` object; setting it is what Klipper does when a mesh is made or saved. */
+	set mesh(value: Record<string, unknown>) {
+		this.update({ bed_mesh: value });
 	}
 
 	/** The address to type into the app. */
@@ -147,7 +151,7 @@ export class FakeMoonraker {
 		if (method === 'printer.info') return { state, state_message };
 		if (method === 'printer.objects.subscribe') return { status: this.subscription(params) };
 		if (method === 'printer.objects.query')
-			return { status: { configfile: { settings: this.config }, bed_mesh: this.mesh } };
+			return { status: { configfile: { settings: this.config }, bed_mesh: this.status.bed_mesh } };
 		if (method === 'printer.gcode.script') this.run(params.script ?? '');
 		if (method === 'printer.firmware_restart') setTimeout(() => this.restart(), RESTART_PAUSE_MS);
 		if (method === 'printer.emergency_stop') this.shutdown('Shutdown due to webhooks request');
@@ -159,7 +163,7 @@ export class FakeMoonraker {
 		return Object.fromEntries(
 			Object.entries(objects).map(([name, fields]) => [
 				name,
-				this.status[name] ?? Object.fromEntries(fields.map((field) => [field, null]))
+				Object.fromEntries(fields.map((field) => [field, this.status[name]?.[field] ?? null]))
 			])
 		);
 	}
@@ -169,9 +173,15 @@ export class FakeMoonraker {
 		this.status[name] = { applied: false };
 	}
 
-	/** Gives the printer a `[bed_mesh]` section. */
-	addBedMesh(): void {
-		this.status.bed_mesh = { profile_name: '' };
+	/** Gives the printer a `[bed_mesh]` section with no mesh loaded, as after a restart. */
+	addBedMesh(profiles: Record<string, unknown> = {}): void {
+		this.mesh = {
+			profile_name: '',
+			mesh_min: [0, 0],
+			mesh_max: [0, 0],
+			probed_matrix: [[]],
+			profiles
+		};
 	}
 
 	shutdown(message: string): void {

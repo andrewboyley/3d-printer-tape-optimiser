@@ -18,3 +18,7 @@ export const formatPosition = (value: number): string => (Math.round(value * 10)
  * @returns Three decimals (micrometres).
  */
 export const formatHeight = (value: number): string => value.toFixed(3);
+
+/** @returns The time of day of epoch milliseconds, hours and minutes. */
+export const clockTime = (at: number): string =>
+	new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

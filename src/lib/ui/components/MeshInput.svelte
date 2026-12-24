@@ -13,6 +13,7 @@
 	import { exampleMeshText, isExampleMesh } from '../../domain/example-mesh.ts';
 	import { switchLosesData } from '../../domain/session/state.ts';
 	import { exampleSwitchQuestion } from '../view-model/summaries.ts';
+	import type { Outcome } from '../state/app-state.svelte.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
@@ -28,6 +29,7 @@
 	/** `undefined` while untouched, so that the suggestion shows. */
 	let typedTemperature = $state<number | null>();
 	let file: HTMLInputElement;
+	let outcome = $state.raw<Outcome>();
 
 	const read = $derived.by((): { preview?: MeshPreview; error?: string } => {
 		if (!text.trim()) return {};
@@ -69,6 +71,7 @@
 		frontRowFirst = undefined;
 		typed = {};
 		typedTemperature = undefined;
+		outcome = undefined;
 	}
 
 	async function openFile() {
@@ -86,18 +89,19 @@
 		text = exampleMeshText(app.session.settings);
 	}
 
-	function record() {
+	async function record() {
 		const example = isExampleMesh(read.preview!.mesh.matrix.flat());
 		if (
 			switchLosesData(app.session, example) &&
 			!confirm(exampleSwitchQuestion(app.session, example))
 		)
 			return;
-		return app.run((context) => {
-			importMesh(context, read.preview!, answers);
+		const result = await app.record((context) => importMesh(context, read.preview!, answers));
+		if (!result.failed) {
 			text = '';
 			changed();
-		});
+		}
+		outcome = result;
 	}
 </script>
 
@@ -197,6 +201,7 @@
 	>
 		try an example
 	</button>
+	<div id="meshOutcome" class={outcome?.failed ? 'warn' : 'ok'} role="status">{outcome?.text}</div>
 	<input
 		type="file"
 		id="fMeshFile"
