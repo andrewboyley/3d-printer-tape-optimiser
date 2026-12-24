@@ -30,5 +30,5 @@
 	>
 		▶
 	</button>
-	<span class="muted">click a strip · arrow keys</span>
+	<span class="muted">{map.tape ? 'click a strip · arrow keys' : 'arrow keys'}</span>
 </div>
