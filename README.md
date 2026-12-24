@@ -19,9 +19,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/assets/demo.mp4"><img alt="Demo: connect, measure the bed, read the plan, place the strips and measure again" src="docs/assets/demo.gif" width="900"></a>
+  <a href="docs/assets/demo.mp4"><img alt="A warped printer bed is measured, the app searches thousands of possible tape strips for the best, its numbered strips go under the sheet and the bed is measured again: on this simulated bed it goes from 0.19 mm high to low to 0.07 mm, flatter but not perfect" src="docs/assets/demo.gif" width="900"></a>
   <br>
-  <sub><a href="docs/assets/demo.mp4">Watch the full-quality video</a> · recorded against a simulated printer</sub>
+  <sub><a href="docs/assets/demo.mp4">Watch the full-quality video</a> · a simulated bed, heights exaggerated</sub>
 </p>
 
 ## Why
@@ -335,4 +335,5 @@ the [Mint shimming guide](https://docs.mint.gg/guides/3d-printing-warped-heat-be
 
 The 3D view is drawn with [three.js](https://threejs.org/) (MIT). Every build lists the licences of
 the code it ships in [`third-party-licenses.txt`](https://bed-tape-planner.netlify.app/third-party-licenses.txt).
-The demo video is made with [HyperFrames](https://hyperframes.heygen.com/) (Apache-2.0).
+The demo video is made with [HyperFrames](https://hyperframes.heygen.com/) (Apache-2.0) and set in
+[Inter](https://rsms.me/inter/) (OFL-1.1).

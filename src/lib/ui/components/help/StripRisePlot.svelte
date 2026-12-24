@@ -102,6 +102,12 @@
 		font-size: 11px;
 		fill: #555;
 	}
+	/* The plot is scaled down on a phone, its text with it. */
+	@media (max-width: 420px) {
+		svg {
+			font-size: 13.5px;
+		}
+	}
 	.readout {
 		margin: 8px 0;
 		text-align: center;

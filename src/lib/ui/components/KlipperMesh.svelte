@@ -84,21 +84,32 @@
 		oninput={(value) => (typedTemperature = value)}
 	/>
 {/if}
-<CommandButton
-	id="bMesh"
-	{why}
-	hint="Records a mesh Klipper already has as a measurement, without probing"
-	onclick={record}
->
-	{mesh && !mesh.loaded ? 'Use this saved mesh' : 'Use Klipper’s current bed mesh'}
-</CommandButton>
-<InfoTip label="About mesh import">
-	“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh settings and
-	records the result. Here nothing is probed or sent: this records the loaded mesh or a saved profile.
-	Klipper loads no profile after a restart. Say how hot the bed was while it was probed; for before/after
-	fitting, use the same way both times.
-</InfoTip>
+<!-- The ⓘ stays beside the button; on a line of its own it would cover it. -->
+<div class="withTip">
+	<CommandButton
+		id="bMesh"
+		{why}
+		hint="Records a mesh Klipper already has as a measurement, without probing"
+		onclick={record}
+	>
+		{mesh && !mesh.loaded ? 'Use this saved mesh' : 'Use Klipper’s current bed mesh'}
+	</CommandButton>
+	<InfoTip label="About mesh import">
+		“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh settings
+		and records the result. Here nothing is probed or sent: this records the loaded mesh or a saved profile.
+		Klipper loads no profile after a restart. Say how hot the bed was while it was probed; for before/after
+		fitting, use the same way both times.
+	</InfoTip>
+</div>
 <span id="meshWhy" class="muted">{why && `Unavailable: ${why}`}</span>
 <div id="klipperMeshOutcome" class={outcome?.failed ? 'warn' : 'ok'} role="status">
 	{outcome?.text}
 </div>
+
+<style>
+	.withTip {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+</style>

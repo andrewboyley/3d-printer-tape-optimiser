@@ -19,7 +19,15 @@ export default defineConfig({
 		{ name: 'app', testIgnore: 'hosted.test.ts' },
 		...(external
 			? []
-			: [{ name: 'hosted', testMatch: 'hosted.test.ts', use: { baseURL: hostedUrl } }])
+			: [
+					{
+						name: 'hosted',
+						testMatch: ['hosted.test.ts', 'responsive.test.ts'],
+						use: { baseURL: hostedUrl },
+						// Tagged tests check nothing this build does differently.
+						grepInvert: /@app/
+					}
+				])
 	],
 	// Both builds share `.svelte-kit`, so one command makes them in turn; the normal one comes last
 	// because `vite preview` serves from there.

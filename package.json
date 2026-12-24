@@ -31,7 +31,7 @@
 		"demo": "vite build && node scripts/run.ts demo/serve",
 		"media": "vite build && node scripts/run.ts capture-media",
 		"figures": "node scripts/run.ts figures/make && prettier --write docs/assets/figures",
-		"demo:video": "vite build && node scripts/run.ts demo/record && node scripts/demo/render.ts",
+		"demo:video": "node scripts/run.ts demo/data && node scripts/demo/render.ts",
 		"build": "vite build",
 		"build:hosted": "VITE_HOSTED=1 vite build",
 		"preview": "vite preview",

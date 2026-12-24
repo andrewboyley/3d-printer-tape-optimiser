@@ -37,6 +37,7 @@
 		<td>
 			<input
 				type="text"
+				size="6"
 				inputmode={field === 'name' ? undefined : 'decimal'}
 				data-i={index}
 				data-f={field}

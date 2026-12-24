@@ -14,6 +14,7 @@ import { commandBlockers, unavailableText } from './blockers.ts';
 import { heatColour, heightMapOf, heightUnder, interpolate } from './height-map.ts';
 import {
 	mapLayout,
+	rulerStep,
 	markerAt,
 	rulerGuides,
 	snapToBed,
@@ -235,6 +236,13 @@ describe('map geometry', () => {
 		expect(layout.scale).toBe(2);
 		expect(toCanvas(layout, [0, 0])).toEqual([34, 434]);
 		expect(toBed(layout, toCanvas(layout, [30, 40]))).toEqual([30, 40]);
+	});
+
+	it('never widens the map past its box, and thins the ruler numbers of a large bed', () => {
+		const huge = mapLayout({ bedWidth: 1000, bedDepth: 1000 }, 268, { width: 320, height: 700 });
+		expect(huge.width).toBeLessThanOrEqual(268);
+		expect(rulerStep(huge)).toBe(200);
+		expect(rulerStep(layout)).toBe(50);
 	});
 
 	it('guides to the left and front edges, hits the topmost marker and snaps drops', () => {
