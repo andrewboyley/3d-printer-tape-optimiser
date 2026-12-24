@@ -98,7 +98,8 @@ function measureAgain(state: SessionState, printer: PrinterReadiness): string {
 	const { offline } = printer;
 	if (!probesGrid(state, printer))
 		return `put the sheet back, probe a new mesh and ${offline ? 'paste' : 'paste or import'} it in step 1`;
-	return 'put the sheet back and press Measure grid in step 1';
+	const connect = printer.connected ? '' : 'connect to the printer (top bar), ';
+	return `${connect}put the sheet back and press Measure grid in step 1`;
 }
 
 function stepsDone(state: SessionState, plan: PlanStatus): boolean[] {

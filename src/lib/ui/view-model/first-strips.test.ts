@@ -103,6 +103,12 @@ describe('measuring again after the first strips', () => {
 		);
 	});
 
+	it('asks to connect first where Measure grid is disabled without a connection', () => {
+		const away = { connected: false, homed: false };
+		for (const state of [placing(4, 10), placing(4, 4)])
+			expect(progressOf(state, away).next).toContain('connect to the printer (top bar), ');
+	});
+
 	it('counts strips, not layers', () => {
 		const state = placing(3, 10);
 		const layer = { ...state.placed[0], id: 99 };
