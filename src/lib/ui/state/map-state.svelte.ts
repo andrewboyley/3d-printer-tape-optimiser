@@ -98,6 +98,8 @@ export class MapState {
 
 	/** Forgets what was looked at, for a new bed or session. */
 	clear(): void {
+		this.tape = false;
+		this.onlyPlaced = false;
 		this.plan = undefined;
 		this.followPlan();
 		this.hovered = null;

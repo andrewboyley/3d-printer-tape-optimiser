@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHarness } from '../../application/testing/harness.ts';
 import { AppState } from './app-state.svelte.ts';
 import { LogBook } from './log-book.svelte.ts';
+import { MapState } from './map-state.svelte.ts';
 
 describe('AppState.run', () => {
 	afterEach(() => vi.unstubAllGlobals());
@@ -22,5 +23,16 @@ describe('AppState.run', () => {
 
 		await app.run(fail);
 		expect(alert).toHaveBeenCalledWith('boom');
+	});
+});
+
+describe('the map view', () => {
+	it('goes back to "Measured now" when the bed is cleared', () => {
+		const map = new MapState(new AppState(createHarness().context, new LogBook()));
+		map.tape = true;
+		map.onlyPlaced = true;
+		map.clear();
+		expect(map.mode).toBe('measured');
+		expect(map.onlyPlaced).toBe(false);
 	});
 });
