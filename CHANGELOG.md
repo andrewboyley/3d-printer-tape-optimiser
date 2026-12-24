@@ -77,9 +77,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The app plans by itself whenever the plan could differ, also with tape placed, and says when the
   strips still to place have changed. The "Re-plan" button is gone.
 - Planning runs in the background, so the page stays responsive, and the app says what it is busy with.
-- "Tape only" is now "With placed tape": the bed as it should be with the tape already on, showing only
-  the next strip to place. "Measured now" shows the heights as measured, without that tape.
-- A new plan switches the map to the prediction with all its tape.
+- The bed map has two views. "Measured now" shows the heights as measured and no tape. "Tape" shows
+  the strips over the prediction with all of them on; "Only placed tape" there leaves out the strips
+  still to place. Selecting a strip opens "Tape".
+- A new plan switches the map to the "Tape" view.
+- In 3D, strips look as on the flat map: the next one is filled as strongly, the others fade as far
+  while one is selected, the one pointed at stays clear and a selected placed strip keeps its dashes.
 - Impossible settings are refused, with the allowed range shown under the field.
 
 ### Fixed

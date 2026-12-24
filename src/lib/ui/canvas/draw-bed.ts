@@ -14,8 +14,10 @@ import {
 import {
 	paintOrder,
 	stackingOrder,
+	stripLook,
 	type StripGroup,
-	type StripGroups
+	type StripGroups,
+	type StripLook
 } from '../view-model/strips.ts';
 
 /** Everything on the map. */
@@ -35,10 +37,6 @@ export interface BedScene {
 }
 
 const CELL = 2;
-const FADED_STRIP = 0.3;
-const PLACED_FILL = 0.3;
-const PLANNED_FILL = 0.45;
-const NEXT_FILL = 0.75;
 const PLACED_DASH = [6, 3];
 const FONT = 'system-ui,sans-serif';
 const LABEL_HEIGHT = 22;
@@ -147,65 +145,71 @@ function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): Painted
 	const order = stackingOrder(groups);
 	const chosen = order.find((group) => group.key === selected);
 	const pointed = order.find((group) => group.key === hovered);
-	// Stepping through: every strip except the selected one fades.
-	const faded = chosen ? FADED_STRIP : 1;
-	context.globalAlpha = faded;
-	for (const group of order) if (group !== chosen) drawStrip(context, scene, group);
+	const looks = new Map(
+		order.map((group) => [group, stripLook(group, { selected, hovered, next: scene.next })])
+	);
+	// The selected strip last, over the faded others.
+	for (const group of order)
+		if (group !== chosen) drawStrip(context, scene, group, looks.get(group)!);
 	if (chosen) {
-		context.globalAlpha = 1;
-		drawStrip(context, scene, chosen);
+		drawStrip(context, scene, chosen, looks.get(chosen)!);
 		context.lineWidth = 3;
 		context.strokeStyle = '#000';
 		const [x, y, w, h] = canvasRect(scene.layout, chosen.rect);
 		context.strokeRect(x - 2, y - 2, w + 4, h + 4);
 	}
 	context.globalAlpha = 1;
-	if (pointed) outline(context, scene, pointed, 4, 1);
+	// Again over the strips above it.
+	if (pointed) outline(context, scene, pointed, looks.get(pointed)!, 4);
 	// Numbers last, so that rectangles never hide them.
 	const boxes = paintOrder(order, selected, hovered).map((group) => {
-		context.globalAlpha = group === chosen || group === pointed ? 1 : faded;
-		return { key: group.key, ...drawLabel(context, scene, group) };
+		const look = looks.get(group)!;
+		context.globalAlpha = look.opacity;
+		return { key: group.key, ...drawLabel(context, scene, group, look) };
 	});
 	context.globalAlpha = 1;
 	return boxes;
 }
 
-function drawStrip(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): void {
-	const alpha = context.globalAlpha;
-	const next = scene.next === group.key;
-	context.globalAlpha = alpha * (next ? NEXT_FILL : group.placed ? PLACED_FILL : PLANNED_FILL);
+function drawStrip(
+	context: CanvasRenderingContext2D,
+	scene: BedScene,
+	group: StripGroup,
+	look: StripLook
+): void {
+	context.globalAlpha = look.fill;
 	context.fillStyle = group.colour;
 	context.fillRect(...canvasRect(scene.layout, group.rect));
-	context.globalAlpha = alpha;
-	const marked = next || scene.hovered === group.key;
-	outline(context, scene, group, marked ? 4 : 2.5, 1, marked ? '#000' : group.colour);
+	context.globalAlpha = look.opacity;
+	outline(context, scene, group, look, look.marked ? 4 : 2.5, look.marked ? '#000' : group.colour);
 }
 
 function outline(
 	context: CanvasRenderingContext2D,
 	{ layout }: BedScene,
-	{ rect, placed }: StripGroup,
+	{ rect }: StripGroup,
+	{ dashed }: StripLook,
 	lineWidth: number,
-	inset: number,
 	colour = '#000'
 ): void {
 	const [x, y, w, h] = canvasRect(layout, rect);
 	context.lineWidth = lineWidth;
 	context.strokeStyle = colour;
-	context.setLineDash(placed ? PLACED_DASH : []);
-	context.strokeRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset);
+	context.setLineDash(dashed ? PLACED_DASH : []);
+	context.strokeRect(x + 1, y + 1, w - 2, h - 2);
 	context.setLineDash([]);
 }
 
-function labelText({ label, items }: StripGroup): string {
-	return items.length > 1 ? `${label} ×${items.length}` : label;
-}
-
 /** Where a strip's number sits: a pill in the middle of the strip. */
-function labelBox(context: CanvasRenderingContext2D, { layout }: BedScene, group: StripGroup): Box {
-	const [x, y, w, h] = canvasRect(layout, group.rect);
+function labelBox(
+	context: CanvasRenderingContext2D,
+	{ layout }: BedScene,
+	{ rect }: StripGroup,
+	{ text }: StripLook
+): Box {
+	const [x, y, w, h] = canvasRect(layout, rect);
 	context.font = `bold 13px ${FONT}`;
-	const width = Math.max(LABEL_HEIGHT, context.measureText(labelText(group)).width + 10);
+	const width = Math.max(LABEL_HEIGHT, context.measureText(text).width + 10);
 	return {
 		left: x + w / 2 - width / 2,
 		top: y + h / 2 - LABEL_HEIGHT / 2,
@@ -214,8 +218,13 @@ function labelBox(context: CanvasRenderingContext2D, { layout }: BedScene, group
 	};
 }
 
-function drawLabel(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): Box {
-	const box = labelBox(context, scene, group);
+function drawLabel(
+	context: CanvasRenderingContext2D,
+	scene: BedScene,
+	group: StripGroup,
+	look: StripLook
+): Box {
+	const box = labelBox(context, scene, group, look);
 	const { left, top, width, height } = box;
 	const { placed, colour } = group;
 	context.fillStyle = placed ? '#fff' : colour;
@@ -227,7 +236,7 @@ function drawLabel(context: CanvasRenderingContext2D, scene: BedScene, group: St
 	context.stroke();
 	context.fillStyle = placed ? '#264' : '#fff';
 	context.textAlign = 'center';
-	context.fillText(labelText(group), left + width / 2, top + height / 2 + 5);
+	context.fillText(look.text, left + width / 2, top + height / 2 + 5);
 	context.textAlign = 'left';
 	return box;
 }

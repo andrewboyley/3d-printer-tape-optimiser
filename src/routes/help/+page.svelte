@@ -246,11 +246,14 @@
 				</b> in step 2: then only the offset is removed and tape corrects the tilt too.
 			</p>
 			<p>
-				The bed map shows <b>Measured now</b>, the heights as last probed; <b>With placed tape</b>,
-				what the tape already on should have made of them, with only the next strip to place; or
-				<b> With all tape </b>, the prediction once the whole plan is on. Its <b>3D</b> switch shows these
-				heights drawn many times taller; the factor is written in its corner. Strips the heights already
-				include lie flat, other planned strips float just above.
+				The bed map shows <b>Measured now</b>, the heights as last probed, without any tape, or
+				<b>Tape</b>, the strips over the prediction once the whole plan is on.
+				<b>Only placed tape</b> there leaves out the strips still to stick on and shows what the
+				tape already on should have made of the bed. Selecting a strip opens the Tape view. The
+				map's
+				<b>3D</b>
+				switch shows these heights drawn many times taller; the factor is written in its corner. Strips
+				the heights already include lie flat, other planned strips float just above.
 			</p>
 			{@render figure(
 				'plane',

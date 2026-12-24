@@ -1,10 +1,18 @@
 /** @module Planning by itself: the page stays responsive, says what it is doing and shows the result. */
 import type { Page } from '@playwright/test';
-import { connectAndHome, hoverMap, importText, openDetails, readExample } from './support/app.ts';
+import {
+	clickMap,
+	connectAndHome,
+	hoverMap,
+	importText,
+	openDetails,
+	placeNext,
+	readExample
+} from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
-const view = (page: Page, name: string) => page.getByRole('radio', { name });
+const view = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
 const busy = (page: Page) => page.locator('#progress');
 const rows = (page: Page) => page.locator('#gridHist tbody tr');
 const readout = (page: Page) => page.locator('#readout').innerText();
@@ -40,7 +48,7 @@ test('the mesh is shown at once, then that it is planning, then the prediction',
 	await expect(page.locator('#planStatus')).toContainText('Planning…');
 	release();
 	await expect(page.locator('#tapeLength')).toBeVisible();
-	await expect(view(page, 'With all tape')).toBeChecked();
+	await expect(view(page, 'Tape')).toBeChecked();
 	await expect(busy(page)).toBeHidden();
 	await expect(page.locator('#bPlan')).toHaveCount(0);
 });
@@ -53,7 +61,8 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 	await view(page, 'Measured now').check();
 	await page.locator('#bSelStart').click();
 	await page.locator('#bSelPlaced').click();
-	await expect(view(page, 'Measured now')).toBeChecked();
+	// Selecting a strip showed where it goes.
+	await expect(view(page, 'Tape')).toBeChecked();
 	await expect(busy(page)).toBeHidden();
 
 	// Opened again, so that the next plan needs the worker's script anew.
@@ -69,35 +78,87 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 	await expect(page.locator('#bSelPlaced')).toBeDisabled();
 	// Grey, so that it is not taken for the new plan.
 	await expect(page.locator('#stripPanel')).toHaveCSS('border-left-color', 'rgb(136, 136, 136)');
-	await view(page, 'With placed tape').check();
-	await expect(view(page, 'With placed tape')).toBeChecked();
+	await onlyPlaced(page).check();
+	await expect(onlyPlaced(page)).toBeChecked();
 
 	release();
+	// The new plan is shown with its strips.
+	await expect(onlyPlaced(page)).not.toBeChecked();
 	await expect(page.locator('#stripPanel')).toContainText('have changed');
 	await expect(page.locator('#stripPanel')).not.toContainText('Old plan');
-	await expect(view(page, 'With all tape')).toBeChecked();
+	await expect(view(page, 'Tape')).toBeChecked();
 });
 
-test('the placed tape view draws the placed strips and the next, and any selected', async ({
+const drawn = async (page: Page) =>
+	JSON.parse((await page.locator('#bed').getAttribute('data-labels'))!).strips.length;
+const onlyPlaced = (page: Page) => page.getByRole('checkbox', { name: 'Only placed tape' });
+
+test('the measured map has no tape, and selecting a strip shows it in the tape view', async ({
 	page
 }) => {
 	await page.goto('/');
 	await importText(page, OVERLAPPING);
-	const drawn = async () =>
-		JSON.parse((await page.locator('#bed').getAttribute('data-labels'))!).strips.length;
-	await expect.poll(drawn).toBe(4);
-	await view(page, 'With placed tape').check();
-	await expect.poll(drawn).toBe(2);
+	await view(page, 'Tape').check();
+	await expect.poll(() => drawn(page)).toBe(4);
+	await view(page, 'Measured now').check();
+	await expect.poll(() => drawn(page)).toBe(0);
+	await expect(onlyPlaced(page)).toHaveCount(0);
+	// Pointing draws nothing and stays here.
+	await page.locator('#plannedList .piece').first().hover();
+	await expect(view(page, 'Measured now')).toBeChecked();
+	await expect.poll(() => drawn(page)).toBe(0);
+	// Neither does a click where a strip would be.
+	await clickMap(page, 120, 90);
+	await expect(page.locator('#stepTxt')).toHaveText('3 strip(s) to place');
+
+	for (const select of [
+		() => page.locator('#plannedList .piece').first().click(),
+		() => page.keyboard.press('ArrowRight'),
+		() => page.locator('#bNext').click()
+	]) {
+		await view(page, 'Measured now').check();
+		await select();
+		await expect(view(page, 'Tape')).toBeChecked();
+	}
+});
+
+test('only placed tape shows the placed strips and any selected planned one', async ({ page }) => {
+	await page.goto('/');
+	await importText(page, OVERLAPPING);
+	await view(page, 'Tape').check();
+	await onlyPlaced(page).check();
+	await expect.poll(() => drawn(page)).toBe(1);
 	// Stepping reaches the hidden strips too, without leaving the view.
 	await page.locator('#bNext').click();
-	await page.locator('#bNext').click();
-	await expect.poll(drawn).toBe(3);
-	await expect(view(page, 'With placed tape')).toBeChecked();
-	// Pointing at a hidden strip in the list shows it too.
+	await expect.poll(() => drawn(page)).toBe(2);
+	await expect(onlyPlaced(page)).toBeChecked();
 	await page.keyboard.press('Escape');
-	await expect.poll(drawn).toBe(2);
+	await expect.poll(() => drawn(page)).toBe(1);
+	// Pointing at a hidden strip in the list shows it too.
 	await page.locator('#plannedList .piece').last().hover();
-	await expect.poll(drawn).toBe(3);
+	await expect.poll(() => drawn(page)).toBe(2);
+});
+
+test('it says why only placed tape shows nothing before the first strip', async ({ page }) => {
+	await page.goto('/');
+	await readExample(page);
+	await onlyPlaced(page).check();
+	await expect(page.locator('#mapHint')).toContainText('No strip is marked placed yet');
+	await expect.poll(() => drawn(page)).toBe(0);
+	await onlyPlaced(page).uncheck();
+	await expect(page.locator('#mapHint')).toBeEmpty();
+});
+
+test('the tape view stays when the last planned strip is placed', async ({ page }) => {
+	await page.goto('/');
+	await readExample(page);
+	const left = page.locator('#plannedList .piece');
+	while (await left.count()) {
+		await placeNext(page);
+		await expect(busy(page)).toBeHidden();
+	}
+	await expect(view(page, 'Tape')).toBeChecked();
+	await expect.poll(() => drawn(page)).toBeGreaterThan(0);
 });
 
 test('each view shows its own heights, in 2D and 3D', async ({ page }) => {
@@ -113,10 +174,11 @@ test('each view shows its own heights, in 2D and 3D', async ({ page }) => {
 	};
 	await page.goto('/');
 	await importText(page, JSON.stringify(file));
-	const height = async (name: string, x: number, y: number) => {
-		await view(page, name).check();
+	const height = async (placedOnly: boolean, x: number, y: number) => {
+		await view(page, 'Tape').check();
+		await onlyPlaced(page).setChecked(placedOnly);
 		await hoverMap(page, x, y);
-		return Number(/(height|predicted) ([+-]?[\d.]+)/.exec(await readout(page))![2]);
+		return Number(/predicted ([+-]?[\d.]+)/.exec(await readout(page))![1]);
 	};
 	// The middle point was measured at 0.2; the mean of the nine heights, 0.4 / 9, is taken off.
 	await view(page, 'Measured now').check();
@@ -125,21 +187,23 @@ test('each view shows its own heights, in 2D and 3D', async ({ page }) => {
 
 	await page.locator('#bSelStart').click();
 	await page.locator('#bSelPlaced').click();
+	await page.keyboard.press('Escape');
+	await view(page, 'Measured now').check();
 	await hoverMap(page, 117.5, 117.5);
 	await expect(page.locator('#readout')).toContainText('height +0.156');
 	// Tape raises the bed where it is.
-	expect(await height('With placed tape', 117.5, 117.5)).toBeGreaterThan(0.156);
-	const without = await height('With placed tape', 25, 40);
-	expect(await height('With all tape', 25, 40)).toBeGreaterThan(without);
+	expect(await height(true, 117.5, 117.5)).toBeGreaterThan(0.156);
+	const without = await height(true, 25, 40);
+	expect(await height(false, 25, 40)).toBeGreaterThan(without);
 
 	await page.getByRole('radio', { name: '3D', exact: true }).check();
 	const bed = page.locator('.bed3d');
 	await expect(bed).toContainText('already includes them (estimated until you measure again)');
-	await view(page, 'With placed tape').check();
-	// The next strip floats: these heights do not include it yet.
-	await expect(page.locator('#bed3d')).toHaveAttribute('data-levels', '✓1:0,2:1');
+	await onlyPlaced(page).check();
+	await expect(page.locator('#bed3d')).toHaveAttribute('data-levels', '✓1:0');
 	await view(page, 'Measured now').check();
-	await expect(bed).toContainText('as measured, without the tape placed since');
+	await expect(page.locator('#bed3d')).toHaveAttribute('data-levels', '');
+	await expect(bed).not.toContainText('Placed strips');
 });
 
 test('a very large bed is drawn in 3D with a bounded surface', async ({ page }) => {
@@ -174,7 +238,7 @@ test('closing the page while it plans loses nothing: it plans when opened again'
 	release();
 	await expect(rows(page)).toHaveCount(1);
 	await expect(page.locator('#tapeLength')).toBeVisible();
-	await expect(view(page, 'With all tape')).toBeChecked();
+	await expect(view(page, 'Tape')).toBeChecked();
 });
 
 test('without a working worker it says so and plans on the page', async ({ page }) => {

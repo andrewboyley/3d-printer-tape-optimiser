@@ -32,19 +32,6 @@
 			() => (failed = true)
 		);
 	}
-	const VIEWS = [
-		['measured', 'Measured now', 'Colour the map by the heights as last measured'],
-		[
-			'placed',
-			'With placed tape',
-			'Colour the map by the heights expected with the tape already on; shows only the next strip to place'
-		],
-		[
-			'planned',
-			'With all tape',
-			'Colour the map by the heights predicted once all planned strips are on'
-		]
-	] as const;
 	let wants3d = $state(false);
 	let Bed3D = $state.raw<typeof import('./Bed3D.svelte').default>();
 	let failed = $state(false);
@@ -84,17 +71,29 @@
 		{/if}
 	</div>
 	<div class="views">
-		{#each VIEWS as [value, label, hint] (value)}
-			<label title={hint}>
-				<input type="radio" name="view" {value} title={hint} bind:group={map.mode} />
-				{label}
+		<label title="The heights as last measured, without any tape">
+			<input type="radio" name="view" checked={!map.tape} onchange={() => (map.tape = false)} />
+			Measured now
+		</label>
+		<label
+			title="The strips, over the heights predicted once all of them are on or, with only the placed tape, with that already on"
+		>
+			<input type="radio" name="view" checked={map.tape} onchange={() => (map.tape = true)} />
+			Tape
+		</label>
+		{#if map.tape}
+			<label title="Leaves out the strips still to stick on, except a selected one">
+				<input type="checkbox" bind:checked={map.onlyPlaced} />
+				Only placed tape
 			</label>
-		{/each}
+		{/if}
 	</div>
 	<div id="mapHint" class="next">
-		{screws.adding
-			? 'Click the map to add a screw. Press "Add on map" again or Esc to finish.'
-			: ''}
+		{#if screws.adding}
+			Click the map to add a screw. Press "Add on map" again or Esc to finish.
+		{:else if map.mode === 'placed' && !app.groups.placed.length}
+			No strip is marked placed yet.
+		{/if}
 	</div>
 	<Stepper />
 	<StripPanel />

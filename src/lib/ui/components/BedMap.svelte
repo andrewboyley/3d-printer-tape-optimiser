@@ -156,7 +156,7 @@
 			? undefined
 			: onMarker
 				? 'Drag to move this screw'
-				: 'Bed seen from above, rulers in mm; click a strip to select it, arrow keys step through them'}
+				: `Bed seen from above, rulers in mm; ${map.tape ? 'click a strip to select it, ' : ''}arrow keys step through the strips`}
 		tabindex="0"
 		class={[screws.adding && 'adding']}
 		style:cursor={onMarker ? 'move' : hit ? 'pointer' : null}

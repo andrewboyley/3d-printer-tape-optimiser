@@ -118,6 +118,10 @@ View logic lives in `ui/view-model`, not in `domain` or `application`: it decide
 pixel positions and wording, which only this view needs. It may import `domain` and `application`,
 never Svelte state, so it is tested without a browser.
 
+Both bed painters only draw what the view-model decided: `strips.stripLook` gives each strip's fill,
+edge and label, and `bed-3d.bedLabels` gives the 3D view's labels and places, taking the camera's
+projection as a function so that it is tested without three.js.
+
 `view-model/plan-status` alone decides which state the plan is in (being made, failed, outdated,
 strips changed, current) from the session and what the planner knows. The step tracker and the views
 read it from there.

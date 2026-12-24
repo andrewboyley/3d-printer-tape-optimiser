@@ -50,11 +50,10 @@ try {
 	await shot('measured');
 	const before = { ...(await flatnessNow(page)), map: await mapImage(page) };
 
-	await page.getByRole('radio', { name: 'With all tape' }).check();
+	await page.getByRole('radio', { name: 'Tape', exact: true }).check();
 	await page.locator('#step2').scrollIntoViewIfNeeded();
 	await shot('plan');
 
-	await page.getByRole('radio', { name: 'Measured now' }).check();
 	await top();
 	await clickMap(page, 100, 100);
 	if (!(await page.locator('#bSelPlaced').isVisible())) await page.locator('#bNext').click();

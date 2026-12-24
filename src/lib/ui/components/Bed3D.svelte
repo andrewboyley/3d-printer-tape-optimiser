@@ -9,19 +9,20 @@
 	import { untrack } from 'svelte';
 	import { devicePixelRatio } from 'svelte/reactivity/window';
 	import type { Point } from '../../domain/types.ts';
-	import { createBedScene, EDGE_ROOM } from '../canvas/bed-scene.ts';
+	import { createBedScene } from '../canvas/bed-scene.ts';
 	import {
 		badgeAt,
+		bedLabels,
 		exaggeration,
 		extremesOf,
-		spreadLabels,
+		NARROW,
 		stripPatches,
 		surfaceOf,
 		toWorld
 	} from '../view-model/bed-3d.ts';
-	import { heightMapOf, signedHeight } from '../view-model/height-map.ts';
+	import { heightMapOf } from '../view-model/height-map.ts';
 	import { mapLayout } from '../view-model/map-geometry.ts';
-	import { paintOrder, stackingOrder } from '../view-model/strips.ts';
+	import { stripLook } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
 	import StripTip from './StripTip.svelte';
@@ -34,12 +35,6 @@
 	const TURN = Math.PI / 12;
 	const TILT = Math.PI / 18;
 	const ZOOM = 1.2;
-	/** Half the extra width of a height or edge label, in px. */
-	const WIDE = 24;
-	/** Middle of the exaggeration note, from the top, in px. */
-	const FACTOR_ROW = 16;
-	/** Below this width in px the card counts as narrow. */
-	const NARROW = 500;
 
 	let scene = $state.raw<ReturnType<typeof createBedScene> | null>(null);
 	let failure = $state<'missing' | 'lost' | null>(null);
@@ -60,14 +55,8 @@
 		exaggeration(heightMapOf(app.session, 'measured')?.scale ?? 0, app.session.settings)
 	);
 	const surface = $derived(heights && surfaceOf(heights, bed, factor));
-	const patches = $derived(stripPatches(map.shown, heights, bed, factor, map.next));
+	const patches = $derived(stripPatches(map.shown, heights, bed, factor));
 	const pending = $derived(app.session.placed.some((piece) => piece.pending));
-	// Hidden strips still show while selected or pointed at in the list.
-	const strips = $derived(
-		patches.filter(
-			(strip) => showStrips || strip.key === map.selected?.key || strip.key === map.hovered
-		)
-	);
 	const extremes = $derived(heights && extremesOf(heights));
 	// No taller than the 2D map, and wide rather than square: the bed is seen at a slant.
 	const height = $derived(
@@ -79,6 +68,13 @@
 		)
 	);
 	const selected = $derived(map.selected?.key ?? null);
+	// Hidden strips still show while selected or pointed at in the list.
+	const strips = $derived.by(() => {
+		const state = { selected, hovered: map.hovered, next: map.next };
+		return patches
+			.filter((strip) => showStrips || strip.key === selected || strip.key === map.hovered)
+			.map((strip) => ({ ...strip, look: stripLook(strip.group, state) }));
+	});
 	const posts = $derived.by(() => {
 		if (!heights) return [];
 		const { x0, x1, y0, y1, columns, rows } = heights.grid;
@@ -93,82 +89,20 @@
 		]);
 	});
 
-	/** Where the HTML over the canvas goes. */
+	/** The HTML over the canvas, placed again after each paint. */
 	const overlay = $derived.by(() => {
 		if (!scene || !frame) return null;
-		const at = (x: number, y: number, z = 0) => scene!.project(toWorld(bed, [x, y], z, factor));
-		const stage = { width: boxWidth, height };
-		// A label whose spot is out of the picture would point somewhere else if it were kept in.
-		const seen = ([x, y]: Point) => x >= 0 && y >= 0 && x <= stage.width && y <= stage.height;
-		const edges = [
-			{
-				name: 'front',
-				text: 'FRONT (you)',
-				at: at(bed.bedWidth / 2, -EDGE_ROOM),
-				from: at(bed.bedWidth / 2, 0)
-			},
-			{
-				name: 'left',
-				text: 'LEFT',
-				at: at(-EDGE_ROOM, bed.bedDepth / 2),
-				from: at(0, bed.bedDepth / 2)
-			}
-		].filter((edge) => seen(edge.from));
-		const spots = extremes?.spots;
-		const corners = extremes?.spots
-			? extremes.corners.map((corner) => ({ ...corner, name: 'corner' }))
-			: [];
-		// A lowest or highest spot in a corner already has that corner's number.
-		const inside = (['low', 'high'] as const).flatMap((name) => {
-			const spot = spots?.[name];
-			return spot && !corners.some((corner) => corner.value === spot.value)
-				? [{ ...spot, name }]
-				: [];
-		});
-		const marks = [...corners, ...inside]
-			.map(({ name, value, at: [x, y] }) => ({
-				key: `${name} ${x} ${y}`,
-				name,
-				low: value < 0,
-				text: (name === 'corner' ? '' : `${name} `) + signedHeight(value),
-				at: at(x, y, value)
-			}))
-			.filter((mark) => seen(mark.at));
-		// Where numbers overlap too much to read, a selection leaves only its own and the pointed one.
-		const only = boxWidth < NARROW && selected;
-		const shown = strips
-			.map((strip) => ({ ...strip, from: scene!.project(strip.label) }))
-			.filter(
-				(strip) =>
-					seen(strip.from) && (!only || strip.key === selected || strip.key === map.hovered)
-			);
-		// The names and heights matter most: the strip numbers move out of their way. These labels are
-		// wider than a number, so their ends are kept clear too.
-		const wide = ([x, y]: Point, reach = WIDE): Point[] => [
-			[x - reach, y],
-			[x, y],
-			[x + reach, y]
-		];
-		const numbers = spreadLabels(
-			shown.map((strip) => strip.from),
-			[
-				// The front edge has the longest name; the factor sits in the top left corner.
-				...edges.flatMap((edge) => wide(edge.at, edge.name === 'front' ? 2 * WIDE : WIDE)),
-				...marks.flatMap((mark) => wide(mark.at)),
-				...wide([2 * WIDE, FACTOR_ROW]),
-				...wide([5 * WIDE, FACTOR_ROW])
-			],
-			stage
-		);
-		const placed = new Map(shown.map((strip, i) => [strip.key, { ...strip, at: numbers[i] }]));
-		// The selected and then the highlighted number on top, as on the 2D map.
-		const badges = paintOrder(stackingOrder(map.shown), selected, map.hovered).flatMap(
-			({ key }) => placed.get(key) ?? []
-		);
 		return {
-			edges,
-			strips: badges,
-			spots: marks,
+			...bedLabels({
+				project: scene.project,
+				stage: { width: boxWidth, height },
+				bed,
+				factor,
+				extremes,
+				strips,
+				selected,
+				hovered: map.hovered
+			}),
 			view: scene.view()
 		};
 	});
@@ -211,9 +145,7 @@
 			bed: { bedWidth: bed.bedWidth, bedDepth: bed.bedDepth },
 			surface,
 			posts,
-			strips,
-			selected,
-			hovered: map.hovered
+			strips
 		});
 	});
 
@@ -294,7 +226,7 @@
 						'No heights yet.'} The 2D map and the strip list have the same information."
 					title={hovered
 						? undefined
-						: 'Drag to turn, scroll to zoom, click a strip to select it; arrow keys step through strips'}
+						: `Drag to turn, scroll to zoom${map.tape ? ', click a strip to select it' : ''}; arrow keys step through strips`}
 					data-ready={overlay ? '' : undefined}
 					data-view={overlay &&
 						[overlay.view.azimuth, overlay.view.polar, overlay.view.distance]
@@ -305,8 +237,8 @@
 					data-surface={surface ? surface.positions.length / 3 : 0}
 					data-selected={selected}
 					data-hovered={map.hovered}
-					data-next={strips.find((strip) => strip.next)?.text}
-					data-levels={strips.map((strip) => `${strip.text}:${strip.levels.join('+')}`).join()}
+					data-next={strips.find((strip) => strip.key === map.next)?.look.text}
+					data-levels={strips.map((strip) => `${strip.look.text}:${strip.levels.join('+')}`).join()}
 					style:cursor={hovered && pointer ? 'pointer' : 'grab'}
 					{@attach start}
 					onpointerdown={(event) => (pressed = position(event))}
@@ -320,7 +252,7 @@
 					<!-- Ties a number that had to move aside to its strip. -->
 					<svg width="100%" height="100%">
 						{#each overlay.strips as { key, at, from } (key)}
-							{#if at !== from && Math.hypot(at[0] - from[0], at[1] - from[1]) > 1}
+							{#if from}
 								<line x1={from[0]} y1={from[1]} x2={at[0]} y2={at[1]} />
 								<circle cx={from[0]} cy={from[1]} r="2.5" />
 							{/if}
@@ -342,14 +274,14 @@
 							class={[
 								'number',
 								strip.placed && 'placed',
-								strip.key === selected && 'chosen',
-								strip.key === map.hovered && 'hi',
-								selected && strip.key !== selected && 'faded'
+								strip.look.selected && 'chosen',
+								strip.look.pointed && 'hi'
 							]}
+							style:opacity={strip.look.opacity}
 							style:--c={strip.colour}
 							style:transform={place(strip.at)}
 						>
-							{strip.text}
+							{strip.look.text}
 						</span>
 					{/each}
 				</div>
@@ -377,7 +309,7 @@
 			<button title="Back to the view from the front" onclick={() => scene?.reset()}>
 				Reset view
 			</button>
-			{#if app.groups.all.length}
+			{#if app.groups.all.length && map.tape}
 				<label title="Hide the strips to see the bed's shape; a selected strip stays visible">
 					<input
 						type="checkbox"
@@ -393,22 +325,18 @@
 			<span class="touch">Two fingers turn and zoom; one finger scrolls the page.</span>
 		</p>
 		{#if extremes}<p id="extremes">{extremes.text}</p>{/if}
-		{#if app.groups.all.length && showStrips}
+		{#if map.shown.all.length && showStrips}
 			<p class="hint muted">
-				{#if app.groups.planned.length}
+				{#if map.shown.planned.length}
 					{#if heights?.planned}
 						Planned strips lie flat: these predicted heights already include them.
-					{:else if map.mode === 'placed'}
-						The next strip floats just above the bed; the other planned strips are hidden.
 					{:else}
 						Planned strips float just above the bed, one step per layer (gaps not to scale).
 					{/if}
 				{/if}
-				{#if app.groups.placed.length && heights}
+				{#if map.shown.placed.length && heights}
 					{#if !pending}
 						Placed strips lie flat: the surface already includes them.
-					{:else if map.mode === 'measured'}
-						Placed strips lie flat. The heights are as measured, without the tape placed since.
 					{:else}
 						Placed strips lie flat: the surface already includes them (estimated until you measure
 						again).
@@ -498,9 +426,6 @@
 	.number.chosen,
 	.number.hi {
 		outline: 3px solid #000;
-	}
-	.number.faded {
-		opacity: 0.45;
 	}
 	.factor {
 		position: absolute;

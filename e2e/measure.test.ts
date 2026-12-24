@@ -22,12 +22,12 @@ test('measuring the grid probes every point and plans', async ({ page, printer }
 	await expect(page.locator('#steps li.current')).toHaveText('3 Place');
 	await expect(page.locator('#steps li')).toHaveCount(4);
 	await expect(page.locator('#planStats')).toContainText('predicted');
-	await expect(page.getByRole('radio', { name: 'With all tape' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Tape', exact: true })).toBeChecked();
 	await page.getByRole('radio', { name: 'Measured now' }).check();
 	await hoverMap(page, 120, 120);
 	await expect(page.locator('#readout')).toContainText(/height [+-]?\d/);
 
-	await page.getByRole('radio', { name: 'With all tape' }).check();
+	await page.getByRole('radio', { name: 'Tape', exact: true }).check();
 	await hoverMap(page, 121, 121);
 	await expect(page.locator('#readout')).toContainText(/predicted [+-]?\d/);
 });

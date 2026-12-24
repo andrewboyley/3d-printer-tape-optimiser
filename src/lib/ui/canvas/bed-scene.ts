@@ -28,10 +28,11 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import {
+	EDGE_ROOM,
 	START_VIEW,
 	toWorld,
 	type BedSize,
-	type StripPatch,
+	type DrawnStrip,
 	type Surface,
 	type Triangles
 } from '../view-model/bed-3d.ts';
@@ -43,9 +44,7 @@ export interface SceneContent {
 	surface: Surface | null;
 	/** Height pairs at the measured corners, from the reference plane to the surface. */
 	posts: number[][];
-	strips: StripPatch[];
-	selected: string | null;
-	hovered: string | null;
+	strips: DrawnStrip[];
 }
 
 /** Where the camera is. */
@@ -63,10 +62,7 @@ const MIN_POLAR = 0.05;
 const NEAREST = 0.5;
 const FARTHEST = 1.5;
 const MAX_PIXEL_RATIO = 2;
-const FADED = 0.3;
 const PLANE = '#c0c5c9';
-/** How far outside the bed its edge names sit, in mm. */
-export const EDGE_ROOM = 14;
 /** Share of the canvas the bed fills at the start. */
 const FILL = 0.9;
 
@@ -282,7 +278,7 @@ function frame(group: Group, bed: BedSize): void {
 	group.add(plane, line([a, b, c, d, a].flat(), { width: 1.5 }), line([...a, ...b], { width: 5 }));
 }
 
-function build({ bed, surface, posts, strips, selected, hovered }: SceneContent) {
+function build({ bed, surface, posts, strips }: SceneContent) {
 	const group = new Group();
 	const targets: Mesh[] = [];
 	frame(group, bed);
@@ -304,30 +300,27 @@ function build({ bed, surface, posts, strips, selected, hovered }: SceneContent)
 		);
 	}
 	for (const post of posts) group.add(line(post, { width: 2, opacity: 0.8 }));
-	const chosen = strips.some((strip) => strip.key === selected);
-	strips.forEach((strip, order) => {
-		const faded = chosen && strip.key !== selected;
-		const marked = strip.key === selected || strip.key === hovered;
-		const fill = strip.next ? 0.7 : strip.placed ? 0.3 : 0.45;
-		for (const layer of strip.layers) {
+	strips.forEach(({ key, colour, layers, look }, order) => {
+		const heavy = look.marked || look.selected;
+		for (const layer of layers) {
 			const material = new MeshBasicMaterial({
-				color: strip.colour,
-				opacity: fill * (faded ? FADED : 1),
+				color: colour,
+				opacity: look.fill,
 				transparent: true,
 				depthWrite: false,
 				side: DoubleSide
 			});
 			const sheet = triangles(layer, material);
 			sheet.renderOrder = order + 1;
-			sheet.userData.key = strip.key;
+			sheet.userData.key = key;
 			targets.push(sheet);
 			const edge = line(layer.outline, {
-				width: marked || strip.next ? 4 : 2,
-				colour: marked || strip.next ? '#000' : strip.colour,
-				opacity: faded ? FADED : 1,
-				dashed: strip.placed && !marked
+				width: heavy ? 4 : 2,
+				colour: heavy ? '#000' : colour,
+				opacity: look.opacity,
+				dashed: look.dashed
 			});
-			edge.renderOrder = marked ? strips.length + 1 : order + 1;
+			edge.renderOrder = look.selected || look.pointed ? strips.length + 1 : order + 1;
 			group.add(sheet, edge);
 		}
 	});

@@ -94,13 +94,14 @@ peak to peak.
 The bed map's **3D** switch shows the same heights as the map, drawn a round number of times taller
 (the factor is written in the corner) over a flat plane at 0, and nothing outside the measured area.
 The factor comes from the last measurement, so tape and the prediction are seen to flatten the bed.
-Placed strips lie flat in the surface, and so do planned ones in the **With all tape** view, whose
-heights include them. Otherwise planned strips float just above it, one step per layer; those gaps are
-not to scale.
+Placed strips lie flat in the surface, and so do planned ones in the **Tape** view, whose heights
+include them. Planned strips the heights do not include float just above it, one step per layer; those
+gaps are not to scale.
 
-The map shows **Measured now**, the heights as last probed; **With placed tape**, those plus the
-modelled rise of the tape stuck on since, with only the next strip to place beside the placed ones; or
-**With all tape**, the prediction once the whole plan is on, which a new plan switches to.
+The map shows **Measured now**, the heights as last probed, without any tape, or **Tape**, the strips
+over the prediction once the whole plan is on, which a new plan switches to. **Only placed tape** there
+leaves out the strips still to stick on, except a selected one, and colours the map by the last
+measurement plus the modelled rise of the tape stuck on since. Selecting a strip opens the Tape view.
 
 ## 3. The tape model
 
