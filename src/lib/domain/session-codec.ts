@@ -6,6 +6,7 @@ import { SessionFormatError } from './errors.ts';
 import {
 	dropStaleRounds,
 	planBasis,
+	planInputs,
 	refit,
 	summarisePlan,
 	withinLimits
@@ -129,8 +130,9 @@ function load(data: unknown): Transition {
 function completePlan(state: SessionState): SessionState {
 	const { planSummary, planned, measurements } = state;
 	if (!planSummary) return planned.length && measurements.length ? summarisePlan(state) : state;
-	if (planSummary.basis) return state;
-	return { ...state, planSummary: { ...planSummary, basis: planBasis(state) } };
+	const inputs = { ...planInputs(state.settings), ...planSummary.inputs };
+	const basis = planSummary.basis ?? planBasis(state);
+	return { ...state, planSummary: { ...planSummary, inputs, basis } };
 }
 
 type Measurement = SessionState['measurements'][number];
@@ -292,7 +294,7 @@ const planSummaryFromFile = (stats: StoredPlanStats): PlanSummary => ({
 	after: stats.after,
 	residual: stats.e,
 	candidateCount: stats.candidates,
-	...(isObject(stats.inputs) && { inputs: stats.inputs }),
+	inputs: isObject(stats.inputs) ? stats.inputs : {},
 	...(typeof stats.basis === 'string' && { basis: stats.basis }),
 	...(Array.isArray(stats.stuck) && { stuck: stats.stuck })
 });

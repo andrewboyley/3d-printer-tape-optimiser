@@ -114,14 +114,25 @@ describe('session files', () => {
 		}
 	});
 
-	it('remembers what a plan was made with, and copes without', () => {
-		const changed = (file: string) => {
-			const { state } = decodeStoredSession(file);
-			return planStale({ ...state, settings: { ...state.settings, maxLayers: 1 } });
-		};
-		expect(changed(saved)).toBe(true);
-		expect(changed(broken((f) => delete f.planStats.inputs))).toBe(false);
-		expect(changed(broken((f) => (f.planStats.inputs = 'junk')))).toBe(false);
+	it.each([
+		['no', broken((f) => delete f.planStats.inputs)],
+		['unreadable', broken((f) => (f.planStats.inputs = 'junk'))],
+		['only some', broken((f) => (f.planStats.inputs = { tapeWidth: f.settings.W }))],
+		['all', saved]
+	])('knows what a plan with %s recorded inputs was made with', (_, file) => {
+		for (const decode of [decodeSessionFile, decodeStoredSession]) {
+			const { state } = decode(file);
+			expect(planStale(state)).toBe(false);
+			const settings = { ...state.settings, maxLayers: 1 };
+			expect(planStale({ ...state, settings })).toBe(true);
+			const { measurements, planned, placed } = decodeSessionFile(saved).state;
+			expect(state).toMatchObject({ measurements, planned, placed });
+		}
+	});
+
+	it('keeps what an older plan did record', () => {
+		const file = broken((f) => (f.planStats.inputs = { maxLayers: 7 }));
+		expect(planStale(decodeSessionFile(file).state)).toBe(true);
 	});
 
 	it('cleans stale ids left by older versions', () => {

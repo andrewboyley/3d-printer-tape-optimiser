@@ -37,7 +37,8 @@ function placing(on: number, total: number, change: Partial<SessionState> = {}):
 			before: { rms: 0, pv: 0 },
 			after: { rms: 0, pv: 0 },
 			residual: [],
-			candidateCount: 0
+			candidateCount: 0,
+			inputs: createSession().settings
 		},
 		placed: numbers(1, on).map((n) => ({ ...piece(n), pending: true })),
 		planned: numbers(on + 1, total).map(piece),

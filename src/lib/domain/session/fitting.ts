@@ -45,18 +45,19 @@ const PLAN_SETTINGS = [
 	'probeNoise'
 ] as const satisfies readonly (keyof Settings)[];
 
-const planInputs = (settings: Settings): Partial<Settings> =>
+/**
+ * @param settings - Settings in force.
+ * @returns Those of them that a plan made now would use.
+ */
+export const planInputs = (settings: Settings): Partial<Settings> =>
 	Object.fromEntries(PLAN_SETTINGS.map((key) => [key, settings[key]]));
 
 /**
  * @param state - Session.
- * @returns Whether a setting the plan was made with has changed since. A plan from a file that does
- * not say what it was made with counts as current.
+ * @returns Whether a setting the plan was made with has changed since.
  */
 export function planStale({ planSummary, settings }: SessionState): boolean {
-	const made = planSummary?.inputs;
-	if (!made) return false;
-	return PLAN_SETTINGS.some((key) => key in made && made[key] !== settings[key]);
+	return !!planSummary && PLAN_SETTINGS.some((key) => planSummary.inputs[key] !== settings[key]);
 }
 
 /**
@@ -92,20 +93,6 @@ export function planDue(state: SessionState): boolean {
 	return (
 		planStale(state) || stripsReturned(state) || (basis !== undefined && basis !== planBasis(state))
 	);
-}
-
-/**
- * Call before changing settings, so that a plan from an older file, which records none or only some
- * of them, can tell it is stale afterwards.
- *
- * @param state - Session.
- * @returns The session with the plan's settings recorded.
- */
-export function recordPlanInputs(state: SessionState): SessionState {
-	const { planSummary, settings } = state;
-	if (!planSummary) return state;
-	const inputs = { ...planInputs(settings), ...planSummary.inputs };
-	return { ...state, planSummary: { ...planSummary, inputs } };
 }
 
 /**

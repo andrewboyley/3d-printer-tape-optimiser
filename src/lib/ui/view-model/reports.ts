@@ -100,7 +100,7 @@ export function screwTweaks(state: SessionState): string[] {
 
 /** What the plan on screen assumed, even if the setting has changed since. */
 const tiltAssumed = ({ planSummary, settings }: SessionState): boolean =>
-	planSummary?.inputs?.allowTilt ?? settings.allowTilt;
+	planSummary?.inputs.allowTilt ?? settings.allowTilt;
 
 /**
  * @param state - Session.
@@ -123,7 +123,7 @@ export function tiltLeftOut(state: SessionState): string {
  */
 export const tapeMetres = ({ planned, planSummary, settings }: SessionState): number =>
 	planned.reduce((sum, s) => sum + (s.x1 - s.x0) * (s.y1 - s.y0), 0) /
-	(planSummary?.inputs?.tapeWidth ?? settings.tapeWidth) /
+	(planSummary?.inputs.tapeWidth ?? settings.tapeWidth) /
 	1000;
 
 /** A plan with what it takes to compare it with another. */
@@ -146,12 +146,11 @@ export function planChange(
 	previous: ReturnType<typeof planFigures> | null,
 	next: ReturnType<typeof planFigures>
 ): string {
-	const before = previous?.summary?.inputs;
-	const after = next.summary?.inputs;
-	if (!previous?.summary || !next.summary || !before || !after) return '';
+	if (!previous?.summary || !next.summary) return '';
+	const before = previous.summary.inputs;
+	const after = next.summary.inputs;
 	const changed = (Object.keys(after) as (keyof typeof after)[]).filter(
-		// A plan saved before a setting existed does not record it.
-		(key) => key in before && before[key] !== after[key]
+		(key) => before[key] !== after[key]
 	);
 	if (!changed.length || changed.some((key) => !SAVING_SETTINGS.includes(key))) return '';
 	if (previous.measurement !== next.measurement || previous.placed !== next.placed) return '';
