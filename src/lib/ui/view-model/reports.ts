@@ -98,8 +98,8 @@ export function screwTweaks(state: SessionState): string[] {
 	);
 }
 
-/** What the plan on screen assumed, even if the setting has changed since. */
-const tiltAssumed = ({ planSummary, settings }: SessionState): boolean =>
+/** @returns What the plan on screen assumed, even if the setting has changed since. */
+export const tiltAssumed = ({ planSummary, settings }: SessionState): boolean =>
 	planSummary?.inputs.allowTilt ?? settings.allowTilt;
 
 /**
