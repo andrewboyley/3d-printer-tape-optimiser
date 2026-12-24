@@ -10,7 +10,7 @@
 		restartFirmware
 	} from '../../application/machine-actions.ts';
 	import { needsRestart } from '../../application/prepare.ts';
-	import { preparationQuestion, RESTART_QUESTION } from '../view-model/confirmations.ts';
+	import { RESTART_QUESTION } from '../view-model/confirmations.ts';
 	import { printerSummary } from '../view-model/printer-summary.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
@@ -25,13 +25,7 @@
 	const restart = () => {
 		if (confirm(RESTART_QUESTION)) void app.measure(restartFirmware);
 	};
-	const park = () => {
-		const { home } = app.preparation;
-		if (!home) return app.run(parkForTaping);
-		const confirmed = { ...app.preparation, restart: false, heat: 'off' as const, level: '' };
-		if (confirm(preparationQuestion(confirmed, 'park the toolhead')))
-			void app.measure((context, control) => parkForTaping(context, { ...control, confirmed }));
-	};
+	const park = () => app.move(parkForTaping, 'park the toolhead');
 </script>
 
 <section class="card">

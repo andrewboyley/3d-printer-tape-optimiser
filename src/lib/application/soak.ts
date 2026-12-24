@@ -46,19 +46,15 @@ export class SoakMemory {
 	}
 
 	private isHot(temperature: number): boolean {
-		const { klippyState, bedTarget, bedTemperature = 0 } = this.printer.status();
-		return (
-			klippyState === 'ready' &&
-			bedTarget === temperature &&
-			bedTemperature >= temperature - SOAK_MARGIN
-		);
+		const { bedTarget, bedTemperature = 0 } = this.printer.status();
+		return bedTarget === temperature && bedTemperature >= temperature - SOAK_MARGIN;
 	}
 
 	private check(): void {
 		const { held, printer } = this;
 		if (!held) return;
-		if (printer.connectionState !== 'connected' || printer.status().klippyState !== 'ready')
-			this.forget();
+		// A disconnected printer reports no state at all.
+		if (printer.status().klippyState !== 'ready') this.forget();
 		// A status can trail the command that set the target, so only a lost hot state counts.
 		else if (this.isHot(held.temperature)) held.seen = true;
 		else if (held.seen) this.forget();

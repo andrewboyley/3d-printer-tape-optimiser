@@ -5,7 +5,6 @@
 <script lang="ts">
 	import { applyEdgeCheck, moveToEdgeCheck } from '../../application/machine-actions.ts';
 	import { EDGE_CHECK_POINT } from '../../domain/geometry.ts';
-	import { preparationQuestion } from '../view-model/confirmations.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -17,12 +16,7 @@
 	let left = $state<number | null>(null);
 	let front = $state<number | null>(null);
 	const why = $derived(app.busy ? 'busy' : left && front ? '' : 'enter both distances');
-	const go = () => {
-		if (!app.preparation.home) return app.run(moveToEdgeCheck);
-		const confirmed = { ...app.preparation, restart: false, heat: 'off' as const, level: '' };
-		if (confirm(preparationQuestion(confirmed, 'move the nozzle to bed (60, 60)')))
-			void app.measure((context, control) => moveToEdgeCheck(context, { ...control, confirmed }));
-	};
+	const go = () => app.move(moveToEdgeCheck, 'move the nozzle to bed (60, 60)');
 	const apply = () => app.run((context) => applyEdgeCheck(context, left ?? 0, front ?? 0));
 </script>
 

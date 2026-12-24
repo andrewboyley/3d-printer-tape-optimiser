@@ -9,6 +9,7 @@ import { preparation, type CommandControl } from '../../application/prepare.ts';
 import { replanDue } from '../../domain/session/fitting.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
+import { preparationQuestion } from '../view-model/confirmations.ts';
 import { progressOf, type Progress } from '../view-model/steps.ts';
 import type { LogBook } from './log-book.svelte.ts';
 
@@ -118,6 +119,22 @@ export class AppState {
 				this.stopping = false;
 			}
 		});
+	}
+
+	/**
+	 * Runs a move, after asking to home first if the printer needs that.
+	 *
+	 * @param command - A use case that homes when told to.
+	 * @param action - What the question says happens after homing.
+	 */
+	move(
+		command: (context: AppContext, control?: CommandControl) => Promise<void>,
+		action: string
+	): void {
+		if (!this.preparation.home) return void this.run(command);
+		const confirmed = { ...this.preparation, restart: false, heat: 'off' as const, level: '' };
+		if (confirm(preparationQuestion(confirmed, action)))
+			void this.measure((context, control) => command(context, { ...control, confirmed }));
 	}
 
 	/** Ends the running command once what the printer is doing now has finished. */

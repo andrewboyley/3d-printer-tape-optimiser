@@ -9,14 +9,14 @@ import { requireIdle, requirePrinterReady } from './guards.ts';
 import {
 	catchUp,
 	home,
+	HOMING_TIMEOUT_MS,
 	needsRestart,
 	preparationBlocker,
 	restart,
-	startSequence,
+	runSequence,
 	type CommandControl
 } from './prepare.ts';
 
-const HOMING_TIMEOUT_MS = 5 * 60_000;
 const PARK_HEIGHT = 60;
 const PARK_HEADROOM = 10;
 const PARK_FROM_BACK = 12;
@@ -37,15 +37,10 @@ export async function restartFirmware(
 	if (why) throw new NotReadyError(why);
 	if (!needsRestart(context.printer.status().klippyState))
 		throw new NotReadyError('Klipper is not shut down');
-	await context.activity.run(async () => {
-		const sequence = startSequence(context, control);
-		try {
-			await catchUp(context);
-			sequence.checkpoint();
-			if (needsRestart(context.printer.status().klippyState)) await restart(context, sequence);
-		} finally {
-			sequence.progress('');
-		}
+	await runSequence(context, control, async (sequence) => {
+		await catchUp(context);
+		sequence.checkpoint();
+		if (needsRestart(context.printer.status().klippyState)) await restart(context, sequence);
 	});
 }
 
@@ -69,19 +64,14 @@ async function move(
 	const homes = context.printer.status().homedAxes !== 'xyz';
 	if (homes && !control.confirmed?.home)
 		throw new NotReadyError('The printer is no longer homed: press the button again');
-	await context.activity.run(async () => {
-		const sequence = startSequence(context, control);
-		try {
-			if (homes) {
-				await catchUp(context);
-				sequence.checkpoint();
-				await home(sequence);
-			}
-			if (homes) sequence.progress('Moving…');
-			await sequence.step('Moving', () => sequence.send(script()));
-		} finally {
-			sequence.progress('');
+	await runSequence(context, control, async (sequence) => {
+		if (homes) {
+			await catchUp(context);
+			sequence.checkpoint();
+			await home(sequence);
+			sequence.progress('Moving…');
 		}
+		await sequence.step('Moving', () => sequence.send(script()));
 	});
 }
 

@@ -39,12 +39,12 @@ export function printerBlocker(context: AppContext): string {
 	const { connected, offline } = printerReadiness(context);
 	if (offline) return NO_PRINTER;
 	if (!connected) return 'not connected';
-	const { klippyState, klippyMessage, printState } = context.printer.status();
+	const { klippyState, klippyMessage } = context.printer.status();
 	// A restart passes through `disconnected`, so the running command comes first.
 	if (klippyState === 'disconnected') return context.activity.isBusy ? 'busy' : KLIPPER_DOWN;
 	if (klippyState !== 'ready')
 		return `Klipper not ready${klippyState ? `: ${klippyMessage || klippyState}` : ''}`;
-	if (printState === 'printing' || printState === 'paused') return 'a print is active';
+	if (isPrinting(context)) return 'a print is active';
 	if (context.activity.isBusy) return 'busy';
 	return '';
 }
@@ -53,10 +53,16 @@ export function printerBlocker(context: AppContext): string {
  * @param context - Dependencies.
  * @throws {@link NotReadyError} With the reason from {@link printerBlocker}.
  */
-export function requirePrinterReady(context: AppContext): void {
-	const why = printerBlocker(context);
+export const requirePrinterReady = (context: AppContext): void => refuse(printerBlocker(context));
+
+/** @throws {@link NotReadyError} With `why` as a sentence, unless it is `''`. */
+export function refuse(why: string): void {
 	if (why) throw new NotReadyError(why[0].toUpperCase() + why.slice(1));
 }
+
+/** Whether a print is running or paused, when nothing may be commanded. */
+export const isPrinting = ({ printer }: AppContext): boolean =>
+	['printing', 'paused'].includes(printer.status().printState ?? '');
 
 /**
  * For changes that would pull the session from under a running command.

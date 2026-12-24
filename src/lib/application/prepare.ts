@@ -6,7 +6,7 @@ import type { Settings } from '../domain/settings.ts';
 import type { AppContext } from './context.ts';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { runGcode } from './gcode.ts';
-import { printerBlocker } from './guards.ts';
+import { isPrinting, printerBlocker, refuse } from './guards.ts';
 import { readPrinterConfig } from './read-printer-config.ts';
 
 /** How a caller confirms, follows and interrupts a command. */
@@ -50,27 +50,21 @@ export interface Sequence {
 }
 
 const HEATING_TIMEOUT_MS = 20 * 60_000;
-const HOMING_TIMEOUT_MS = 5 * 60_000;
+export const HOMING_TIMEOUT_MS = 5 * 60_000;
 const LEVELLING_TIMEOUT_MS = 10 * 60_000;
 /** The soak is sent in pieces this long, so that Stop does not have to wait it out. */
 const SOAK_PIECE_SECONDS = 10;
 const TIMEOUT_MARGIN_MS = 60_000;
 
-const NOTHING_CONFIRMED: Preparation = {
-	restart: false,
-	heat: 'soak',
-	temperature: 0,
-	soakSeconds: 0,
-	home: false,
-	level: ''
-};
+/** The steps a user can be asked about. */
+type Steps = Pick<Preparation, 'restart' | 'heat' | 'home' | 'level'>;
+
+/** A command without a dialog may heat, as measuring always did, but not restart or move. */
+const NOTHING_CONFIRMED: Steps = { restart: false, heat: 'soak', home: false, level: '' };
 
 /** Whether Klipper has stopped and a firmware restart is the way out. */
 export const needsRestart = (klippyState: string | undefined): boolean =>
 	klippyState === 'shutdown' || klippyState === 'error';
-
-const printing = ({ printer }: AppContext): boolean =>
-	['printing', 'paused'].includes(printer.status().printState ?? '');
 
 /**
  * @param context - Dependencies.
@@ -80,7 +74,7 @@ export function preparationBlocker(context: AppContext): string {
 	const why = printerBlocker(context);
 	const { klippyState } = context.printer.status();
 	if (!why.startsWith('Klipper not ready') || !needsRestart(klippyState)) return why;
-	if (printing(context)) return 'a print is active';
+	if (isPrinting(context)) return 'a print is active';
 	return context.activity.isBusy ? 'busy' : '';
 }
 
@@ -92,27 +86,39 @@ export function preparationBlocker(context: AppContext): string {
  * @returns What would have to be done now. A restart leaves the heaters off and nothing homed or
  * levelled.
  */
-export function preparation({ printer, store, soak }: AppContext): Preparation {
-	const { klippyState, homedAxes, gantry } = printer.status();
-	const { measureTemperature: temperature, soakSeconds } = store.state.settings;
+export function preparation(context: AppContext): Preparation {
+	const { klippyState, homedAxes } = context.printer.status();
+	const { measureTemperature: temperature, soakSeconds } = context.store.state.settings;
 	const restart = needsRestart(klippyState);
-	// Klipper in `error` may not have loaded the levelling section at all.
-	const unknown = restart && (gantry === undefined || klippyState === 'error');
 	return {
 		restart,
-		heat: !temperature
-			? 'off'
-			: !restart && soak.covers(temperature, soakSeconds)
-				? 'soaked'
-				: 'soak',
+		heat: heating(context, restart),
 		temperature,
 		soakSeconds,
 		home: restart || homedAxes !== 'xyz',
-		level: unknown ? 'if-configured' : gantry && (restart || !gantry.applied) ? gantry.command : ''
+		level: levelling(context, restart)
 	};
 }
 
-function requireConfirmed(needed: Preparation, confirmed: Preparation): void {
+function heating({ store, soak }: AppContext, restart: boolean): Preparation['heat'] {
+	const { measureTemperature, soakSeconds } = store.state.settings;
+	if (!measureTemperature) return 'off';
+	return !restart && soak.covers(measureTemperature, soakSeconds) ? 'soaked' : 'soak';
+}
+
+function levelling({ printer }: AppContext, restart: boolean): string {
+	const { klippyState, gantry } = printer.status();
+	// Klipper in `error` may not have loaded the levelling section at all.
+	if (restart && (gantry === undefined || klippyState === 'error')) return 'if-configured';
+	return gantry && (restart || !gantry.applied) ? gantry.command : '';
+}
+
+/**
+ * @returns What has to be done now.
+ * @throws {@link NotReadyError} If that is more than the user was told.
+ */
+function confirmedPreparation(context: AppContext, confirmed: Steps): Preparation {
+	const needed = preparation(context);
 	const extra = [
 		needed.restart && !confirmed.restart && 'restart the firmware',
 		needed.heat === 'soak' && confirmed.heat !== 'soak' && 'soak the bed',
@@ -123,6 +129,7 @@ function requireConfirmed(needed: Preparation, confirmed: Preparation): void {
 		throw new NotReadyError(
 			`The printer now also needs to ${extra.join(' and ')}. Nothing was done: press the button again.`
 		);
+	return needed;
 }
 
 /**
@@ -137,7 +144,7 @@ export function startSequence(
 	const { halted } = context.activity;
 	const stopped = signal ? AbortSignal.any([signal, halted]) : halted;
 	const checkpoint = () => {
-		if (printing(context)) throw new MeasurementError('A print is active');
+		if (isPrinting(context)) throw new MeasurementError('A print is active');
 		if (halted.aborted) throw new MeasurementError('Stopped by EMERGENCY STOP');
 		if (signal?.aborted) throw new MeasurementError('Stopped by user');
 	};
@@ -168,6 +175,27 @@ export function startSequence(
 		send: (script, timeoutMs) => runGcode(context, script, { timeoutMs })
 	};
 }
+
+/**
+ * Runs a command as the one thing the app is doing, and clears its progress line afterwards.
+ *
+ * @param context - Dependencies.
+ * @param control - Abort and progress.
+ * @param work - The command.
+ */
+export const runSequence = <T>(
+	context: AppContext,
+	control: CommandControl,
+	work: (sequence: Sequence) => Promise<T>
+): Promise<T> =>
+	context.activity.run(async () => {
+		const sequence = startSequence(context, control);
+		try {
+			return await work(sequence);
+		} finally {
+			sequence.progress('');
+		}
+	});
 
 /**
  * `confirm()` holds back the status messages that arrived while it was open. A round trip lets them
@@ -233,7 +261,7 @@ async function level(command: string, sequence: Sequence): Promise<void> {
 /** Best effort: a failure here must not hide the error that ended the command. */
 async function cleanUp(context: AppContext, script: string): Promise<void> {
 	// A stopped Klipper has switched its heaters off; a print's bed and nozzle are not ours.
-	if (needsRestart(context.printer.status().klippyState) || printing(context)) return;
+	if (needsRestart(context.printer.status().klippyState) || isPrinting(context)) return;
 	await runGcode(context, script).catch((error: Error) =>
 		context.notices.notify(`ERROR: ${script.replace(/\n/g, ' | ')} failed: ${error.message}`)
 	);
@@ -247,6 +275,17 @@ export interface Measurement<Plan, Result> {
 	probe(plan: Plan, sequence: Sequence): Promise<Result>;
 	/** Sent after probing, also after a failure. */
 	lift(settings: Settings): string;
+}
+
+/** A heater left on by a command that failed or was stopped would go unnoticed. */
+async function bedOffOnFailure<T>(context: AppContext, work: () => Promise<T>): Promise<T> {
+	try {
+		return await work();
+	} catch (error) {
+		context.soak.forget();
+		await cleanUp(context, 'M140 S0');
+		throw error;
+	}
 }
 
 /**
@@ -265,52 +304,38 @@ export async function measurePrepared<Plan, Result>(
 	control: CommandControl,
 	measurement: Measurement<Plan, Result>
 ): Promise<Result> {
-	const why = preparationBlocker(context);
-	if (why) throw new NotReadyError(why[0].toUpperCase() + why.slice(1));
+	refuse(preparationBlocker(context));
 	const confirmed = control.confirmed ?? NOTHING_CONFIRMED;
-	const first = preparation(context);
-	requireConfirmed(first, confirmed);
-	const settings = () => context.store.state.settings;
-	// Before the first await, so that a point out of reach fails with nothing sent.
-	const early = first.restart ? undefined : measurement.plan(settings());
-	const { onProgress } = control;
+	const first = confirmedPreparation(context, confirmed);
 	const soaked =
 		first.heat === 'soaked' ? `bed already soaked at ${first.temperature} °C, no soak needed` : '';
+	const onProgress = (message: string) =>
+		control.onProgress?.(message && soaked ? `${message} · ${soaked}` : message);
 	const { halted } = context.activity;
-	return context.activity.run(async () => {
-		const sequence = startSequence(context, {
-			...control,
-			onProgress: (message) => onProgress?.(message && soaked ? `${message} · ${soaked}` : message)
-		});
-		let heats = false;
-		let probing = false;
-		let done = false;
-		try {
-			await catchUp(context);
-			sequence.checkpoint();
-			const now = preparation(context);
-			requireConfirmed(now, confirmed);
-			if (now.restart) await restart(context, sequence);
-			const needed = preparation(context);
-			requireConfirmed(needed, confirmed);
-			const plan = early ?? measurement.plan(settings());
-			heats = needed.heat !== 'off';
+
+	return runSequence(context, { ...control, onProgress }, async (sequence) => {
+		await catchUp(context);
+		sequence.checkpoint();
+		let needed = confirmedPreparation(context, confirmed);
+		if (needed.restart) {
+			await restart(context, sequence);
+			needed = confirmedPreparation(context, confirmed);
+		}
+		// Throws for a point out of reach, before anything is heated or moved.
+		const plan = measurement.plan(context.store.state.settings);
+
+		const prepareAndProbe = async () => {
 			if (needed.heat === 'soak') await heatAndSoak(context, needed, sequence);
 			if (soaked) context.notices.notify(soaked);
 			if (needed.home) await home(sequence);
 			if (needed.level) await level(needed.level, sequence);
-			probing = true;
-			const result = await sequence.step('Probing', () => measurement.probe(plan, sequence));
-			done = true;
-			return result;
-		} finally {
-			// No move after EMERGENCY STOP, not even before Klipper has reported it.
-			if (probing && !halted.aborted) await cleanUp(context, measurement.lift(settings()));
-			if (heats && !done) {
-				context.soak.forget();
-				await cleanUp(context, 'M140 S0');
+			try {
+				return await sequence.step('Probing', () => measurement.probe(plan, sequence));
+			} finally {
+				// No move after EMERGENCY STOP, not even before Klipper has reported it.
+				if (!halted.aborted) await cleanUp(context, measurement.lift(context.store.state.settings));
 			}
-			sequence.progress('');
-		}
+		};
+		return needed.heat === 'off' ? prepareAndProbe() : bedOffOnFailure(context, prepareAndProbe);
 	});
 }
