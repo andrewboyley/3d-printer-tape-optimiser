@@ -43,6 +43,9 @@ test('a file is loaded into the box and read on request', async ({ page }) => {
 	await page.locator('#meshTemp').fill('60');
 	await page.locator('#bMeshRead').click();
 	await expect(rows(page)).toHaveCount(1);
+	// The plan switches the view when it arrives.
+	await expect(page.locator('#tapeLength')).toBeVisible();
+	await page.getByLabel('Measured now').check();
 	await hoverMap(page, 120, 120);
 	await expect(page.locator('#readout')).toContainText(/height [+-]?\d/);
 });
