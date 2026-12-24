@@ -228,14 +228,14 @@
 		border: 1px solid #999;
 		border-radius: 4px;
 		font:
-			12px/1.4 ui-monospace,
+			0.75rem/1.4 ui-monospace,
 			monospace;
 		resize: vertical;
 	}
 	@media (pointer: coarse) {
 		textarea {
 			margin-top: 12px;
-			font-size: 16px;
+			font-size: max(16px, 1rem);
 		}
 	}
 	textarea::placeholder {

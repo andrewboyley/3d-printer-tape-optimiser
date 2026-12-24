@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { devicePixelRatio } from 'svelte/reactivity/window';
 	import type { Point } from '../../domain/types.ts';
 	import { createBedScene, EDGE_ROOM } from '../canvas/bed-scene.ts';
 	import {
@@ -202,7 +203,7 @@
 	};
 
 	$effect(() => {
-		if (scene && boxWidth) scene.resize(boxWidth, height);
+		if (scene && boxWidth) scene.resize(boxWidth, height, devicePixelRatio.current);
 	});
 
 	$effect(() => {
@@ -537,12 +538,17 @@
 		margin: 0;
 		min-width: 34px;
 	}
+	@media (pointer: coarse) {
+		.camera button {
+			min-width: 44px;
+		}
+	}
 	p {
 		margin: 4px 0;
 		text-align: center;
 	}
 	.hint {
-		font-size: 12px;
+		font-size: 0.75rem;
 	}
 	.touch {
 		display: none;

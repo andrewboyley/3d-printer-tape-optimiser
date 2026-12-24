@@ -596,13 +596,22 @@
 
 <style>
 	.brand {
-		font-size: 16px;
+		font-size: 1rem;
 		font-weight: bold;
 		white-space: nowrap;
 	}
+	/* Wraps its words before the bar wraps the GitHub link. */
 	.back {
+		flex: 1 1 5rem;
+		max-width: max-content;
+		min-height: 24px;
+		align-content: center;
 		margin-left: auto;
-		white-space: nowrap;
+	}
+	@media (pointer: coarse) {
+		.back {
+			min-height: 44px;
+		}
 	}
 	a {
 		color: #1a5fb4;
@@ -614,7 +623,7 @@
 		max-width: 1040px;
 		margin: 0 auto;
 		padding: 12px;
-		font-size: 16px;
+		font-size: 1rem;
 		line-height: 1.65;
 	}
 	nav,
@@ -626,10 +635,10 @@
 	}
 	nav {
 		align-self: start;
-		font-size: 14px;
+		font-size: 0.875rem;
 	}
 	nav h2 {
-		font-size: 14px;
+		font-size: 0.875rem;
 		margin: 0 0 4px;
 	}
 	ol {
@@ -644,7 +653,7 @@
 		padding: 0;
 	}
 	h1 {
-		font-size: clamp(24px, 5vw, 32px);
+		font-size: clamp(1.5rem, 5vw, 2rem);
 		line-height: 1.25;
 		margin: 8px 0 0;
 	}
@@ -653,12 +662,12 @@
 		scroll-margin-top: 48px;
 	}
 	section h2 {
-		font-size: 21px;
+		font-size: 1.3125rem;
 		line-height: 1.3;
 		margin: 4px auto 12px;
 	}
 	h3 {
-		font-size: 17px;
+		font-size: 1.0625rem;
 		margin: 24px auto 4px;
 	}
 	section > :global(*) {
@@ -696,7 +705,7 @@
 	.note {
 		border-left-color: #999;
 		background: #f3f3f1;
-		font-size: 14px;
+		font-size: 0.875rem;
 	}
 	.formula {
 		background: #f8f8f6;
@@ -705,10 +714,11 @@
 		padding: 4px 12px 8px;
 		margin-top: 12px;
 		margin-bottom: 12px;
+		container-type: inline-size;
 	}
 	.formula p {
 		margin: 0;
-		font-size: 14px;
+		font-size: 0.875rem;
 		color: #555;
 		text-align: center;
 	}
@@ -717,6 +727,8 @@
 		overflow-y: hidden;
 		margin: 0;
 		padding: 10px 0;
+		/* A little smaller on the narrowest screens, instead of scrolling; follows the text size. */
+		font-size: clamp(0.8em, 4.6cqi, 1em);
 	}
 	/* Also the diagrams and the plot, which are child components. */
 	section :global(figure) {
@@ -724,7 +736,7 @@
 		margin-bottom: 16px;
 	}
 	section :global(figcaption) {
-		font-size: 14px;
+		font-size: 0.875rem;
 		line-height: 1.45;
 		color: #555;
 		text-align: center;
@@ -755,13 +767,13 @@
 		nav {
 			position: sticky;
 			top: 52px;
-			max-height: calc(100vh - 64px);
+			max-height: calc(100dvh - 64px);
 			overflow: auto;
 		}
 	}
 	@media (max-width: 420px) {
 		.formula {
-			font-size: 14px;
+			font-size: 0.875rem;
 			padding: 4px 8px 8px;
 		}
 	}

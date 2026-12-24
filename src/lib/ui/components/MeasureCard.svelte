@@ -108,18 +108,21 @@
 					oninput={(value) => (typedTemperature = value)}
 				/>
 			{/if}
-			<CommandButton
-				id="bMesh"
-				why={app.blockers.mesh || temperatureBlocker(temperature)}
-				hint="Records the mesh Klipper already has as a measurement, without probing"
-				onclick={() => mayReplace() && importMesh()}
-				caption="Use Klipper's current bed mesh"
-			/>
-			<InfoTip label="About mesh import">
-				No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
-				re-run it with the same settings after taping and import again. Heat and soak the bed first, and
-				enter the temperature it had while probing.
-			</InfoTip>
+			<!-- The ⓘ stays beside the button; on a line of its own it would cover it. -->
+			<div class="withTip">
+				<CommandButton
+					id="bMesh"
+					why={app.blockers.mesh || temperatureBlocker(temperature)}
+					hint="Records the mesh Klipper already has as a measurement, without probing"
+					onclick={() => mayReplace() && importMesh()}
+					caption="Use Klipper's current bed mesh"
+				/>
+				<InfoTip label="About mesh import">
+					No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
+					re-run it with the same settings after taping and import again. Heat and soak the bed first,
+					and enter the temperature it had while probing.
+				</InfoTip>
+			</div>
 			{#key app.restarts}<MeshInput />{/key}
 		</CommandGroup>
 		<details class="sub">
@@ -191,3 +194,11 @@
 	{/if}
 	<GridHistory />
 </StepCard>
+
+<style>
+	.withTip {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+</style>
