@@ -27,7 +27,7 @@ export class AppState {
 	/** How many points a grid measurement would probe. */
 	gridPoints = $state(0);
 	/** Set while the planned strips shown are those of a plan that is about to be replaced. */
-	outdated = $derived(this.session?.planned.length > 0 && planDue(this.session));
+	outdated = $derived(this.session.planned.length > 0 && planDue(this.session));
 	groups = $derived.by(() => {
 		const groups = groupStrips(this.session.placed, this.session.planned);
 		return this.outdated ? greyPlanned(groups) : groups;
@@ -47,18 +47,16 @@ export class AppState {
 	/** What the commands in progress are doing. */
 	private tasks = $state.raw<readonly string[]>([]);
 	/** What the run bar says, `''` when nothing is going on. */
-	activity = $derived(
+	activity = $derived.by(() => {
 		// What the user has just asked for comes before the progress of a measurement.
-		this.tasks.at(-1) ||
-			(this.stopping ? 'Stopping after the current point…' : this.progress) ||
-			(this.connection === 'connecting'
-				? 'Connecting to the printer…'
-				: this.planning
-					? 'Planning the tape…'
-					: this.busy
-						? 'Waiting for the printer…'
-						: '')
-	);
+		const asked = this.tasks.at(-1);
+		if (asked) return asked;
+		if (this.stopping) return 'Stopping after the current point…';
+		if (this.progress) return this.progress;
+		if (this.connection === 'connecting') return 'Connecting to the printer…';
+		if (this.planning) return 'Planning the tape…';
+		return this.busy ? 'Waiting for the printer…' : '';
+	});
 	/** Present while a measurement can be stopped. */
 	private stopper = $state.raw<AbortController | null>(null);
 
@@ -151,11 +149,6 @@ export class AppState {
 		this.stopper?.abort();
 		this.stopping = true;
 		this.log.notify('will stop after the current point');
-	}
-
-	/** Plans again after a failure. */
-	retryPlanning(): void {
-		this.context.planning.retry();
 	}
 
 	private refresh(): void {

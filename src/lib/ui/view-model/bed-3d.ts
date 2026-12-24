@@ -5,7 +5,7 @@
  */
 import { overlaps } from '../../domain/session/pieces.ts';
 import type { Point, Rect } from '../../domain/types.ts';
-import { heatColour, interpolate, signedHeight, type HeightMap } from './height-map.ts';
+import { heatRgb, interpolate, signedHeight, type HeightMap } from './height-map.ts';
 import { stackingOrder, type StripGroup, type StripGroups } from './strips.ts';
 
 /** Bed size in mm. */
@@ -126,9 +126,7 @@ export function surfaceOf(map: HeightMap, bed: BedSize, factor: number): Surface
 	const [xs, ys] = [fine(probedX), fine(probedY)];
 	const at = (x: number, y: number) => toWorld(bed, [x, y], heightAt(map, x, y), factor);
 	const colour = (x: number, y: number) =>
-		heatColour(heightAt(map, x, y), map.scale)
-			.match(/\d+/g)!
-			.map((part) => Number(part) / 255);
+		heatRgb(heightAt(map, x, y), map.scale).map((part) => part / 255);
 	return {
 		...sheet(xs, ys, at),
 		colours: ys.flatMap((y) => xs.flatMap((x) => colour(x, y))),
@@ -158,8 +156,8 @@ export interface StripPatch {
 }
 
 /**
- * Placed strips lie flat on the surface, and so do planned ones when the heights include them. Other planned
- * strips float a drawing gap above, one level per layer, over the earlier ones they cross.
+ * Placed strips lie flat on the surface, and so do planned ones when the heights include them. Other
+ * planned strips float a drawing gap above, one level per layer, over the earlier ones they cross.
  *
  * @param groups - All strips.
  * @param map - The shown map, `null` before the first measurement.

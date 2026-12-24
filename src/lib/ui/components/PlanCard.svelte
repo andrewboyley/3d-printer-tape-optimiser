@@ -70,7 +70,9 @@
 	<div id="planStatus" role="status">
 		{#if app.planFailure}
 			<span class="warn">Planning failed: {app.planFailure}</span>
-			<button title="Plans again" onclick={() => app.retryPlanning()}>Try again</button>
+			<button title="Plans again" onclick={() => app.call((context) => context.planning.retry())}>
+				Try again
+			</button>
 		{:else if app.planning}
 			<span class="busy">Planning…</span>
 		{:else if app.stripsChanged}
