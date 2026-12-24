@@ -48,7 +48,8 @@
 					void app.run((context) => updateSettings(context, { tapeCost, pieceCost }));
 				}}
 			/>
-			{choice.name} <span class="muted">{choice.hint}</span>
+			<!-- One box, so that the hint runs on after the name where the label is a flex row. -->
+			<span>{choice.name} <span class="muted">{choice.hint}</span></span>
 		</label>
 	{/each}
 	<div id="tapeChange" class="muted" role="status">

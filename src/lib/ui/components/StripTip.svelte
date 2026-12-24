@@ -23,8 +23,8 @@
 	} = $props();
 	let ownWidth = $state(0);
 	let ownHeight = $state(0);
-	const left = $derived(Math.min(x + 16, width - ownWidth - 4));
-	const top = $derived(y + 16 + ownHeight > height ? y - ownHeight - 12 : y + 16);
+	const left = $derived(Math.max(0, Math.min(x + 16, width - ownWidth - 4)));
+	const top = $derived(y + 16 + ownHeight > height ? Math.max(0, y - ownHeight - 12) : y + 16);
 </script>
 
 <div

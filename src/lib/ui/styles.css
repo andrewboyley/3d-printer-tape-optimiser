@@ -4,11 +4,13 @@
 }
 body {
 	font:
-		14px/1.4 system-ui,
+		0.875rem/1.4 system-ui,
 		sans-serif;
 	margin: 0;
 	background: #f3f3f1;
 	color: #222;
+	/* A long word from the printer must not widen the page. */
+	overflow-wrap: break-word;
 }
 [hidden] {
 	display: none !important;
@@ -33,7 +35,7 @@ header {
 	gap: 6px 14px;
 }
 h1 {
-	font-size: 16px;
+	font-size: 1rem;
 	margin: 0;
 }
 #conn {
@@ -42,7 +44,10 @@ h1 {
 	align-items: center;
 	gap: 6px;
 	flex: 1;
-	min-width: 200px;
+	min-width: 8rem;
+}
+#host {
+	max-width: 100%;
 }
 #offline {
 	margin-left: auto;
@@ -53,7 +58,7 @@ h1 {
 	border: 1px solid #c99a00;
 	border-radius: 10px;
 	padding: 1px 10px;
-	font-size: 13px;
+	font-size: 0.8125rem;
 	white-space: nowrap;
 }
 #help,
@@ -72,7 +77,7 @@ h1 {
 footer {
 	padding: 8px 12px 20px;
 	text-align: center;
-	font-size: 13px;
+	font-size: 0.8125rem;
 	color: #666;
 }
 #dot {
@@ -106,11 +111,14 @@ main {
 	main {
 		grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr);
 	}
+}
+/* Not on a very short window, where a column that scrolls by itself only gets in the way. */
+@media (min-width: 1000px) and (min-height: 500px) {
 	#left {
 		position: sticky;
 		top: var(--bar, 56px);
 		align-self: start;
-		max-height: calc(100vh - var(--bar, 56px));
+		max-height: calc(100dvh - var(--bar, 56px));
 		overflow: auto;
 	}
 }
@@ -130,11 +138,11 @@ main {
 	box-shadow: 0 0 0 2px #1a6fd4;
 }
 h2 {
-	font-size: 15px;
+	font-size: 0.9375rem;
 	margin: 0 0 8px;
 }
 h3 {
-	font-size: 14px;
+	font-size: 0.875rem;
 	margin: 12px 0 4px;
 }
 /* A strip named in a sentence: looks like a term, 24 px high. */
@@ -228,7 +236,7 @@ select {
 	background: #fff;
 }
 input[type='number'] {
-	width: 76px;
+	width: max(76px, 5em);
 }
 label {
 	display: inline-block;
@@ -259,7 +267,7 @@ h2 .muted {
 }
 table {
 	border-collapse: collapse;
-	font-size: 13px;
+	font-size: 0.8125rem;
 }
 td,
 th {
@@ -283,7 +291,7 @@ th {
 .why {
 	display: block;
 	color: #8a5300;
-	font-size: 12px;
+	font-size: 0.75rem;
 	min-height: 0;
 }
 .next {
@@ -301,7 +309,7 @@ summary {
 }
 .card > details > summary {
 	font-weight: bold;
-	font-size: 15px;
+	font-size: 0.9375rem;
 }
 .card > details > summary h2 {
 	display: inline;
@@ -319,7 +327,7 @@ summary {
 }
 .sum {
 	font-weight: normal;
-	font-size: 12px;
+	font-size: 0.75rem;
 	color: #666;
 	margin-left: 8px;
 }
@@ -331,6 +339,8 @@ details.sub {
 }
 details.sub > summary {
 	font-weight: bold;
+	/* Clear of an ⓘ on the first line below. */
+	margin-bottom: 2px;
 }
 details.i {
 	display: inline-block;
@@ -355,12 +365,14 @@ details.i > div {
 	position: fixed;
 	z-index: 20;
 	width: min(340px, 80vw);
+	max-height: calc(100dvh - 8px);
+	overflow: auto;
 	background: #fffbe8;
 	border: 1px solid #c9b458;
 	border-radius: 6px;
 	padding: 8px 10px;
 	font:
-		13px/1.45 system-ui,
+		0.8125rem/1.45 system-ui,
 		sans-serif;
 	color: #222;
 	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
@@ -392,6 +404,7 @@ details.i > summary.term {
 }
 #steps {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 4px;
 	padding: 0;
 	margin: 0;
@@ -399,13 +412,13 @@ details.i > summary.term {
 }
 #steps li {
 	flex: 1;
-	min-width: 0;
 }
 #steps button {
 	width: 100%;
 	margin: 0;
 	padding: 4px 2px;
-	font-size: 13px;
+	font-size: 0.8125rem;
+	white-space: nowrap;
 }
 #steps .done button {
 	background: #e3f3e6;
@@ -435,7 +448,7 @@ details.i > summary.term {
 	touch-action: none;
 }
 #readout {
-	font: 13px monospace;
+	font: 0.8125rem monospace;
 	min-height: 1.5em;
 	text-align: center;
 }
@@ -450,11 +463,12 @@ details.i > summary.term {
 }
 #scale .ticks {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
-	font-size: 12px;
+	font-size: 0.75rem;
 }
 .key {
-	font-size: 12px;
+	font-size: 0.75rem;
 	color: #666;
 	text-align: center;
 }
@@ -473,19 +487,100 @@ details.i > summary.term {
 }
 #screwTable input[data-f='x'],
 #screwTable input[data-f='y'] {
-	width: 62px;
+	width: max(62px, 4.4em);
 }
 #screwTable input.bad {
 	border-color: #c00;
 	background: #ffe3e3;
 }
+/* No word spaces between the buttons: the name field needs the room. */
+#screwTable td:last-child {
+	font-size: 0;
+}
 #screwTable button {
 	padding: 2px 7px;
-	margin: 0;
+	margin: 0 0 0 2px;
+	font-size: 0.8125rem;
 }
+/* A narrow card gets narrower fields; where one line still cannot hold a screw and several buttons, the
+   buttons go on a second line, side by side. */
+.scroll:has(> #screwTable) {
+	container-type: inline-size;
+}
+@container (max-width: 26rem) {
+	#screwTable td,
+	#screwTable th {
+		padding-inline: 1px;
+	}
+	#screwTable input[data-f='name'] {
+		min-width: 3rem;
+	}
+	#screwTable input[data-f='x'],
+	#screwTable input[data-f='y'] {
+		width: 3.4em;
+	}
+}
+@container (max-width: 18rem) {
+	#screwTable:has(button + button),
+	#screwTable:has(button + button) thead,
+	#screwTable:has(button + button) tbody {
+		display: block;
+	}
+	#screwTable:has(button + button) tr {
+		display: grid;
+		grid-template-columns: 2em minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+		border-bottom: 1px solid #ddd;
+	}
+	#screwTable:has(button + button) td,
+	#screwTable:has(button + button) th {
+		border: 0;
+	}
+	#screwTable:has(button + button) input[data-f] {
+		width: 100%;
+		min-width: 0;
+	}
+	#screwTable:has(button + button) th:last-child {
+		display: none;
+	}
+	#screwTable:has(button + button) td:last-child {
+		grid-column: 1 / -1;
+		justify-self: end;
+	}
+}
+/* Fingers need wider buttons. */
+@media (pointer: coarse) {
+	@container (max-width: 21rem) {
+		#screwTable:has(button + button),
+		#screwTable:has(button + button) thead,
+		#screwTable:has(button + button) tbody {
+			display: block;
+		}
+		#screwTable:has(button + button) tr {
+			display: grid;
+			grid-template-columns: 2em minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+			border-bottom: 1px solid #ddd;
+		}
+		#screwTable:has(button + button) td,
+		#screwTable:has(button + button) th {
+			border: 0;
+		}
+		#screwTable:has(button + button) input[data-f] {
+			width: 100%;
+			min-width: 0;
+		}
+		#screwTable:has(button + button) th:last-child {
+			display: none;
+		}
+		#screwTable:has(button + button) td:last-child {
+			grid-column: 1 / -1;
+			justify-self: end;
+		}
+	}
+}
+
 .err {
 	color: #b00;
-	font-size: 12px;
+	font-size: 0.75rem;
 }
 .setting {
 	display: inline-block;
@@ -505,17 +600,23 @@ details.i > summary.term {
 .choices label {
 	display: block;
 }
+@media (pointer: coarse) {
+	.choices label:has(> input) {
+		display: flex;
+	}
+}
 .badge {
 	display: inline-block;
 	background: #fff0c2;
 	border: 1px solid #c99a00;
 	border-radius: 8px;
 	padding: 0 7px;
-	font-size: 11px;
+	font-size: 0.6875rem;
 	margin-top: 2px;
 }
 .piece {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 10px;
 	align-items: center;
 	border: 1px solid #ddd;
@@ -564,27 +665,27 @@ details.i > summary.term {
 	border-left: 6px solid var(--c, #888);
 	border-radius: 6px;
 	padding: 6px 9px;
-	font-size: 13px;
+	font-size: 0.8125rem;
 	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 	width: max-content;
-	max-width: 340px;
+	max-width: min(340px, 100%);
 }
 #tip .t {
 	font-weight: bold;
 	margin-bottom: 2px;
 }
 #tip table {
-	font-size: 12px;
+	font-size: 0.75rem;
 	margin-top: 3px;
 }
 #tip td {
 	border: 0;
 	padding: 0 8px 0 0;
 	text-align: left;
-	white-space: nowrap;
 }
 #tip td:first-child {
 	color: #666;
+	white-space: nowrap;
 }
 .piece .num {
 	border: 0;
@@ -602,20 +703,25 @@ details.i > summary.term {
 	justify-content: center;
 	padding: 0 6px;
 }
+/* Below this the action goes under the text instead of squeezing it. */
 .piece .body {
-	flex: 1;
+	flex: 1 1 9rem;
+	min-width: 0;
+}
+.piece > .actions {
+	margin-left: auto;
 }
 .piece .dim {
 	font-weight: bold;
 }
 .piece .where {
-	font-size: 15px;
+	font-size: 0.9375rem;
 }
 .piece .where b {
-	font-size: 17px;
+	font-size: 1.0625rem;
 }
 .piece .note {
-	font-size: 12px;
+	font-size: 0.75rem;
 	color: #8a4b00;
 }
 .piece input[type='number'] {
@@ -623,7 +729,7 @@ details.i > summary.term {
 }
 .piece details summary {
 	font-weight: normal;
-	font-size: 12px;
+	font-size: 0.75rem;
 	color: #555;
 }
 #progress {
@@ -633,7 +739,7 @@ details.i > summary.term {
 #log {
 	height: 160px;
 	overflow: auto;
-	font: 12px monospace;
+	font: 0.75rem monospace;
 	background: #111;
 	color: #ddd;
 	padding: 6px;
@@ -649,7 +755,7 @@ details.i > summary.term {
 	border-radius: 6px;
 	padding: 6px 9px;
 	margin: 4px 0;
-	font-size: 13px;
+	font-size: 0.8125rem;
 }
 #stripPanel .buttons {
 	display: flex;
@@ -682,12 +788,21 @@ details.i > summary.term {
 	display: inline;
 	margin-right: 8px;
 }
+/* A table shrinks to its content, which would leave the grid below one column wide. */
+#stripPanel table {
+	width: 100%;
+}
 #stripPanel tbody {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
 }
 #stripPanel tr {
 	display: flex;
+	flex-wrap: wrap;
+}
+#stripPanel td:last-child {
+	flex: 1 1 8rem;
+	min-width: 0;
 }
 #stripPanel td:first-child {
 	flex: 0 0 6.5rem;
@@ -698,7 +813,7 @@ details.i > summary.term {
 }
 #stripPanel .note {
 	color: #8a4b00;
-	font-size: 12px;
+	font-size: 0.75rem;
 }
 #stripPanel td {
 	border: 0;
@@ -761,6 +876,13 @@ details.i > summary.term {
 #bHostToggle {
 	display: none;
 }
+/* The address takes its own row, so that the rest stays together on the first. */
+@media (max-width: 999px) {
+	#connForm {
+		order: 1;
+		width: 100%;
+	}
+}
 @media (max-width: 599px) {
 	header {
 		padding-inline: 8px;
@@ -770,11 +892,8 @@ details.i > summary.term {
 	}
 	/* Gives way first, so wide system fonts do not wrap the bar. */
 	header h1 {
-		flex: 1;
-		min-width: 0;
-		max-height: 2.4em;
-		overflow: hidden;
-		font-size: 14px;
+		flex: 1 1 0;
+		font-size: 0.875rem;
 		line-height: 1.2;
 	}
 	#conn {
@@ -802,22 +921,18 @@ details.i > summary.term {
 	#mapCard #scale {
 		width: 100%;
 	}
-	#bHostToggle {
-		display: inline-block;
-		margin: 0;
+	/* On one line while there is room, then on two: the title and the icons stay. */
+	header button.danger,
+	#offline {
+		flex: 999 1 5rem;
+		max-width: max-content;
 	}
-	#connForm {
-		display: none;
-		order: 1;
-		width: 100%;
-	}
-	#connForm.open {
-		display: block;
-	}
-	button.danger {
+	header button.danger {
 		padding: 7px 6px;
-		font-size: 12px;
-		white-space: nowrap;
+		font-size: 0.75rem;
+	}
+	#offline > span {
+		white-space: normal;
 	}
 	#stripPanel {
 		min-height: 11.5rem;
@@ -836,6 +951,19 @@ details.i > summary.term {
 		flex: 3;
 	}
 }
+/* The address folds behind ⚙ where the header would take too much of the screen. */
+@media (max-width: 599px), (max-width: 999px) and (max-height: 500px) {
+	#bHostToggle {
+		display: inline-block;
+		margin: 0;
+	}
+	#connForm {
+		display: none;
+	}
+	#connForm.open {
+		display: block;
+	}
+}
 /* Fingers: 44 px targets. Inputs need 16 px text, or iOS zooms in on focus. */
 @media (pointer: coarse) {
 	button,
@@ -849,7 +977,7 @@ details.i > summary.term {
 	input,
 	select,
 	textarea {
-		font-size: 16px;
+		font-size: max(16px, 1rem);
 	}
 	input:is([type='radio'], [type='checkbox']) {
 		width: 20px;
@@ -878,6 +1006,9 @@ details.i > summary.term {
 	details.i > summary.term {
 		min-height: 24px;
 		min-width: 24px;
+	}
+	details.sub > summary {
+		margin-bottom: 10px;
 	}
 	/* The number stays against its comma, so that the list still reads as one. */
 	button.ref {
