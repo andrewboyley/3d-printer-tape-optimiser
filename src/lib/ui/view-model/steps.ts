@@ -2,6 +2,8 @@
 import type { PrinterReadiness } from '../../application/guards.ts';
 import { owedMeasurement } from '../../domain/session/fitting.ts';
 import { hasMeasurement, type SessionState } from '../../domain/session/state.ts';
+import { planStatusOf, type PlanStatus } from './plan-status.ts';
+import { stripCount } from './strips.ts';
 
 /**
  * While the tape figures are guesses, this many strips go on before measuring again: enough to fit
@@ -37,13 +39,18 @@ const NAMES = ['Measure', 'Plan', 'Place', 'Verify'];
 
 /**
  * @param state - Session.
- * @param printer - Connection and homing.
+ * @param printer - Connection.
+ * @param plan - State of the plan; from the session alone by default.
  * @returns Every step's state and the next instruction.
  */
-export function progressOf(state: SessionState, printer: PrinterReadiness): Progress {
-	const done = stepsDone(state);
+export function progressOf(
+	state: SessionState,
+	printer: PrinterReadiness,
+	plan: PlanStatus = planStatusOf(state)
+): Progress {
+	const done = stepsDone(state, plan);
 	const locked = stepsLocked(state);
-	const [current, next] = nextAction(state, printer);
+	const [current, next] = nextAction(state, printer, plan);
 	const steps = NAMES.map((name, i): Step => {
 		const resting = done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
 		return {
@@ -76,29 +83,36 @@ function remeasure({
 	// A line probed by an older version and not believed is no reason to skip the advice.
 	if (fitted || rounds.some(({ kind }) => kind !== 'line') || !planned.length) return null;
 	const pending = placed.filter((piece) => piece.pending);
-	const on = new Set(pending.map((piece) => piece.number)).size;
-	const total = new Set([...pending, ...planned].map((piece) => piece.number)).size;
+	const on = stripCount(pending);
+	const total = stripCount([...pending, ...planned]);
 	if (total <= STRIPS_BEFORE_REMEASURE) return null;
 	return { on, left: Math.max(0, STRIPS_BEFORE_REMEASURE - on) };
 }
 
+/** Only meshes have a source; a grid probed here does not share their points. */
+const probesGrid = ({ measurements }: SessionState, { offline }: PrinterReadiness): boolean =>
+	!offline && !measurements.at(-1)?.source;
+
 /** How to get the next measurement: the same way as the last, so that the two can be compared. */
-function measureAgain({ measurements }: SessionState, { offline }: PrinterReadiness): string {
-	// Only meshes have a source; a grid probed here does not share their points.
-	if (offline || measurements.at(-1)?.source)
+function measureAgain(state: SessionState, printer: PrinterReadiness): string {
+	const { offline } = printer;
+	if (!probesGrid(state, printer))
 		return `put the sheet back, probe a new mesh and ${offline ? 'paste' : 'paste or import'} it in step 1`;
-	return 'put the sheet back and press Measure grid in step 1';
+	const connect = printer.connected ? '' : 'connect to the printer (top bar), ';
+	return `${connect}put the sheet back and press Measure grid in step 1`;
 }
 
-function stepsDone(state: SessionState): boolean[] {
+function stepsDone(state: SessionState, plan: PlanStatus): boolean[] {
+	// Nothing after measuring is done while the plan may still ask for more tape.
+	const ready = plan.state === 'current' || plan.state === 'changed';
 	const measured = hasMeasurement(state);
 	const planned = state.planned.length;
 	const pending = state.placed.some((piece) => piece.pending);
 	return [
 		measured,
-		measured && !!state.planSummary,
-		!!state.planSummary && !planned && state.placed.length > 0,
-		state.rounds.length > 0 && !pending && !planned
+		ready,
+		ready && !planned && state.placed.length > 0,
+		ready && state.rounds.length > 0 && !pending && !planned
 	];
 }
 
@@ -108,15 +122,21 @@ function stepsLocked(state: SessionState): boolean[] {
 	return [false, !hasMeasurement(state), !planned && !placed, !placed];
 }
 
-function nextAction(state: SessionState, printer: PrinterReadiness): [number, string] {
-	const { connected, homed, offline } = printer;
+function nextAction(
+	state: SessionState,
+	printer: PrinterReadiness,
+	plan: PlanStatus
+): [number, string] {
+	const { connected, offline } = printer;
 	const { planned, placed } = state;
 	if (!hasMeasurement(state)) {
 		if (offline) return [1, 'paste your bed mesh in step 1.'];
 		if (!connected) return [1, 'connect to the printer (top bar).'];
-		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
+		return [1, 'press Measure grid.'];
 	}
-	if (!state.planSummary) return [2, 'wait while the tape is planned.'];
+	if (plan.state === 'failed') return [2, 'press “Try again” in step 2.'];
+	if (plan.state === 'making') return [2, 'wait while the tape is planned.'];
+	if (plan.state === 'outdated') return [2, 'wait for the new plan.'];
 	if (owedMeasurement(state))
 		return [
 			4,
@@ -140,9 +160,18 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		];
 	if (planned.length) return [3, 'stick the planned pieces and mark each one placed.'];
 	if (placed.some((piece) => piece.pending)) {
-		const again = measureAgain(state, printer);
-		return [4, `${again}${again.includes('Measure grid') ? ' again' : ''}.`];
+		const again = probesGrid(state, printer) ? ' again' : '';
+		return [4, `${measureAgain(state, printer)}${again}.`];
 	}
 	if (placed.length) return [4, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];
 }
+
+/**
+ * @param progress - The progress line of the running command.
+ * @returns What Stop will do: a G-code command that has been sent cannot be called back.
+ */
+export const stoppingText = (progress: string): string =>
+	progress.startsWith('Grid:')
+		? 'Stopping after the current point…'
+		: 'Stopping after the running command… Only EMERGENCY STOP halts it now.';

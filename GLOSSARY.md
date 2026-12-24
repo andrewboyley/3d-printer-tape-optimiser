@@ -32,9 +32,13 @@ All lengths are millimetres.
 | Piece cost           | Extra improvement every piece must bring; set by "Fewest pieces"                  |
 | Half-width strip     | Cut by halving the roll lengthwise; "Allow cutting the roll lengthwise" in the UI |
 | Stale plan           | A plan made before a setting it uses changed                                      |
+| Outdated plan        | Planned strips still shown while a new plan is due; they cannot be marked placed  |
+| Plan status          | None, being made, failed, outdated, strips changed or current                     |
 | Plan basis           | The tape model and strips a plan assumed; a change of either makes planning due   |
 | Reference screw      | Screw left alone, chosen from the measurement so the others turn least; ★         |
 | Effective heights    | Latest measurement plus the predicted rise of pending pieces                      |
 | Capability           | What a build of the app can do; only the hosted one cannot reach a printer        |
 | Height exaggeration  | How many times taller than real the 3D view draws heights                         |
 | Tape view            | The bed map with the strips on it; the other view, "Measured now", shows no tape  |
+| Preparation          | What has to happen before measuring: restart, heat and soak, home, level          |
+| Soaked               | The bed has been at its set temperature for the soak time, whoever heated it      |

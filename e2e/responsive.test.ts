@@ -307,7 +307,7 @@ test.describe('once @app', () => {
 		await page.goto('/');
 		await connect(page, printer);
 		printer.update({ webhooks: { state: 'error', state_message: 'Error_'.repeat(60) } });
-		await expect(page.locator('#step1 .why, #status').first()).toContainText('Error_');
+		await expect(page.locator('#klipperProblem')).toContainText('Error_');
 		await atEverySize(page);
 	});
 });

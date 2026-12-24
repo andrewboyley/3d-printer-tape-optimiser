@@ -35,10 +35,36 @@ Three coordinate frames are involved:
 
 To touch bed point $(x, y)$ the nozzle goes to $(x + \text{originX} - \text{offsetX},\ y + \text{originY} - \text{offsetY})$.
 The **probe reach** is the travel range shifted by the offset, kept 3 mm inside the bed. Outside it
-nothing is measured. You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing.
+nothing is measured. Tape may run past the measured area to the plate’s edges: it is planned from the nearest points, and how flat that border ends up cannot be predicted or checked, so measure as close to the edges as the probe reaches.
+You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing, under
+**Use a mesh you already have**. That loads the loaded mesh or a saved profile into the paste box, where
+you see what was recognised, say how hot the bed was and press **Read mesh**. Every saved profile is offered, since Klipper
+loads none after a restart; saved ones are marked, because they may be old and Klipper stores no date.
+A mesh covering less than 60 % of what the probe reaches is flagged as probably adaptive. An imported
+or pasted mesh with the same points, heights and temperature as the latest measurement is not recorded:
+after taping it would count as tape that raised nothing.
+
+The app prepares the printer itself, heating to **Heat bed to** and waiting **Soak** seconds, both beside
+**Measure grid**, in this order, skipping what is done: firmware restart, heating
+and soaking, homing, gantry levelling followed by homing Z, probing. Heating comes first because
+Klipper's [probe calibration guide](https://www.klipper3d.org/Probe_Calibrate.html#temperature-bias)
+asks for probing tools to run with the printer at a steady temperature, and homing and levelling probe
+too.
+
+The soak counts how long the bed has been at the set temperature, whoever heated it: the same target
+and a reading no more than 3 °C under it (Klipper's PID settles within 1 °C and its bang-bang control
+reheats at 2 °C under). Long enough, and the soak is skipped; shorter, and only the rest is waited. For
+the time before the app connected it reads Moonraker's temperature history, about 20 minutes by
+default; without it, only what the app sees counts. A lower reading, another target, a Klipper restart
+or a gap the history does not cover starts the count again. The bed is left hot after a successful
+measurement. After a failure or Stop the heater is
+switched off. Left alone, Klipper's default `[idle_timeout]` turns heaters and motors off after 10
+minutes, and **Keep motors on 1 h** postpones both. A custom idle timeout `gcode` replaces that default
+and may leave the heater on, so do not count on it.
 
 A bed changes shape as it warms, so heat it to printing temperature, let it soak and probe the same way
-every time. A pasted or imported mesh does not say how hot the bed was; the app asks (0 means cold).
+every time. After taping, put the sheet back a few minutes before measuring: lifted off the bed it has
+cooled, even though the bed stayed hot. A pasted or imported mesh does not say how hot the bed was; the app asks (0 means cold).
 
 ## 2. Remove the reference plane
 

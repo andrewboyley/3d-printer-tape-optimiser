@@ -6,7 +6,7 @@
 	import { formatHeight } from '../../domain/format.ts';
 	import { rejectionOf, thicknessHint } from '../../domain/session/fitting.ts';
 	import { tapeModelOf } from '../../domain/session/state.ts';
-	import { screwTweaks, tapeMetres, tiltLeftOut } from '../view-model/reports.ts';
+	import { screwTweaks, tapeMetres, tiltAssumed, tiltLeftOut } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import { TERMS } from '../hints.ts';
@@ -26,7 +26,7 @@
 	const tweaks = $derived(screwTweaks(session));
 	const leftOut = $derived(tiltLeftOut(session));
 	const metres = $derived(tapeMetres(session));
-	const tilt = $derived(session.planSummary?.inputs?.allowTilt ?? session.settings.allowTilt);
+	const tilt = $derived(tiltAssumed(session));
 	const rejection = $derived(rejectionOf(session));
 	const hint = $derived(thicknessHint(session));
 	const summary = $derived(session.measurements.length ? session.planSummary : null);
@@ -68,14 +68,14 @@
 		{#if hint}<div>{hint}</div>{/if}
 	</div>
 	<div id="planStatus" role="status">
-		{#if app.planFailure}
-			<span class="warn">Planning failed: {app.planFailure}</span>
+		{#if app.plan.state === 'failed'}
+			<span class="warn">Planning failed: {app.plan.failure}</span>
 			<button title="Plans again" onclick={() => app.call((context) => context.planning.retry())}>
 				Try again
 			</button>
-		{:else if app.planning}
+		{:else if app.plan.state === 'making' || app.plan.state === 'outdated'}
 			<span class="busy">Planning…</span>
-		{:else if app.stripsChanged}
+		{:else if app.plan.state === 'changed'}
 			<span class="warn">The strips to place have changed: check any you have cut.</span>
 		{/if}
 	</div>
@@ -151,7 +151,7 @@
 			/>
 		</details>
 	</details>
-	<div id="planStats" class={[app.outdated && 'outdated']}>
+	<div id="planStats" class={[app.plan.outdated && 'outdated']}>
 		{#if summary}
 			<div class="stats">
 				Flatness now (plane removed{tilt ? ', tilt allowed' : ''}):

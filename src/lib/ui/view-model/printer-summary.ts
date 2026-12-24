@@ -1,4 +1,6 @@
 /** @module The connection badge, the printer status line and the hot bed warning. */
+import { KLIPPER_DOWN } from '../../application/guards.ts';
+import { needsRestart } from '../../application/prepare.ts';
 import type { ConnectionState, PrinterStatus } from '../../application/ports/printer-port.ts';
 import { formatPosition } from '../../domain/format.ts';
 
@@ -11,6 +13,8 @@ export interface PrinterSummary {
 	badge: string;
 	detail: string;
 	heatWarning: string;
+	/** Why Klipper has stopped, or `''`. */
+	klipperProblem: string;
 }
 
 function stateWord(connection: ConnectionState, status: PrinterStatus): string {
@@ -19,6 +23,7 @@ function stateWord(connection: ConnectionState, status: PrinterStatus): string {
 	const { printState, klippyState } = status;
 	if (printState === 'printing' || printState === 'paused') return printState;
 	if (klippyState === 'shutdown' || klippyState === 'error') return 'error';
+	if (klippyState === 'disconnected') return 'Klipper not running';
 	return klippyState || 'waiting';
 }
 
@@ -29,6 +34,11 @@ const TONES: Record<string, PrinterSummary['tone']> = {
 	error: 'error'
 };
 
+function stoppedReason({ klippyState, klippyMessage }: PrinterStatus): string {
+	if (klippyState === 'disconnected') return KLIPPER_DOWN;
+	return needsRestart(klippyState) ? klippyMessage || `Klipper is in ${klippyState}` : '';
+}
+
 /**
  * @param connection - Connection state.
  * @param status - Printer status.
@@ -38,16 +48,21 @@ export function printerSummary(connection: ConnectionState, status: PrinterStatu
 	const state = stateWord(connection, status);
 	const tone = TONES[state] ?? '';
 	if (connection !== 'connected')
-		return { tone, badge: state, detail: 'Not connected.', heatWarning: '' };
+		return { tone, badge: state, detail: 'Not connected.', heatWarning: '', klipperProblem: '' };
 	const { homedAxes, bedTemperature, bedTarget, idleState, position, klippyState } = status;
 	const bed =
 		bedTemperature === undefined ? '?' : `${formatPosition(bedTemperature)} → ${bedTarget} °C`;
 	const head = position ? position.slice(0, 3).map(formatPosition).join(', ') : '?';
+	// A stopped Klipper gets its own paragraph, with its message.
+	const klipperProblem = stoppedReason(status);
 	const problem =
-		klippyState && klippyState !== 'ready' ? ` · ${status.klippyMessage || klippyState}` : '';
+		klippyState && klippyState !== 'ready' && !klipperProblem
+			? ` · ${status.klippyMessage || klippyState}`
+			: '';
 	const hot = bedTemperature !== undefined && bedTemperature > SAFE_TO_LIFT_TEMPERATURE;
 	return {
 		tone,
+		klipperProblem,
 		badge: `connected: ${state} · homed ${homedAxes || 'none'} · bed ${bed}`,
 		detail: `Idle timer: ${idleState || '?'} · head ${head} mm${problem}`,
 		heatWarning: hot

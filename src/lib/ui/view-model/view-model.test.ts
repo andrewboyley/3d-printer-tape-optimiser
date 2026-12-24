@@ -1,3 +1,7 @@
+import { gridEstimate } from './summaries.ts';
+import { stoppingText } from './steps.ts';
+import { coverageWarning, meshDescription } from './klipper-mesh.ts';
+import { preparationQuestion } from './confirmations.ts';
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
 import { importMesh, previewMesh } from '../../application/import-mesh-text.ts';
@@ -356,7 +360,7 @@ describe('session figures', () => {
 	});
 
 	it('walks the step tracker', async () => {
-		const empty = progressOf(createSession(), { connected: false, homed: false });
+		const empty = progressOf(createSession(), { connected: false });
 		expect(empty.next).toBe('connect to the printer (top bar).');
 		expect(empty.steps.map((step) => step.state)).toEqual([
 			'current',
@@ -364,18 +368,19 @@ describe('session figures', () => {
 			'locked',
 			'locked'
 		]);
-		const done = progressOf(await measured(), { connected: true, homed: true });
+		const done = progressOf(await measured(), { connected: true });
 		expect(done.steps[0].done).toBe(true);
 	});
 
 	it('asks for a pasted mesh without a printer', async () => {
-		const offline = { connected: false, homed: false, offline: true };
+		const offline = { connected: false, offline: true };
 		expect(progressOf(createSession(), offline).next).toBe('paste your bed mesh in step 1.');
 		const planned: SessionState = {
 			...(await measured()),
 			fitted: null,
 			planned: [piece(1, 0, 0)],
-			planSummary: (await measured()).planSummary
+			// Says nothing of strips, so that the hand-made ones do not make the plan outdated.
+			planSummary: { ...(await measured()).planSummary!, basis: undefined, stuck: [] }
 		};
 		expect(progressOf(planned, offline).current).toBe(3);
 		const taped = { ...planned, planned: [], placed: [{ ...piece(1, 0, 0), pending: true }] };
@@ -562,5 +567,110 @@ describe('how a strip looks', () => {
 		expect(look(stuck, state).fill).toBeLessThan(look(stuck).fill);
 		expect(look(stuck, { ...state, hovered: stuck.key }).opacity).toBe(1);
 		expect(look(stuck).opacity).toBe(1);
+	});
+});
+
+describe('before measuring', () => {
+	const needed = {
+		restart: true,
+		heat: 'soak',
+		temperature: 60,
+		soakSeconds: 300,
+		held: 0,
+		home: true,
+		level: 'QUAD_GANTRY_LEVEL'
+	} as const;
+
+	it('the question lists every step in the order it happens', () => {
+		expect(preparationQuestion(needed, 'probe 81 points')).toMatch(
+			/restart.*60 °C.*300 s.*home all.*level.*probe 81 points.*nothing under the nozzle/is
+		);
+	});
+
+	it('the question asks only for the rest of a soak', () => {
+		const question = preparationQuestion({ ...needed, held: 160 }, 'probe 81 points');
+		expect(question).toMatch(/60 °C.*soak 140 s more/);
+	});
+
+	it('the question leaves out what is done, and says the bed needs no soak', () => {
+		const question = preparationQuestion(
+			{ ...needed, restart: false, heat: 'soaked', held: 720, home: false, level: '' },
+			'probe 81 points'
+		);
+		expect(question).not.toMatch(/restart|home|level|and soak/i);
+		expect(question).toMatch(/has been at 60 °C for 12 min/);
+	});
+
+	it.each([
+		[{ klippyState: 'shutdown' }, ''],
+		[{ homedAxes: '' }, ''],
+		[{ klippyState: 'disconnected' }, /start its service/],
+		[{ klippyState: 'shutdown', printState: 'paused' }, /print is active/]
+	])('Measure grid with %o', (status, reason) => {
+		const { context, printer } = createHarness();
+		printer.update(status);
+		const why = commandBlockers(context).grid;
+		if (reason) expect(why).toMatch(reason);
+		else expect(why).toBe('');
+	});
+});
+
+describe('a mesh Klipper has', () => {
+	const reach = { x0: 0, x1: 200, y0: 0, y1: 200 };
+	const mesh = {
+		name: 'default',
+		saved: 'default',
+		loaded: false,
+		columns: 7,
+		rows: 5,
+		area: { x0: 10, x1: 190, y0: 10, y1: 190 }
+	};
+
+	it('is described by name, points and area, and a saved one may be old', () => {
+		const text = meshDescription(mesh);
+		expect(text).toMatch(/saved.*“default”.*7×5.*10.*190.*may be old/is);
+		expect(meshDescription({ ...mesh, loaded: true, saved: undefined })).not.toMatch(
+			/saved|may be old/i
+		);
+	});
+
+	// 200 × 200 mm can be probed; the warning starts under 60 % of that area.
+	it.each([
+		[{ x0: 10, x1: 190, y0: 10, y1: 190 }, false],
+		[{ x0: 0, x1: 200, y0: 0, y1: 122 }, false],
+		[{ x0: 0, x1: 200, y0: 0, y1: 118 }, true],
+		[{ x0: 60, x1: 120, y0: 60, y1: 120 }, true]
+	])('over %o warns that it looks adaptive: %s', (area, warns) => {
+		expect(coverageWarning({ ...mesh, area }, reach) !== '').toBe(warns);
+	});
+});
+
+describe('after Stop', () => {
+	it('speaks of the current point only while probing', () => {
+		expect(stoppingText('Grid: 3/144, about 6 min left')).toMatch(/after the current point/);
+		for (const step of [
+			'Restarting firmware…',
+			'Heating bed to 60 °C',
+			'Homing…',
+			'Levelling the gantry…',
+			'Probing Klipper’s mesh…'
+		]) {
+			expect(stoppingText(step)).not.toMatch(/point/);
+			expect(stoppingText(step)).toMatch(/stopping/i);
+		}
+	});
+
+	it('says a running move is only halted by EMERGENCY STOP', () => {
+		expect(stoppingText('Homing…')).toMatch(/EMERGENCY STOP/);
+	});
+});
+
+describe('the time estimate', () => {
+	it.each([
+		[0, /heating and 300 s soak/],
+		[160, /heating and 140 s soak/],
+		[900, /bed already soaked/]
+	])('with the bed %i s at temperature', (held, says) => {
+		expect(gridEstimate(81, { temperature: 60, soakSeconds: 300, held })).toMatch(says);
 	});
 });

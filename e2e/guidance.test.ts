@@ -1,7 +1,7 @@
 /** @module The advice to measure again after four strips, and the bed temperature of a mesh. */
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { connect, readExample } from './support/app.ts';
+import { connect, openDetails, readExample } from './support/app.ts';
 import { expect, test } from './support/test.ts';
 
 const rows = (page: Page) => page.locator('#gridHist tbody tr');
@@ -86,9 +86,10 @@ test('a Klipper mesh is imported at the confirmed temperature', async ({ page, p
 	await page.goto('/');
 	await connect(page, printer);
 	await expect(page.locator('#coldHint')).toContainText('Heating is off');
-	await expect(page.locator('#bMesh')).toBeDisabled();
-	await page.locator('#klipperTemp').fill('55');
+	await openDetails(page.locator('#ownMesh'));
 	await page.locator('#bMesh').click();
+	await expect(read(page)).toBeDisabled();
+	await temperature(page).fill('55');
+	await read(page).click();
 	await expect(rows(page)).toContainText('55');
-	await expect(page.locator('#klipperTemp')).toHaveValue('55');
 });

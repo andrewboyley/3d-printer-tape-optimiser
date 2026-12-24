@@ -144,8 +144,19 @@
 			<h3>Probe it (local app)</h3>
 			<p>
 				Run the app next to a Klipper printer with Moonraker. The probe touches the bed on a regular
-				grid, 12 × 12 points unless you change it, optionally after heating and soaking the bed. It
-				can also read the bed mesh Klipper already has.
+				grid, 12 × 12 points unless you change it. <b>Measure grid</b> first does what is still
+				needed, after asking: restart the firmware, heat and soak (<b>Heat bed to</b> and
+				<b>Soak</b>, beside the button), home, level the gantry. It can also run Klipper’s bed mesh,
+				or load one it already has, loaded or saved as a profile, into the box below for you to
+				read. It never saves anything to the printer config.
+			</p>
+			<p class="tip">
+				<b>A bed that has been at temperature long enough is not soaked again</b>, whoever heated
+				it; otherwise only the rest of the soak is waited. <b>The bed stays hot</b> after a
+				measurement.
+				<b>Bed off</b> switches it off. Klipper’s default idle timeout does too, but a custom
+				<code>[idle_timeout]</code> gcode may leave the heater on. The lifted sheet cools meanwhile: put
+				it back a few minutes before measuring.
 			</p>
 			<h3>Paste it (local or online)</h3>
 			<p>Paste the text or open a file. The app recognises:</p>
@@ -214,7 +225,9 @@
 			)}
 			<p>
 				The <b>probe reach</b> is the travel range shifted by the offset, kept 3 mm inside the bed. Outside
-				it nothing is measured.
+				it nothing is measured. Tape may run past the measured area to the plate’s edges: it is planned
+				from the nearest points, and how flat that border ends up cannot be predicted or checked, so measure
+				as close to the edges as the probe reaches.
 			</p>
 		</section>
 
@@ -510,7 +523,10 @@
 					fitted from measurements rather than computed from the material.
 				</li>
 				<li>Tape only raises. A single high spot is fixed by raising everything around it.</li>
-				<li>Edges the probe cannot reach are not measured, so they are not planned for.</li>
+				<li>
+					Edges the probe cannot reach are not measured. Tape may still run there, but the app
+					cannot predict or check how flat they end up.
+				</li>
 			</ul>
 		</section>
 

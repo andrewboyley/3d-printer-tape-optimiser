@@ -6,7 +6,7 @@ test('disconnected: commands are disabled and say why', async ({ page }) => {
 	const commands = 'Home Park Grid Mesh EdgeGo ScrewsKlipper Connect';
 	for (const name of commands.split(' ')) await expect(page.locator(`#b${name}`)).toBeDisabled();
 	await expect(page.locator('#bEstop')).toBeEnabled();
-	await expect(page.locator('[data-why="bGrid bMesh bMeshFile"]')).toContainText('not connected');
+	await expect(page.locator('#meshWhy')).toContainText('not connected');
 	await expect(page.locator('#connText')).toHaveText('disconnected');
 	await expect(page.locator('#steps li.current')).toHaveText('1 Measure');
 	await expect(page.locator('#steps li.locked')).toHaveCount(3);
@@ -18,13 +18,13 @@ test('disconnected: commands are disabled and say why', async ({ page }) => {
 
 test('homing and print state decide what can be done', async ({ page, printer, dialogs }) => {
 	const badge = page.locator('#connText');
-	const why = page.locator('[data-why="bGrid bMesh bMeshFile"]');
+	const why = page.locator('[data-why="bGrid"]');
 	await page.goto('/');
 	await connect(page, printer);
 	await expect(page.locator('#dot')).toHaveClass('ready');
 	await expect(page.locator('#bHome')).toBeEnabled();
-	await expect(page.locator('#bGrid')).toBeDisabled();
-	await expect(why).toContainText('not homed');
+	// Homing is part of measuring now.
+	await expect(page.locator('#bGrid')).toBeEnabled();
 
 	await page.locator('#bHome').click();
 	await expect(page.locator('#bGrid')).toBeEnabled();

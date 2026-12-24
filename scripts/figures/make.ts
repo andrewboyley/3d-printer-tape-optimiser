@@ -5,11 +5,11 @@
 import { writeFile } from 'node:fs/promises';
 import { probeReach } from '../../src/lib/domain/geometry.ts';
 import { flatness, fitPlane, planeResidual } from '../../src/lib/domain/plane.ts';
-import { planStrips, type PlanOptions } from '../../src/lib/domain/planner.ts';
+import { planStrips } from '../../src/lib/domain/planner.ts';
 import { measurementGrid } from '../../src/lib/domain/sampling.ts';
 import { screwAdjustments } from '../../src/lib/domain/screws.ts';
 import { recordMeasurement } from '../../src/lib/domain/session/measurements.ts';
-import { replan } from '../../src/lib/domain/session/fitting.ts';
+import { planRequest, replan } from '../../src/lib/domain/session/fitting.ts';
 import { placePiece } from '../../src/lib/domain/session/pieces.ts';
 import { createSession } from '../../src/lib/domain/session/state.ts';
 import { DEFAULT_SETTINGS as settings } from '../../src/lib/domain/settings.ts';
@@ -78,22 +78,7 @@ const verified = replan(recordMeasurement(state, 'grid', measure(verifiedHeights
 const flat = planeResidual(grid.points, heights, 'offset');
 const untilted = planeResidual(grid.points, heights, 'offset-and-tilt');
 
-const options: PlanOptions = {
-	height: settings.tapeHeight,
-	bridgingLength: settings.bridgingLength,
-	rollWidth: settings.tapeWidth,
-	bedWidth: bed.width,
-	bedDepth: bed.depth,
-	maxLayers: settings.maxLayers,
-	freedom: 'offset-and-tilt',
-	step: settings.placementStep,
-	maxStrips: 25,
-	noise: settings.probeNoise,
-	tapeCost: settings.tapeCost,
-	pieceCost: settings.pieceCost,
-	allowHalfWidth: settings.allowHalfWidth,
-	region: grid
-};
+const { options } = planRequest(measured)!;
 const planWith = (maxStrips: number, noise = options.noise) =>
 	planStrips(grid.points, heights, [], { ...options, maxStrips, noise });
 const plan = planWith(options.maxStrips);

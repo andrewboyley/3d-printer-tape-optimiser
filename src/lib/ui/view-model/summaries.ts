@@ -1,7 +1,9 @@
 /** @module One-line summaries shown on collapsed cards, and the grid estimate. */
+import { soakLeft, type Preparation } from '../../application/prepare.ts';
 import { THREAD_PITCHES } from '../../domain/screws.ts';
 import type { SessionState } from '../../domain/session/state.ts';
 import type { Settings } from '../../domain/settings.ts';
+import { stripCount } from './strips.ts';
 
 const SECONDS_PER_POINT = 3.3;
 
@@ -13,12 +15,9 @@ export const threadName = (pitch: number): string | undefined =>
 export const bedSummary = (s: Settings): string =>
 	`${s.bedWidth} × ${s.bedDepth} mm · probe ${s.probeOffsetX}, ${s.probeOffsetY} · ${s.screws.length} screw(s) · ${threadName(s.threadPitch) ?? `${s.threadPitch} mm pitch`}, CW ${s.clockwiseRaises ? 'raises' : 'lowers'}`;
 
-const heating = (s: Settings): string =>
-	s.measureTemperature > 0 ? `bed ${s.measureTemperature} °C, soak ${s.soakSeconds} s` : 'bed off';
-
 /** @returns Summary of the grid settings. */
 export const gridSummary = (s: Settings): string =>
-	`${s.gridColumns}×${s.gridRows} points · ${s.probeSamples} sample(s) · ${heating(s)}`;
+	`${s.gridColumns}×${s.gridRows} points · ${s.probeSamples} sample(s)`;
 
 /** The named values of the tape saving setting, each a price of tape and a price per piece. */
 export const TAPE_SAVINGS = [
@@ -59,16 +58,20 @@ export const sessionSummary = (state: SessionState): string =>
 	`${state.measurements.length} measurement(s) · ${state.placed.length} placed · ${state.planned.length} planned`;
 
 /**
- * @param points - Points of the planned grid.
- * @param s - Settings.
- * @returns How long measuring it takes.
+ * @param points - How many would be probed.
+ * @param preparation - The bed temperature, the soak and how much of it is done.
+ * @returns How long measuring takes.
  */
-export const gridEstimate = (points: number, s: Settings): string =>
-	`${points} points, about ${Math.ceil((points * SECONDS_PER_POINT) / 60)} min` +
-	(s.measureTemperature > 0 ? ` + heating and ${s.soakSeconds} s soak` : ' (bed off)');
-
-const stripCount = (pieces: readonly { number: number }[]): number =>
-	new Set(pieces.map((piece) => piece.number)).size;
+export function gridEstimate(
+	points: number,
+	preparation: Pick<Preparation, 'temperature' | 'soakSeconds' | 'held'>
+): string {
+	const probing = `${points} points, about ${Math.ceil((points * SECONDS_PER_POINT) / 60)} min`;
+	const { temperature, soakSeconds, held } = preparation;
+	if (!temperature) return `${probing} (bed off)`;
+	if (soakSeconds && held >= soakSeconds) return `${probing}, bed already soaked`;
+	return `${probing} + heating and ${soakLeft(preparation)} s soak`;
+}
 
 /**
  * @param unmarked - Pieces that go back into the plan.
