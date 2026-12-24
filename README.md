@@ -173,7 +173,8 @@ restarts anything on its own.
 
 > [!WARNING]
 > After a successful measurement **the bed stays hot**, so that the next one can skip the soak. **Bed
-> off** switches it off, and so does Klipper's idle timeout (10 minutes unless you changed it).
+> off** switches it off. Klipper's default idle timeout does too (after 10 minutes), but a custom
+> `[idle_timeout]` gcode in your config replaces that and may leave the heater on.
 
 The probe samples a grid. It cannot reach everywhere, because it sits beside the nozzle.
 

@@ -53,7 +53,9 @@ The bed is left hot after a successful measurement. The next one skips the soak 
 seen the bed stay, since a completed soak at least as long, at the same target and no more than 3 °C
 under it: Klipper's PID settles within 1 °C and its bang-bang control reheats at 2 °C under. A restart,
 shutdown, lost connection or page reload forgets the soak. After a failure or Stop the heater is
-switched off.
+switched off. Left alone, Klipper's default `[idle_timeout]` turns heaters and motors off after 10
+minutes, and **Keep motors on 1 h** postpones both. A custom idle timeout `gcode` replaces that default
+and may leave the heater on, so do not count on it.
 
 A bed changes shape as it warms, so heat it to printing temperature, let it soak and probe the same way
 every time. After taping, put the sheet back a few minutes before measuring: lifted off the bed it has

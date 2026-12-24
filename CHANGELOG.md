@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The bed stays hot after a measurement and the next one skips the soak; **Bed off** switches it off.
 - **Park for taping** and the edge check home first when needed, after asking.
 - **Stop** also works while heating, soaking, homing and levelling.
+- Klipper's saved bed mesh profiles can be used, also when none is loaded. The mesh is described
+  before it is used, and every import is confirmed beside its button.
+- A mesh identical to the latest measurement is no longer recorded again.
 - "Fewest pieces" under "Tape saving": fewer pieces to cut and stick, a bit less flat.
 - "Allow cutting the roll lengthwise" in the tape settings; turn it off to plan full-width strips only.
 - A 3D view of the bed beside the 2D map, with heights drawn many times taller, the strips on top

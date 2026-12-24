@@ -152,8 +152,9 @@
 			</p>
 			<p class="tip">
 				<b>The bed stays hot</b> after a measurement, so that the next one can skip the soak.
-				<b>Bed off</b> switches it off, and so does Klipper’s idle timeout. The lifted sheet cools meanwhile:
-				put it back a few minutes before measuring.
+				<b>Bed off</b> switches it off. Klipper’s default idle timeout does too, but a custom
+				<code>[idle_timeout]</code> gcode may leave the heater on. The lifted sheet cools meanwhile: put
+				it back a few minutes before measuring.
 			</p>
 			<h3>Paste it (local or online)</h3>
 			<p>Paste the text or open a file. The app recognises:</p>
