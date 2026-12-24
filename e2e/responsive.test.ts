@@ -284,7 +284,6 @@ test.describe('once @app', () => {
 	test('a phone held sideways keeps the header low while probing', async ({ page, printer }) => {
 		await page.setViewportSize({ width: 667, height: 375 });
 		await page.goto('/');
-		test.skip(!(await page.locator('#bHostToggle').count()), 'no printer in this build');
 		await page.getByRole('button', { name: 'Printer address' }).click();
 		await connect(page, printer);
 		await page.getByRole('button', { name: 'Printer address' }).click();
@@ -300,7 +299,6 @@ test.describe('once @app', () => {
 		printer
 	}) => {
 		await page.goto('/');
-		test.skip(!(await page.locator('#host').count()), 'no printer in this build');
 		await connect(page, printer);
 		printer.update({ webhooks: { state: 'error', state_message: 'Error_'.repeat(60) } });
 		await expect(page.locator('#step1 .why, #status').first()).toContainText('Error_');
