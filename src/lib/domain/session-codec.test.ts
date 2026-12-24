@@ -56,6 +56,7 @@ describe('session files', () => {
 		['a missing coordinate', broken((f) => (f.placed[0].x1 = null))],
 		['a zero step', broken((f) => (f.settings.step = 0))],
 		['a negative tape cost', broken((f) => (f.settings.tapeCost = -1))],
+		['a negative piece cost', broken((f) => (f.settings.pieceCost = -1))],
 		[
 			'markup in a screw name',
 			broken((f) => (f.settings.screws = [{ name: '<img>', x: 1, y: 1 }]))
@@ -65,6 +66,24 @@ describe('session files', () => {
 		expect(() => decodeSessionFile(text)).toThrow('Not a tape session');
 	});
 
+	it('keeps the piece price and the lengthwise cuts, and defaults them for older files', () => {
+		const set = broken((f) => Object.assign(f.settings, { pieceCost: 5, halfWidth: false }));
+		const { state } = decodeSessionFile(set);
+		expect(state.settings).toMatchObject({ pieceCost: 5, allowHalfWidth: false });
+		expect(JSON.parse(encodeSession(state)).settings).toMatchObject({
+			pieceCost: 5,
+			halfWidth: false
+		});
+		const older = broken((f) => {
+			delete f.settings.pieceCost;
+			delete f.settings.halfWidth;
+		});
+		expect(decodeSessionFile(older).state.settings).toMatchObject({
+			pieceCost: 0,
+			allowHalfWidth: true
+		});
+	});
+
 	it('still opens values that could no longer be entered', () => {
 		const old = broken((f) => Object.assign(f.settings, { maxLayers: 0, h: 5, BW: 23500 }));
 		expect(decodeSessionFile(old).state.settings).toMatchObject({
@@ -72,6 +91,25 @@ describe('session files', () => {
 			tapeHeight: 5,
 			bedWidth: 23500
 		});
+	});
+
+	const probed = { pts: [[5, 0]], before: [0], ids: [], pieceId: 2 };
+
+	it.each([
+		['an open line scan', probed],
+		['a finished line scan', { ...probed, after: [0.07], added: [1] }]
+	])('loads an older session with %s and its round, and saves it again', (_, line) => {
+		const round = { kind: 'line', points: [[5, 0]], dz: [0.07], added: [1] };
+		const old = broken((f) => {
+			f.line = line;
+			f.rounds.push(round);
+		});
+		const before = JSON.parse(old);
+		for (const decode of [decodeSessionFile, decodeStoredSession]) {
+			const file = JSON.parse(encodeSession(decode(old).state));
+			expect(file).toEqual({ ...before, line: null });
+			expect(encodeSession(decode(JSON.stringify(file)).state)).toBe(JSON.stringify(file));
+		}
 	});
 
 	it('remembers what a plan was made with, and copes without', () => {

@@ -130,13 +130,17 @@ export const tapeMetres = ({ planned, planSummary, settings }: SessionState): nu
 export const planFigures = (session: SessionState) => ({
 	summary: session.planSummary,
 	metres: tapeMetres(session),
+	pieces: session.planned.length,
 	measurement: session.measurements.at(-1),
 	placed: session.placed
 });
 
+/** The settings that choose what to save, whose effect is worth telling. */
+const SAVING_SETTINGS = ['tapeCost', 'pieceCost', 'allowHalfWidth'];
+
 /**
- * @returns What another tape saving did to the plan, or `''` when the two plans differ in more than
- * that or show the same figures.
+ * @returns What another tape saving, or allowing lengthwise cuts or not, did to the plan; `''` when
+ * the two plans differ in more than that or show the same figures.
  */
 export function planChange(
 	previous: ReturnType<typeof planFigures> | null,
@@ -145,11 +149,18 @@ export function planChange(
 	const before = previous?.summary?.inputs;
 	const after = next.summary?.inputs;
 	if (!previous?.summary || !next.summary || !before || !after) return '';
-	const others = Object.keys(after).filter((key) => key !== 'tapeCost') as (keyof typeof after)[];
-	if (before.tapeCost === after.tapeCost || others.some((key) => before[key] !== after[key]))
-		return '';
+	const changed = (Object.keys(after) as (keyof typeof after)[]).filter(
+		// A plan saved before a setting existed does not record it.
+		(key) => key in before && before[key] !== after[key]
+	);
+	if (!changed.length || changed.some((key) => !SAVING_SETTINGS.includes(key))) return '';
 	if (previous.measurement !== next.measurement || previous.placed !== next.placed) return '';
 	const parts: string[] = [];
+	const pieces = next.pieces - previous.pieces;
+	if (pieces)
+		parts.push(
+			`${Math.abs(pieces)} ${pieces < 0 ? 'fewer' : 'more'} piece${Math.abs(pieces) > 1 ? 's' : ''}`
+		);
 	const metres = Number(next.metres.toFixed(1)) - Number(previous.metres.toFixed(1));
 	if (Math.abs(metres) > 0.05)
 		parts.push(`${Math.abs(metres).toFixed(1)} m ${metres < 0 ? 'less' : 'more'} tape`);

@@ -24,3 +24,5 @@ builds keep full printer control.
 
 Amendment (2026-12-23): the mesh is pasted or opened as text and may come from Klipper, Marlin, Prusa
 firmware or RepRapFirmware.
+
+Amendment (2026-12-24): the line-scan calibration was removed from every build.

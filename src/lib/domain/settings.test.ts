@@ -44,6 +44,7 @@ describe('changeSettings', () => {
 		{ bedWidth: 0 },
 		{ placementStep: -1 },
 		{ tapeCost: -1 },
+		{ pieceCost: -1 },
 		{ maxLayers: 0 },
 		{ maxLayers: 2.5 },
 		{ tapeHeight: -1 },

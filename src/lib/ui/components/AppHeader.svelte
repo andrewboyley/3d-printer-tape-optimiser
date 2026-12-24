@@ -102,8 +102,8 @@
 				</span>
 				<InfoTip label="About offline mode" right>
 					This hosted copy never talks to a printer. Paste a bed mesh from Klipper, Marlin, Prusa or
-					RepRapFirmware and it plans the tape. Probing, homing, the line scan and reading screws
-					from Klipper need the app
+					RepRapFirmware and it plans the tape. Probing, homing and reading screws from Klipper need
+					the app
 					<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">
 						run locally next to the printer
 					</a>.

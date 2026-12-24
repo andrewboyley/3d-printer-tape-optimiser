@@ -20,21 +20,39 @@ const heating = (s: Settings): string =>
 export const gridSummary = (s: Settings): string =>
 	`${s.gridColumns}×${s.gridRows} points · ${s.probeSamples} sample(s) · ${heating(s)}`;
 
-/** The named values of the tape saving setting. */
+/** The named values of the tape saving setting, each a price of tape and a price per piece. */
 export const TAPE_SAVINGS = [
-	{ cost: 0, name: 'Flattest', hint: 'Ignores how much tape it takes.' },
-	{ cost: 10, name: 'Balanced', hint: 'Saves some tape, almost as flat.' },
-	{ cost: 30, name: 'Less tape', hint: 'Saves more, a bit less flat.' },
-	{ cost: 100, name: 'Least tape', hint: 'Only strips that help a lot; clearly less flat.' }
+	{ tapeCost: 0, pieceCost: 0, name: 'Flattest', hint: 'Ignores how much tape it takes.' },
+	{ tapeCost: 10, pieceCost: 0, name: 'Balanced', hint: 'Saves some tape, almost as flat.' },
+	{ tapeCost: 30, pieceCost: 0, name: 'Less tape', hint: 'Saves more, a bit less flat.' },
+	{
+		tapeCost: 100,
+		pieceCost: 0,
+		name: 'Least tape',
+		hint: 'Only strips that help a lot; clearly less flat.'
+	},
+	{
+		tapeCost: 10,
+		pieceCost: 5,
+		name: 'Fewest pieces',
+		hint: 'About half as many pieces to cut and stick; about 0.004 mm RMS less flat.'
+	}
 ] as const;
 
+type Prices = Pick<Settings, 'tapeCost' | 'pieceCost'>;
+
+/** @returns Whether two settings ask for the same tape saving. */
+export const samePrices = (a: Prices, b: Prices): boolean =>
+	a.tapeCost === b.tapeCost && a.pieceCost === b.pieceCost;
+
 /** @returns The name of a tape saving, also of one that has none. */
-export const tapeSavingName = (cost: number): string =>
-	TAPE_SAVINGS.find((choice) => choice.cost === cost)?.name ?? `Custom (${cost})`;
+export const tapeSavingName = (prices: Prices): string =>
+	TAPE_SAVINGS.find((choice) => samePrices(choice, prices))?.name ??
+	`Custom (${prices.tapeCost}${prices.pieceCost ? `, ${prices.pieceCost} per piece` : ''})`;
 
 /** @returns Summary of the tape settings. */
 export const tapeSummary = (s: Settings): string =>
-	`${s.tapeWidth} mm roll · ${s.tapeHeight} mm · ℓ ${s.bridgingLength} mm · max ${s.maxLayers} layers · tape saving: ${tapeSavingName(s.tapeCost).toLowerCase()} · tilt ${s.allowTilt ? 'on' : 'off'}`;
+	`${s.tapeWidth} mm roll${s.allowHalfWidth ? '' : ', full width only'} · ${s.tapeHeight} mm · ℓ ${s.bridgingLength} mm · max ${s.maxLayers} layers · tape saving: ${tapeSavingName(s).toLowerCase()} · tilt ${s.allowTilt ? 'on' : 'off'}`;
 
 /** @returns Summary of the session card. */
 export const sessionSummary = (state: SessionState): string =>
@@ -68,7 +86,7 @@ export const unmarkQuestion = (
 
 /** @returns The question asked before starting over. */
 export const startOverQuestion = (state: SessionState): string =>
-	`Start over deletes:\n• ${state.measurements.length} measurement(s) and the plan\n• ${stripCount(state.placed)} placed strip(s)\n• fit results and the line scan\nIt keeps all settings (bed, printer, screws, tape, tape saving).\n\nPeel off any tape still on the bed, or it will count as part of the bed.\nTo keep a copy, cancel and use Export session first.\n\nStart over?`;
+	`Start over deletes:\n• ${state.measurements.length} measurement(s) and the plan\n• ${stripCount(state.placed)} placed strip(s)\n• fit results\nIt keeps all settings (bed, printer, screws, tape, tape saving).\n\nPeel off any tape still on the bed, or it will count as part of the bed.\nTo keep a copy, cancel and use Export session first.\n\nStart over?`;
 
 /**
  * @param example - Whether the mesh about to be recorded is the example.
@@ -81,4 +99,4 @@ export const exampleSwitchQuestion = (state: SessionState, example: boolean): st
 
 /** @returns The question asked before everything is reset. */
 export const resetQuestion = (state: SessionState): string =>
-	`Reset everything deletes from this browser:\n• ${state.measurements.length} measurement(s), ${state.rounds.length} fit round(s) and the line scan\n• ${state.placed.length} placed and ${state.planned.length} planned piece(s)\n• all settings, including printer address, bed geometry and ${state.settings.screws.length} screw(s)\n\nTo keep your settings, cancel and use Start over. Export session saves a copy.\n\nReset everything?`;
+	`Reset everything deletes from this browser:\n• ${state.measurements.length} measurement(s) and ${state.rounds.length} fit round(s)\n• ${state.placed.length} placed and ${state.planned.length} planned piece(s)\n• all settings, including printer address, bed geometry and ${state.settings.screws.length} screw(s)\n\nTo keep your settings, cancel and use Start over. Export session saves a copy.\n\nReset everything?`;

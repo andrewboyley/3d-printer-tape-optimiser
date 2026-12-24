@@ -182,8 +182,8 @@
 			<p class="tip">
 				<b>Online or local?</b> The
 				<a href="https://bed-tape-planner.netlify.app/" rel="external">online copy</a>
-				cannot reach a printer: it plans from a pasted mesh. Probing, homing, the line scan and reading
-				screws from Klipper need the app
+				cannot reach a printer: it plans from a pasted mesh. Probing, homing and reading screws from Klipper
+				need the app
 				<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">run locally</a>.
 			</p>
 			{@render figure(
@@ -312,7 +312,10 @@
 			<h2>Candidates and layer limit</h2>
 			<p>The planner only proposes strips you can really cut and place:</p>
 			<ul>
-				<li>the full roll width (48 mm unless you change it) or half of it,</li>
+				<li>
+					the full roll width (48 mm unless you change it) or half of it (cut the roll lengthwise;
+					turn off <b>Allow cutting the roll lengthwise</b> if you would rather not),
+				</li>
 				<li>running left to right or front to back,</li>
 				<li>with lengths and positions in 10 mm steps (plus flush with the far edge),</li>
 				<li>near the measured area.</li>
@@ -352,13 +355,16 @@
 			</p>
 			{@render formula(
 				eq.price,
-				'A is the area of the strip: the more of the bed it covers, the more it has to help.'
+				'A is the area of the strip: the more of the bed it covers, the more it has to help. p is a price for every piece.'
 			)}
 			<p>
-				The factor {@html m.c} comes from the <b>Tape saving</b> choice in step 2: Flattest (0) ignores
-				how much tape is used; Balanced (10), the default, saves some tape for almost no loss of flatness;
-				Less tape (30) and Least tape (100) save more, and from about 50 the bed ends up clearly less
-				flat. A changed setting plans again at once while no tape is stuck on; after that, press Re-plan.
+				The factor {@html m.c} comes from the <b>Tape saving</b> choice in step 2: Flattest (0)
+				ignores how much tape is used; Balanced (10), the default, saves some tape for almost no
+				loss of flatness; Less tape (30) and Least tape (100) save more, and from about 50 the bed
+				ends up clearly less flat. <b>Fewest pieces</b> also charges for every piece (p = 5, with c =
+				10): every layer is one to cut and stick. On simulated beds it takes about half the pieces of
+				Balanced and ends up about 0.004 mm RMS less flat. The other choices have p = 0. A changed setting
+				plans again at once while no tape is stuck on; after that, press Re-plan.
 			</p>
 			<p>
 				A strip is only worth adding if, after paying for its tape, it helps by more than probe
@@ -396,12 +402,6 @@
 				again after the first four strips.
 			</p>
 			<p>
-				With a connected printer you can also, optionally, probe a line across one strip before and
-				after you stick it down: a point every 5 mm, reaching up to 70 mm past both sides. It gives
-				an early answer, but a single line is easily misled by probe noise, so only use it with a
-				steady probe.
-			</p>
-			<p>
 				For every {@html m.l} from 5 to 100 mm in steps of 2.5, least squares finds {@html m.h} and, for
 				each before/after comparison <i>k</i>, a plane that absorbs homing differences and bed
 				movement:
@@ -421,13 +421,6 @@
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can
 				still pass these checks, so measure the same way every time.
 			</p>
-			{@render figure(
-				'calibrate',
-				'Measured rise along the line scan, the fitted model and the first guess',
-				'The plane is removed, as the app does. One short line gives a rough answer: h = 0.070 mm, ℓ = 32.5 mm.',
-				760,
-				370
-			)}
 		</section>
 
 		<section id="verify">
@@ -451,8 +444,8 @@
 				320
 			)}
 			<p>
-				On the simulated bed the prediction was RMS 0.031 mm and the measurement 0.032 mm. Refitted
-				over 168 points, the model is h = 0.070 mm and ℓ = 35 mm, close to the truth, and the new
+				On the simulated bed the prediction was RMS 0.032 mm and the measurement 0.032 mm. Refitted
+				over 288 points, the model is h = 0.069 mm and ℓ = 35 mm, close to the truth, and the new
 				plan has no more strips.
 			</p>
 			<p class="tip">
@@ -533,8 +526,6 @@
 				<dd>Heights the printer probed itself, read from it or pasted.</dd>
 				<dt>Round</dt>
 				<dd>One before/after comparison and the pieces added in between.</dd>
-				<dt>Line scan</dt>
-				<dd>Points every 5 mm across one strip, before and after sticking it.</dd>
 				<dt>Reach</dt>
 				<dd>The box the probe can touch.</dd>
 				<dt>Effective height h</dt>

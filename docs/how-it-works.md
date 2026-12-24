@@ -13,8 +13,7 @@ simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. Th
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Optional: line scan across the next strip]
-  C --> T[Place the tape]
+  P --> T[Place the tape]
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, re-plan| D
 ```
@@ -100,7 +99,9 @@ tape. That is why $h$ and $\ell$ are fitted from measurements rather than comput
 ## 4. Candidates
 
 The planner only proposes strips you can really cut: the full roll width or half of it, running either
-way, with lengths and positions in 10 mm steps (plus flush with the far edge).
+way, with lengths and positions in 10 mm steps (plus flush with the far edge). Half widths mean
+cutting the roll lengthwise; turn off **Allow cutting the roll lengthwise** to plan with full widths
+only. On simulated beds that costs up to 0.0012 mm of RMS (up to 8%).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/candidates-dark.svg">
@@ -131,14 +132,18 @@ passes).
 Tape has a **price**, so of two strips that help about equally the smaller one wins. A strip of area $A$
 on a bed of area $A_\text{bed}$ is scored by
 
-$$\Delta + c\thinspace N \sigma^2 \frac{A}{A_\text{bed}}$$
+$$\Delta + c\thinspace N \sigma^2 \frac{A}{A_\text{bed}} + p\thinspace N \sigma^2$$
 
 with $N$ probed points, probe noise $\sigma$ = 0.003 mm and $c$ set by the **Tape saving** choice: Flattest
 ($c$ = 0, ignores tape use), Balanced (10, the default), Less tape (30) or Least tape (100). On simulated
 beds 10 saved up to 17% of the tape and cost less than 0.002 mm of RMS; from about 50 the bed ends up
 clearly less flat.
 
-Changing a setting the plan uses plans again at once while no tape is stuck on and no line scan is open.
+$p$ is a price for every piece to cut and stick, where every layer is one piece. It is 0 except for the
+**Fewest pieces** choice ($c$ = 10, $p$ = 5), which on simulated beds takes about half the pieces of
+Balanced and ends up about 0.004 mm RMS less flat ([measurements](research/fewest-pieces.md)).
+
+Changing a setting the plan uses plans again at once while no tape is stuck on.
 After that the plan stays as it is and says that the settings changed, until you press **Re-plan** or
 measure again.
 
@@ -164,16 +169,6 @@ The first plan uses guesses (h = 0.050 mm, ℓ = 30 mm). The real values are lea
 measurements taken before and after sticking tape: the difference is what the tape did. Normally that
 is the whole bed, measured again after the first four strips.
 
-With a connected printer you can also, optionally, probe a line across one strip before and after you
-stick it down. It gives an early answer, but a single line is easily misled by probe noise, so only use
-it with a steady probe. The figure shows one. A shift of the whole line comes from homing, not tape, so
-the figure (like the app) removes it.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/calibrate-dark.svg">
-  <img alt="Measured rise along the line scan, the fitted model and the first guess" src="assets/figures/calibrate-light.svg" width="760">
-</picture>
-
 For every $\ell$ from 5 to 100 mm in steps of 2.5, least squares finds $h$ and, for each before/after
 round, a plane $a + bx + cy$ that absorbs homing differences and bed movement. All rounds are fitted
 together.
@@ -190,8 +185,8 @@ A bed that changes shape between two measurements (temperature, a sheet not seat
 these checks and mislead the fit, so measure the same way every time.
 [How the numbers were chosen](research/fit-limits.md).
 
-One short line gives a rough answer: here h = 0.070 mm, ℓ = 32.5 mm, with 0.002 mm left unexplained
-over 24 points.
+On the simulated bed, the measurement after the first four strips gives h = 0.070 mm and ℓ = 35 mm,
+close to the truth.
 
 ## 7. Verify
 
@@ -209,8 +204,8 @@ still worth adding.
   <img alt="Predicted and measured residual maps, and measured against predicted for every point" src="assets/figures/verify-light.svg" width="760">
 </picture>
 
-Here the prediction was RMS 0.031 mm and the measurement 0.032 mm. Refitted over 168 points the model
-is h = 0.070 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
+Here the prediction was RMS 0.032 mm and the measurement 0.032 mm. Refitted over 288 points the model
+is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
 
 Measurements are only compared if they have the same points and exactly the same bed temperature.
 

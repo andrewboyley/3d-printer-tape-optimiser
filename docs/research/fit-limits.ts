@@ -6,7 +6,8 @@ import { fitTapeModel, type FitPrior, type FitRound } from '../../src/lib/domain
 import { dot, solveLinearSystem } from '../../src/lib/domain/linear-algebra.ts';
 import { centroid } from '../../src/lib/domain/plane.ts';
 import { planStrips, type PlanOptions } from '../../src/lib/domain/planner.ts';
-import { lineScanPoints, latticeGrid } from '../../src/lib/domain/sampling.ts';
+import { latticeGrid } from '../../src/lib/domain/sampling.ts';
+import { lineScanPoints } from './line-scan-points.ts';
 import { DEFAULT_SETTINGS as S } from '../../src/lib/domain/settings.ts';
 import { predictedRise, tapeResponse } from '../../src/lib/domain/tape-model.ts';
 import { surfaceHeight } from '../../src/lib/domain/testing/synthetic-bed.ts';
@@ -53,6 +54,8 @@ const options = (model: TapeModel): PlanOptions => ({
 	maxStrips: 25,
 	noise: S.probeNoise,
 	tapeCost: S.tapeCost,
+	pieceCost: S.pieceCost,
+	allowHalfWidth: S.allowHalfWidth,
 	region: REGION
 });
 

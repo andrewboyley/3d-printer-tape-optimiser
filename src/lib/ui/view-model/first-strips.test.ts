@@ -53,7 +53,7 @@ describe('measuring again after the first strips', () => {
 
 	it('announces it while the first strips are stuck', () => {
 		expect(progressOf(placing(0, 10), offline)).toMatchObject({
-			current: 4,
+			current: 3,
 			measureNow: false,
 			next: 'stick the first 4 strips and mark each placed, then measure again.'
 		});
@@ -65,24 +65,27 @@ describe('measuring again after the first strips', () => {
 		);
 	});
 
-	it('says to measure now after the fourth, with step 5 current', () => {
+	it('says to measure now after the fourth, with step 4 current', () => {
 		const done = progressOf(placing(4, 10), printer);
 		expect(done).toMatchObject({
-			current: 5,
+			current: 4,
 			measureNow: true,
 			next: '4 strips are on: put the sheet back and press Measure grid in step 1. Then follow the new plan.'
 		});
-		expect(done.steps.map((step) => step.state).slice(3)).toEqual(['todo', 'current']);
+		expect(done.steps.map((step) => step.state).slice(2)).toEqual(['todo', 'current']);
 		expect(progressOf(placing(5, 10), offline).next).toBe(
 			'5 strips are on: put the sheet back, probe a new mesh and paste it in step 1. Then follow the new plan.'
 		);
 	});
 
-	it('sends a printer user from the plan to the tape, not to the line scan', () => {
-		const { current, steps } = progressOf(placing(0, 10), printer);
-		expect(current).toBe(4);
-		expect(steps[2]).toMatchObject({ state: 'optional', done: false });
+	it('sends a printer user from the plan to the tape', () => {
+		expect(progressOf(placing(0, 10), printer).current).toBe(3);
 		expect(progressOf(placing(0, 3), printer).next).toBe(usual);
+	});
+
+	it('still advises it when the only round is an unbelieved line of an older version', () => {
+		const rounds = [{ ...round, kind: 'line' as const }];
+		expect(progressOf(placing(4, 10, { rounds }), printer).measureNow).toBe(true);
 	});
 
 	it('asks a printer user whose mesh was not probed here for a new mesh', () => {
@@ -122,7 +125,7 @@ describe('measuring again after the first strips', () => {
 		['a fit that was rejected', placing(4, 10, { rounds: [round] })]
 	])('behaves as before with %s', (_, state) => {
 		expect(progressOf(state, printer)).toMatchObject({
-			current: 4,
+			current: 3,
 			measureNow: false,
 			next: usual
 		});
@@ -130,7 +133,7 @@ describe('measuring again after the first strips', () => {
 
 	it('is the usual verify step once everything is on', () => {
 		expect(progressOf(placing(4, 4), offline)).toMatchObject({
-			current: 5,
+			current: 4,
 			measureNow: false,
 			next: 'put the sheet back, probe a new mesh and paste it in step 1.'
 		});
@@ -150,18 +153,10 @@ describe('measuring again after the first strips', () => {
 			heights
 		});
 		const rejected = progressOf({ ...base, measurements: [at([0]), at([1])] }, where);
-		expect(rejected).toMatchObject({ current: 5, measureNow: true });
+		expect(rejected).toMatchObject({ current: 4, measureNow: true });
 		expect(rejected.next).toContain(how);
 		expect(rejected.next).toContain('before adding more tape');
 		const after = progressOf({ ...base, measurements: [at([0]), at([1]), at([1.001])] }, where);
-		expect(after).toMatchObject({ current: 4, measureNow: false, next: usual });
-	});
-
-	it('leaves an open line scan its own instructions', () => {
-		const lineScan = { points: [], before: [], after: null, placedIdsBefore: [] };
-		expect(progressOf(placing(4, 10, { lineScan }), printer)).toMatchObject({
-			current: 3,
-			measureNow: false
-		});
+		expect(after).toMatchObject({ current: 3, measureNow: false, next: usual });
 	});
 });

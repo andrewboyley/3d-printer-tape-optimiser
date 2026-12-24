@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- "Fewest pieces" under "Tape saving": fewer pieces to cut and stick, a bit less flat.
+- "Allow cutting the roll lengthwise" in the tape settings; turn it off to plan full-width strips only.
 - A 3D view of the bed beside the 2D map, with heights drawn many times taller, the strips on top
   and the lowest and highest spots marked. It is downloaded only when first opened.
 - `third-party-licenses.txt` in every build, with the licences of the code it ships.
@@ -27,13 +29,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   comes next after the last strip.
 - The plan shows how much tape it uses, and a "Tape saving" setting sets how much that matters.
 
+### Removed
+
+- The optional line scan. The steps are now Measure, Plan, Place and Verify, and the tape model is
+  fitted from re-measured whole beds only. Older sessions and files still load: rounds and fitted
+  values from line scans are kept, and a scan with only its "before" half is dropped.
+
 ### Changed
 
 - The demo at the top of the README is a motion graphic of a warped bed being measured, taped and
   measured again, instead of a screen recording.
-
+- Planning is several times faster, with the same plans.
 - The top levelling screw is the reference, marked ★; ▲ and ▼ choose it instead of a radio button.
-- The line scan (step 3) is optional and no longer the suggested next step.
 - A fitted tape model stays close to your starting guesses when measurements are noisy, and a
   comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
 - "How it works and sources" moved from a card in the app to its own page, `/help`.

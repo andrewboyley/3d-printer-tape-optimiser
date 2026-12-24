@@ -16,7 +16,6 @@ All lengths are millimetres.
 | Baseline             | First measurement of a set of points; later ones are compared with it             |
 | Start over           | Delete measurements, strips and fit, keep settings: a new or cleared bed          |
 | Round                | One before/after comparison and its added pieces; input to the fit if believed    |
-| Line scan            | Points every 5 mm across one strip, before and after sticking it                  |
 | Reach                | The box the probe can touch: travel limits shifted by the probe offset            |
 | Bed frame            | Origin at the plate's left front corner (`[x, y]`)                                |
 | Nozzle frame         | Printer coordinates, what G-code moves                                            |
@@ -30,6 +29,8 @@ All lengths are millimetres.
 | RMS, peak to valley  | Flatness figures of a residual                                                    |
 | Probe noise          | Improvement per point below which a strip is not worth placing                    |
 | Tape cost            | Extra improvement a strip must bring for its tape; "Tape saving" in the UI        |
+| Piece cost           | Extra improvement every piece must bring; set by "Fewest pieces"                  |
+| Half-width strip     | Cut by halving the roll lengthwise; "Allow cutting the roll lengthwise" in the UI |
 | Stale plan           | A plan made before a setting it uses changed                                      |
 | Reference screw      | First screw; never turned, the others are adjusted to it                          |
 | Effective heights    | Latest measurement plus the predicted rise of pending pieces                      |
