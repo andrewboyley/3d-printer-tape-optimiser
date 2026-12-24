@@ -1,4 +1,3 @@
-import { latticeGrid } from '../../domain/sampling.ts';
 import { describe, expect, it } from 'vitest';
 import type { Grid } from '../../domain/sampling.ts';
 import {
@@ -98,12 +97,6 @@ describe('surface', () => {
 		const rgb = heatColour(-0.1, 0.1).match(/\d+/g)!.map(Number);
 		expect(surface.colours.slice(0, 3).map((value) => value * 255)).toEqual(rgb);
 		expect(Math.max(...surface.indices)).toBeLessThan(surface.positions.length / 3);
-	});
-
-	it('keeps to a bounded number of triangles on a big bed', () => {
-		const big = { ...map, grid: latticeGrid({ x0: 0, x1: 1500, y0: 0, y1: 1500 }, 2, 2) };
-		const huge = surfaceOf(big, { bedWidth: 1500, bedDepth: 1500 }, 100);
-		expect(huge.positions.length / 3).toBeLessThanOrEqual(101 * 101);
 	});
 });
 

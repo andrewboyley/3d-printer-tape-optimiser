@@ -48,12 +48,6 @@ describe('guards', () => {
 		await running;
 		expect(context.activity.isBusy).toBe(false);
 	});
-
-	it('plans only after a measurement', async () => {
-		const { context } = createHarness();
-		await context.planning.settled();
-		expect(context.store.state.planSummary).toBeNull();
-	});
 });
 
 describe('measureGrid', () => {

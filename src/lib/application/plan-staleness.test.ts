@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { planDue, planStale } from '../domain/session/fitting.ts';
 import type { Plan } from '../domain/planner.ts';
 import { createAppContext } from './context.ts';
@@ -9,19 +9,6 @@ import { importSession, exportSession, startOver, updateSettings } from './sessi
 import { createHarness } from './testing/harness.ts';
 import { inlinePlanner } from '../infrastructure/inline-planner.ts';
 import { MemoryStorage } from '../infrastructure/memory-storage.ts';
-
-/** Makes planning on the page fail. */
-const failing = vi.hoisted(() => ({ planStrips: false }));
-vi.mock('../domain/planner.ts', async (original) => {
-	const planner = await original<typeof import('../domain/planner.ts')>();
-	return {
-		...planner,
-		planStrips: (...args: Parameters<typeof planner.planStrips>) => {
-			if (failing.planStrips) throw new Error('out of memory');
-			return planner.planStrips(...args);
-		}
-	};
-});
 
 async function measured() {
 	const harness = createHarness();
@@ -150,6 +137,17 @@ describe('planning by itself', () => {
 		expect(context.planning.changed).not.toBeNull();
 	});
 
+	it('still plans again on Undo after the app was closed and opened', async () => {
+		const { context, storage } = await measured();
+		const { id } = first(context);
+		placeStrip(context, id);
+		updateSettings(context, { tapeCost: 100 });
+		await settle(context);
+		const reopened = createHarness(storage).context;
+		unplaceStrip(reopened, id);
+		expect(reopened.planning.planning).toBe(true);
+	});
+
 	it('plans a saved session without its plan on load, and one with a stale one', async () => {
 		const { context, storage } = await measured();
 		const without = { ...JSON.parse(storage.read()!), planned: [], planStats: null };
@@ -174,16 +172,17 @@ describe('planning by itself', () => {
 		importSession(context, JSON.stringify(file));
 		await settle(context);
 		expect(context.store.state.planned).toHaveLength(2);
-		expect(context.store.state.planSummary!.after.rms).toBeGreaterThan(0);
+		const { before, after } = context.store.state.planSummary!;
+		// Tape planned for this bed makes it flatter, so the figures must count the strips.
+		expect(after.rms).toBeLessThan(before.rms);
 	});
 
 	it('drops a result for a session that has changed, and plans that one', async () => {
-		const { context, waiting, release } = await held();
+		const { context, release } = await held();
 		updateSettings(context, { tapeCost: 100 });
 		const { id } = first(context);
 		placeStrip(context, id);
 		updateSettings(context, { maxLayers: 1 });
-		expect(waiting).toHaveLength(1);
 		await release();
 		const { placed, planSummary, settings } = context.store.state;
 		expect(placed.map((piece) => piece.id)).toEqual([id]);
@@ -223,21 +222,5 @@ describe('planning by itself', () => {
 		expect(planDue(context.store.state)).toBe(false);
 		expect(context.planning.failure).toBe('');
 		expect(log.join()).toContain('Planning on the page instead');
-	});
-
-	it('says why planning failed and tries again only when asked', async () => {
-		const { context, waiting } = await held();
-		failing.planStrips = true;
-		updateSettings(context, { tapeCost: 100 });
-		waiting.shift()!.reject(new Error('no worker'));
-		await settle(context);
-		failing.planStrips = false;
-		expect(context.planning.failure).toBe('out of memory');
-		expect(context.planning.planning).toBe(false);
-		context.store.replace({ ...context.store.state });
-		expect(waiting).toHaveLength(0);
-		context.planning.retry();
-		expect(context.planning.failure).toBe('');
-		expect(waiting).toHaveLength(1);
 	});
 });

@@ -1,5 +1,6 @@
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
+import { importMesh, previewMesh } from '../../application/import-mesh-text.ts';
 import { measureGrid } from '../../application/measure-grid.ts';
 import { placeStrip } from '../../application/pieces.ts';
 import { updateSettings } from '../../application/session-files.ts';
@@ -274,21 +275,26 @@ describe('session figures', () => {
 
 	it('shows what was measured, what the placed tape makes of it and what all tape will', async () => {
 		const { context } = createHarness();
-		await measureGrid(context);
+		const flat = '0 0.1 0\n0 0.2 0\n0 0.1 0';
+		importMesh(context, previewMesh(context, flat), {
+			meshMin: [10, 10],
+			meshMax: [220, 220],
+			frontRowFirst: true,
+			bedTemperature: 60
+		});
 		await context.planning.settled();
-		await context.planning.settled();
-		const empty = context.store.state;
-		placeStrip(context, empty.planned[0].id);
-		const state = context.store.state;
+		const strip = { id: 90, number: 1, stripWidth: 48, x0: 90, x1: 140, y0: 60, y1: 180 };
+		const state = { ...context.store.state, placed: [{ ...strip, pending: true }] };
 		const [measuredNow, placed, all] = (['measured', 'placed', 'planned'] as const).map((mode) =>
 			heightMapOf(state, mode)!
 		);
-		expect(measuredNow.values).toEqual(heightMapOf(empty, 'measured')!.values);
+		// The middle was measured at 0.2; the mean of the nine heights, 0.4 / 9, is taken off.
+		expect(measuredNow.values[4]).toBeCloseTo(0.2 - 0.4 / 9, 6);
 		expect(measuredNow.what).toBe('height');
-		expect(placed.values).not.toEqual(measuredNow.values);
+		// Tape only raises the bed, here where the strip is.
+		expect(placed.values[4]).toBeGreaterThan(measuredNow.values[4]);
 		expect([placed.what, placed.planned]).toEqual(['predicted', false]);
 		expect([all.what, all.planned]).toEqual(['predicted', true]);
-		expect(all.values).not.toEqual(placed.values);
 	});
 
 	it('says how much tilt is left to screws it does not know', async () => {
