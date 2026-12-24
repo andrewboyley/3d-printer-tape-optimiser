@@ -116,6 +116,10 @@ View logic lives in `ui/view-model`, not in `domain` or `application`: it decide
 pixel positions and wording, which only this view needs. It may import `domain` and `application`,
 never Svelte state, so it is tested without a browser.
 
+Both bed painters only draw what the view-model decided: `strips.stripLook` gives each strip's fill,
+edge and label, and `bed-3d.bedLabels` gives the 3D view's labels and places, taking the camera's
+projection as a function so that it is tested without three.js.
+
 The hosted build (ADR 0004) is one capability: `composition` turns the build flag into
 `Capabilities`, `guards` gives printer commands a reason when there can be no printer, and components
 read `app.capabilities`. Buttons explain themselves through the surrounding `CommandGroup`.

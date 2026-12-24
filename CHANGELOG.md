@@ -69,6 +69,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the strips over the prediction with all of them on; "Only placed tape" there leaves out the strips
   still to place. Selecting a strip opens "Tape".
 - A new plan switches the map to the "Tape" view.
+- In 3D, strips look as on the flat map: the next one is filled as strongly, the others fade as far
+  while one is selected, the one pointed at stays clear and a selected placed strip keeps its dashes.
 - Impossible settings are refused, with the allowed range shown under the field.
 
 ### Fixed
