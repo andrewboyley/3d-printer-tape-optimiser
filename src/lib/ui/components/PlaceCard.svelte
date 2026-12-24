@@ -1,5 +1,5 @@
 <!--
-	@component Step 4: the strips to place, in order, and those already placed. No props.
+	@component Step 3: the strips to place, in order, and those already placed. No props.
 -->
 <script lang="ts">
 	import { STRIPS_BEFORE_REMEASURE } from '../view-model/steps.ts';
@@ -14,7 +14,7 @@
 	const warning = $derived(printerSummary(app.connection, app.status).heatWarning);
 </script>
 
-<StepCard step={4} title="Place tape" infoLabel="How to place tape">
+<StepCard step={3} title="Place tape" infoLabel="How to place tape">
 	{#snippet info()}
 		{printerControl ? 'Park first.' : ''} Tape goes under the printing surface: with a removable sheet,
 		lift it off and tape the base it sits on; otherwise tape under the plate. Smooth, no bubbles, edges

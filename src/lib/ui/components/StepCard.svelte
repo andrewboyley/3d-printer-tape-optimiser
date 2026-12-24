@@ -1,6 +1,6 @@
 <!--
-	@component The collapsible card of one of the five steps, highlighted with the next instruction when current.
-	Props: `step` (1–5), `title`, optional `info` snippet with its `infoLabel`, `children`.
+	@component The collapsible card of one of the four steps, highlighted with the next instruction when current.
+	Props: `step` (1–4), `title`, optional `info` snippet with its `infoLabel`, `children`.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

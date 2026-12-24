@@ -1,14 +1,7 @@
-/** @module The five-step progress tracker: which step is next and what to do there. */
+/** @module The four-step progress tracker: which step is next and what to do there. */
 import type { PrinterReadiness } from '../../application/guards.ts';
 import { owedMeasurement } from '../../domain/session/fitting.ts';
-import {
-	hasMeasurement,
-	isCalibrated,
-	lineScanOpen,
-	lineStripNumber,
-	piecesSinceLineScan,
-	type SessionState
-} from '../../domain/session/state.ts';
+import { hasMeasurement, type SessionState } from '../../domain/session/state.ts';
 
 /**
  * While the tape figures are guesses, this many strips go on before measuring again: enough to fit
@@ -17,7 +10,7 @@ import {
 export const STRIPS_BEFORE_REMEASURE = 4;
 
 /** How a step is shown. */
-export type StepState = 'current' | 'done' | 'locked' | 'optional' | 'todo';
+export type StepState = 'current' | 'done' | 'locked' | 'todo';
 
 /** One entry of the tracker. */
 export interface Step {
@@ -40,8 +33,7 @@ export interface Progress {
 }
 
 const PEELED = 'Tape peeled off? Start over and measure again.';
-const NAMES = ['Measure', 'Plan', 'Calibrate', 'Place', 'Verify'];
-const LINE_SCAN = 3;
+const NAMES = ['Measure', 'Plan', 'Place', 'Verify'];
 
 /**
  * @param state - Session.
@@ -49,12 +41,11 @@ const LINE_SCAN = 3;
  * @returns Every step's state and the next instruction.
  */
 export function progressOf(state: SessionState, printer: PrinterReadiness): Progress {
-	const done = stepsDone(state, printer);
-	const locked = stepsLocked(state, printer);
+	const done = stepsDone(state);
+	const locked = stepsLocked(state);
 	const [current, next] = nextAction(state, printer);
 	const steps = NAMES.map((name, i): Step => {
-		const open = i + 1 === LINE_SCAN ? 'optional' : 'todo';
-		const resting = done[i] ? 'done' : locked[i] ? 'locked' : open;
+		const resting = done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
 		return {
 			number: i + 1,
 			name,
@@ -62,9 +53,7 @@ export function progressOf(state: SessionState, printer: PrinterReadiness): Prog
 			state: i + 1 === current ? 'current' : resting
 		};
 	});
-	const scanning = !printer.offline && lineScanOpen(state);
-	const measureNow =
-		remeasure(state, printer)?.left === 0 || (!scanning && !!owedMeasurement(state));
+	const measureNow = remeasure(state)?.left === 0 || !!owedMeasurement(state);
 	return { steps, current, next, emptyMap: emptyMapText(printer), measureNow };
 }
 
@@ -78,13 +67,14 @@ function emptyMapText({ connected, offline }: PrinterReadiness): string {
  * `null` when the plan can be stuck in one go. A rejected fit (rounds, but nothing fitted) ends the
  * advice: asking again would most likely be refused again.
  */
-function remeasure(
-	state: SessionState,
-	{ offline }: PrinterReadiness
-): { on: number; left: number } | null {
-	const { planned, placed, rounds } = state;
-	if (isCalibrated(state) || rounds.length || !planned.length) return null;
-	if (!offline && lineScanOpen(state)) return null;
+function remeasure({
+	fitted,
+	planned,
+	placed,
+	rounds
+}: SessionState): { on: number; left: number } | null {
+	// A line probed by an older version and not believed is no reason to skip the advice.
+	if (fitted || rounds.some(({ kind }) => kind !== 'line') || !planned.length) return null;
 	const pending = placed.filter((piece) => piece.pending);
 	const on = new Set(pending.map((piece) => piece.number)).size;
 	const total = new Set([...pending, ...planned].map((piece) => piece.number)).size;
@@ -100,31 +90,22 @@ function measureAgain({ measurements }: SessionState, { offline }: PrinterReadin
 	return 'put the sheet back and press Measure grid in step 1';
 }
 
-function stepsDone(state: SessionState, { offline }: PrinterReadiness): boolean[] {
+function stepsDone(state: SessionState): boolean[] {
 	const measured = hasMeasurement(state);
 	const planned = state.planned.length;
 	const pending = state.placed.some((piece) => piece.pending);
-	const scanOpen = !offline && lineScanOpen(state);
 	return [
 		measured,
 		measured && !!state.planSummary,
-		// A scan whose result was not believed leaves the step open.
-		!!state.fitted,
-		!!state.planSummary && !planned && state.placed.length > 0 && !scanOpen,
+		!!state.planSummary && !planned && state.placed.length > 0,
 		state.rounds.length > 0 && !pending && !planned
 	];
 }
 
-function stepsLocked(state: SessionState, { offline }: PrinterReadiness): boolean[] {
+function stepsLocked(state: SessionState): boolean[] {
 	const planned = state.planned.length;
 	const placed = state.placed.length;
-	return [
-		false,
-		!hasMeasurement(state),
-		!isCalibrated(state) && (offline || (!state.lineScan && !planned)),
-		!planned && !placed,
-		!placed
-	];
+	return [false, !hasMeasurement(state), !planned && !placed, !placed];
 }
 
 function nextAction(state: SessionState, printer: PrinterReadiness): [number, string] {
@@ -135,42 +116,33 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		if (!connected) return [1, 'connect to the printer (top bar).'];
 		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
 	}
-	if (!offline && lineScanOpen(state)) {
-		const stuck = piecesSinceLineScan(state).length > 0;
-		return [
-			3,
-			stuck
-				? 'put the sheet back, then press "2. … measure after".'
-				: `stick strip ${lineStripNumber(state)} as listed in step 4, press "Mark placed" by the bed map, put the sheet back, then measure after.`
-		];
-	}
 	if (!state.planSummary) return [2, 'wait while the tape is planned.'];
 	if (owedMeasurement(state))
 		return [
-			5,
+			4,
 			`${measureAgain(state, printer)}${planned.length ? ', before adding more tape' : ''}.`
 		];
-	const first = remeasure(state, printer);
+	const first = remeasure(state);
 	if (first?.left === 0)
 		return [
-			5,
+			4,
 			`${first.on} strips are on: ${measureAgain(state, printer)}. Then follow the new plan.`
 		];
 	if (first && placed.length)
 		return [
-			4,
+			3,
 			`stick ${first.left} more, mark ${first.left > 1 ? 'them' : 'it'} placed, then measure again.`
 		];
 	if (first)
 		return [
-			4,
+			3,
 			`stick the first ${STRIPS_BEFORE_REMEASURE} strips and mark each placed, then measure again.`
 		];
-	if (planned.length) return [4, 'stick the planned pieces and mark each one placed.'];
+	if (planned.length) return [3, 'stick the planned pieces and mark each one placed.'];
 	if (placed.some((piece) => piece.pending)) {
 		const again = measureAgain(state, printer);
-		return [5, `${again}${again.includes('Measure grid') ? ' again' : ''}.`];
+		return [4, `${again}${again.includes('Measure grid') ? ' again' : ''}.`];
 	}
-	if (placed.length) return [5, `done: the plan cannot improve this bed any further. ${PEELED}`];
+	if (placed.length) return [4, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];
 }

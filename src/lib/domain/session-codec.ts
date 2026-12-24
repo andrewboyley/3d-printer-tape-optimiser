@@ -11,12 +11,7 @@ import {
 	withinLimits
 } from './session/fitting.ts';
 import { numberStrips } from './session/numbering.ts';
-import {
-	createSession,
-	openScanStrip,
-	type SessionState,
-	type Transition
-} from './session/state.ts';
+import { createSession, type SessionState, type Transition } from './session/state.ts';
 import {
 	DEFAULT_SETTINGS,
 	NON_NEGATIVE_SETTINGS,
@@ -135,27 +130,23 @@ function completePlan(state: SessionState): SessionState {
 		return planSummary.basis
 			? state
 			: { ...state, planSummary: { ...planSummary, basis: planBasis(state) } };
-	// A lone line scan strip is what a new measurement leaves until it is planned.
-	const unplanned = planned.length === openScanStrip(state).length;
-	return unplanned || !measurements.length ? state : summarisePlan(state);
+	return !planned.length || !measurements.length ? state : summarisePlan(state);
 }
 
 type Measurement = SessionState['measurements'][number];
 type Planned = SessionState['planned'][number];
 type Round = SessionState['rounds'][number];
 type Fitted = NonNullable<SessionState['fitted']>;
-type LineScan = NonNullable<SessionState['lineScan']>;
 type PlanSummary = NonNullable<SessionState['planSummary']>;
 
 type StoredGrid = SessionFile['grids'][number];
 type StoredPlaced = SessionFile['placed'][number];
 type StoredRound = SessionFile['rounds'][number];
 type StoredParams = NonNullable<SessionFile['params']>;
-type StoredLine = NonNullable<SessionFile['line']>;
 type StoredPlanStats = NonNullable<SessionFile['planStats']>;
 
 function toFile(state: SessionState): SessionFile {
-	const { fitted, lineScan, planSummary } = state;
+	const { fitted, planSummary } = state;
 	return {
 		settings: settingsToFile(state.settings),
 		grids: state.measurements.map(measurementToFile),
@@ -163,7 +154,7 @@ function toFile(state: SessionState): SessionFile {
 		planned: state.planned.map(pieceToFile),
 		rounds: state.rounds.map(roundToFile),
 		params: fitted && fittedToFile(fitted),
-		line: lineScan && lineScanToFile(lineScan),
+		line: null, // the line scan of the original planner, which this app does not have
 		planStats: planSummary && planSummaryToFile(planSummary),
 		nextId: state.nextId
 	};
@@ -206,15 +197,6 @@ const fittedToFile = (fitted: Fitted): StoredParams => ({
 	n: fitted.sampleCount
 });
 
-const lineScanToFile = (line: LineScan): StoredLine => ({
-	pts: line.points,
-	before: line.before,
-	ids: line.placedIdsBefore,
-	pieceId: line.pieceId,
-	after: line.after,
-	added: line.addedIds
-});
-
 const planSummaryToFile = (summary: PlanSummary): StoredPlanStats => ({
 	before: summary.before,
 	after: summary.after,
@@ -226,14 +208,13 @@ const planSummaryToFile = (summary: PlanSummary): StoredPlanStats => ({
 });
 
 function fromFile(file: SessionFile): SessionState {
-	const { params, line, planStats } = file;
+	const { params, planStats } = file;
 	return {
 		settings: settingsFromFile(file.settings),
 		measurements: file.grids.map(measurementFromFile),
 		...piecesFromFile(file),
 		rounds: file.rounds.map(roundFromFile),
 		fitted: params ? fittedFromFile(params) : null,
-		lineScan: line ? lineScanFromFile(line) : null,
 		planSummary: planStats ? planSummaryFromFile(planStats) : null,
 		nextId: nextFreeId(file)
 	};
@@ -304,15 +285,6 @@ const fittedFromFile = (params: StoredParams): Fitted => ({
 	bridgingLength: params.l,
 	rms: params.rms,
 	sampleCount: params.n
-});
-
-const lineScanFromFile = (line: StoredLine): LineScan => ({
-	points: line.pts,
-	before: line.before,
-	placedIdsBefore: line.ids,
-	pieceId: line.pieceId,
-	after: line.after ?? null,
-	addedIds: line.added
 });
 
 const planSummaryFromFile = (stats: StoredPlanStats): PlanSummary => ({

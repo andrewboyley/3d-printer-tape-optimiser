@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { planDue, planStale } from '../domain/session/fitting.ts';
 import type { Plan } from '../domain/planner.ts';
-import { measureLineBefore } from './calibrate-line.ts';
 import { createAppContext } from './context.ts';
 import { measureGrid } from './measure-grid.ts';
 import { correctStripPosition, placeStrip, unplaceAllStrips, unplaceStrip } from './pieces.ts';
@@ -126,21 +125,6 @@ describe('planning by itself', () => {
 		expect(context.store.state.placed).toEqual([]);
 		expect(context.store.state.planSummary!.stuck).toEqual([]);
 		expect(context.planning.changed).not.toBeNull();
-	});
-
-	it('keeps the strip of an open line scan and plans around it', async () => {
-		const { context } = await measured();
-		await measureLineBefore(context);
-		const scanned = first(context);
-		updateSettings(context, { tapeCost: 0 });
-		await settle(context);
-		const { planned, lineScan } = context.store.state;
-		expect(planned[0]).toEqual(scanned);
-		expect(lineScan!.pieceId).toBe(scanned.id);
-		expect(planned.slice(1).every((piece) => piece.number > scanned.number)).toBe(true);
-		await measureGrid(context);
-		await settle(context);
-		expect(context.store.state.planned[0]).toEqual(scanned);
 	});
 
 	it('plans a saved session without its plan on load, and one with a stale one', async () => {

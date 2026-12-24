@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { exampleMeshText } from '../domain/example-mesh.ts';
-import { measureLineAfter, measureLineBefore } from './calibrate-line.ts';
 import { NotReadyError } from './errors.ts';
 import { importMesh, previewMesh } from './import-mesh-text.ts';
 import { measureGrid } from './measure-grid.ts';
@@ -47,30 +46,6 @@ describe('unplaceAllStrips', () => {
 		unplaceAllStrips(context);
 		expect(context.store.state.placed).toEqual(kept);
 		expect(context.store.state.planned).toEqual(plan);
-	});
-
-	it('drops an open line scan measured over an unmarked strip, keeps one that is not', async () => {
-		const harness = await measured();
-		const { context } = harness;
-		await measureLineBefore(context);
-		placeFirst(harness, 2);
-		unplaceAllStrips(context);
-		expect(context.store.state.lineScan).not.toBeNull();
-		placeFirst(harness, 1);
-		await measureLineBefore(context);
-		unplaceAllStrips(context);
-		expect(context.store.state.lineScan).toBeNull();
-	});
-
-	it('keeps the strip a finished line scan measured', async () => {
-		const harness = await measured();
-		const { context } = harness;
-		await measureLineBefore(context);
-		placeFirst(harness, 1);
-		await measureLineAfter(context);
-		await context.planning.settled();
-		unplaceAllStrips(context);
-		expect(context.store.state.placed).toHaveLength(1);
 	});
 });
 

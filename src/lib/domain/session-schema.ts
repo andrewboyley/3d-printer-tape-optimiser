@@ -39,14 +39,8 @@ export interface SessionFile {
 	planned: StoredPiece[];
 	rounds: { kind: 'grid' | 'mesh' | 'line'; points: Point[]; dz: number[]; added: number[] }[];
 	params?: { h: number; l: number; rms: number; n: number } | null;
-	line?: {
-		pts: Point[];
-		before: number[];
-		ids: number[];
-		pieceId?: number;
-		after?: number[] | null;
-		added?: number[];
-	} | null;
+	/** The line scan of the original planner and older versions. Not validated: never read. */
+	line?: unknown;
 	planStats?: {
 		before: StoredStats;
 		after: StoredStats;
@@ -109,13 +103,6 @@ const isRound: Check = (value) =>
 	isArrayOf(value.dz, isNumber, lengthOf(value.points)) &&
 	isIds(value.added);
 
-const isLine: Check = (value) => {
-	if (!isObject(value) || !isPoints(value.pts) || !isIds(value.ids)) return false;
-	const count = lengthOf(value.pts);
-	if (!isArrayOf(value.before, isNumber, count)) return false;
-	return value.after == null || (isArrayOf(value.after, isNumber, count) && isIds(value.added));
-};
-
 const isPlanStats = (value: unknown, pointCount: number | undefined): boolean =>
 	isObject(value) &&
 	hasNumbers(value.before, 'rms pv') &&
@@ -148,7 +135,6 @@ export function assertSessionFile(
 	must(isArrayOf(file.planned, isPiece), 'planned pieces');
 	must(isArrayOf(file.rounds, isRound), 'rounds');
 	must(file.params == null || hasNumbers(file.params, 'h l rms n'), 'params');
-	must(file.line == null || isLine(file.line), 'line scan');
 	const latest = (file.grids as { pts: unknown[] }[]).at(-1);
 	must(file.planStats == null || isPlanStats(file.planStats, latest?.pts.length), 'plan');
 	must(file.nextId === undefined || isInteger(file.nextId), 'nextId');

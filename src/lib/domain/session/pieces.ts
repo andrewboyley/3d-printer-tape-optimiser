@@ -29,12 +29,9 @@ export function placePiece(state: SessionState, id: number): SessionState {
 export function removePiece(state: SessionState, id: number): Transition {
 	if (!state.placed.some((piece) => piece.id === id && piece.pending))
 		return { state, notices: [] };
-	const { lineScan } = state;
-	const underBeforeScan = lineScan && !lineScan.after && lineScan.placedIdsBefore.includes(id);
 	return dropStaleRounds({
 		...state,
-		placed: state.placed.filter((piece) => piece.id !== id),
-		lineScan: underBeforeScan ? null : lineScan
+		placed: state.placed.filter((piece) => piece.id !== id)
 	});
 }
 
@@ -78,8 +75,9 @@ export function unplacePiece(state: SessionState, id: number): Transition {
 
 /**
  * @param state - Session.
- * @returns The placed pieces no measurement or line scan has included, nor any piece on top of them,
- * whose marks can be taken back.
+ * @returns The placed pieces no measurement has included, nor any piece on top of them, whose marks
+ * can be taken back. A round holds a still pending piece only when an older version probed a single
+ * line across it.
  */
 export function unmarkablePieces(state: SessionState): PlacedPiece[] {
 	const measured = new Set(state.rounds.flatMap((round) => round.addedIds));

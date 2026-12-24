@@ -13,8 +13,7 @@ simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. Th
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Optional: line scan across the next strip]
-  C --> T[Place the tape]
+  P --> T[Place the tape]
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, plan again| D
 ```
@@ -170,16 +169,6 @@ The first plan uses guesses (h = 0.050 mm, ℓ = 30 mm). The real values are lea
 measurements taken before and after sticking tape: the difference is what the tape did. Normally that
 is the whole bed, measured again after the first four strips.
 
-With a connected printer you can also, optionally, probe a line across one strip before and after you
-stick it down. It gives an early answer, but a single line is easily misled by probe noise, so only use
-it with a steady probe. The figure shows one. A shift of the whole line comes from homing, not tape, so
-the figure (like the app) removes it.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/calibrate-dark.svg">
-  <img alt="Measured rise along the line scan, the fitted model and the first guess" src="assets/figures/calibrate-light.svg" width="760">
-</picture>
-
 For every $\ell$ from 5 to 100 mm in steps of 2.5, least squares finds $h$ and, for each before/after
 round, a plane $a + bx + cy$ that absorbs homing differences and bed movement. All rounds are fitted
 together.
@@ -196,8 +185,8 @@ A bed that changes shape between two measurements (temperature, a sheet not seat
 these checks and mislead the fit, so measure the same way every time.
 [How the numbers were chosen](research/fit-limits.md).
 
-One short line gives a rough answer: here h = 0.070 mm, ℓ = 32.5 mm, with 0.002 mm left unexplained
-over 24 points.
+On the simulated bed, the measurement after the first four strips gives h = 0.070 mm and ℓ = 35 mm,
+close to the truth.
 
 ## 7. Verify
 
@@ -215,8 +204,8 @@ still worth adding.
   <img alt="Predicted and measured residual maps, and measured against predicted for every point" src="assets/figures/verify-light.svg" width="760">
 </picture>
 
-Here the prediction was RMS 0.031 mm and the measurement 0.032 mm. Refitted over 168 points the model
-is h = 0.070 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
+Here the prediction was RMS 0.032 mm and the measurement 0.032 mm. Refitted over 288 points the model
+is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
 
 Measurements are only compared if they have the same points and exactly the same bed temperature.
 

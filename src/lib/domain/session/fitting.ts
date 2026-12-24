@@ -8,7 +8,6 @@ import { numberStrips } from './numbering.ts';
 import {
 	effectiveHeights,
 	hasMeasurement,
-	openScanStrip,
 	piecesById,
 	planeFreedomOf,
 	tapeModelOf,
@@ -181,13 +180,10 @@ const repeated = ({ measurements }: SessionState) =>
 	sameNumbers(measurements.at(-1)!.heights, measurements.at(-2)!.heights);
 
 /**
- * Derived, so that nothing has to be stored. A line scan's strips stay pending until the whole bed is
- * measured. A whole-bed round is answered by any later measurement that differs from the one that
- * closed it; the same mesh pasted again does not count.
+ * Derived, so that nothing has to be stored. A round is answered by any later measurement that
+ * differs from the one that closed it; the same mesh pasted again does not count.
  */
-function measuredSince({ measurements, placed }: SessionState, round: Round): boolean {
-	if (round.kind === 'line')
-		return !placed.some((piece) => piece.pending && round.addedIds.includes(piece.id));
+function measuredSince({ measurements }: SessionState, round: Round): boolean {
 	for (let i = measurements.length - 1; i > 0; i--) {
 		const [before, after] = [measurements[i - 1].heights, measurements[i].heights];
 		const rise = after.map((height, k) => height - before[k]);
@@ -203,15 +199,8 @@ function measuredSince({ measurements, placed }: SessionState, round: Round): bo
  * since, else `null`.
  */
 export function owedMeasurement(state: SessionState): FittedModel | null {
-	const [previous, round] = [state.rounds.at(-2), state.rounds.at(-1)];
+	const round = state.rounds.at(-1);
 	if (!round || measuredSince(state, round)) return null;
-	// A whole-bed comparison of the strip a rejected line scan saw already is the fresh measurement.
-	const remeasured =
-		previous?.kind === 'line' &&
-		round.kind !== 'line' &&
-		round.addedIds.every((id) => previous.addedIds.includes(id)) &&
-		!judgeAlone(state, previous).accepted;
-	if (remeasured) return null;
 	const { model, accepted } = judgeAlone(state, round);
 	return accepted ? null : model;
 }
@@ -229,13 +218,12 @@ export interface Rejection {
 export function rejectionOf(state: SessionState): Rejection | null {
 	const measured = owedMeasurement(state);
 	if (!measured) return null;
-	const line = state.rounds.at(-1)!.kind === 'line';
-	const same = !line && repeated(state);
+	const same = repeated(state);
 	const { height, bridgingLength } = fitLimits(state.settings);
 	const [low, high] = height;
 	return {
 		action:
-			`Last ${line ? 'line scan' : 'measurement'} not used: ` +
+			'Last measurement not used: ' +
 			`${same ? 'it is the same mesh as before' : 'it doesn’t fit your tape'}. ` +
 			'Seat the sheet, heat the bed as before and measure again before adding tape.',
 		reason: same
@@ -312,8 +300,6 @@ export interface PlanRequest {
 }
 
 /**
- * The strip of an open line scan stays planned, so it is planned around like one stuck on.
- *
  * @param state - Session.
  * @returns What to plan from, or `null` without a measurement.
  */
@@ -323,12 +309,11 @@ export function planRequest(state: SessionState): PlanRequest | null {
 	if (!latest || !heights) return null;
 	const { settings } = state;
 	const model = tapeModelOf(state);
-	const held = openScanStrip(state);
 	const { x0, x1, y0, y1 } = latest;
 	return {
 		points: latest.points,
-		heights: heights.map((height, i) => height + predictedRise(held, latest.points[i], model)),
-		existing: [...state.placed, ...held].map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })),
+		heights,
+		existing: state.placed.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })),
 		options: {
 			...model,
 			rollWidth: settings.tapeWidth,
@@ -337,7 +322,7 @@ export function planRequest(state: SessionState): PlanRequest | null {
 			maxLayers: settings.maxLayers,
 			freedom: planeFreedomOf(settings),
 			step: settings.placementStep,
-			maxStrips: MAX_STRIPS_PER_PLAN - held.length,
+			maxStrips: MAX_STRIPS_PER_PLAN,
 			noise: settings.probeNoise,
 			tapeCost: settings.tapeCost,
 			region: { x0, x1, y0, y1 }
@@ -361,14 +346,13 @@ const flatnessNow = (state: SessionState) =>
  * @returns The session with the planned pieces replaced by the new ones.
  */
 export function applyPlan(state: SessionState, plan: Plan): SessionState {
-	const held = openScanStrip(state);
-	const added = numberStrips(
+	const planned = numberStrips(
 		plan.strips.map((strip, i) => ({ ...strip, id: state.nextId + i })),
-		Math.max(0, ...[...state.placed, ...held].map((piece) => piece.number))
+		Math.max(0, ...state.placed.map((piece) => piece.number))
 	);
-	const next = { ...state, planned: [...held, ...added], nextId: state.nextId + added.length };
+	const next = { ...state, planned, nextId: state.nextId + planned.length };
 	const planSummary: PlanSummary = {
-		before: held.length ? flatnessNow(state) : plan.before,
+		before: plan.before,
 		after: plan.after,
 		residual: Array.from(plan.residual),
 		candidateCount: plan.candidateCount,
@@ -420,8 +404,8 @@ export function replan(state: SessionState): SessionState {
 }
 
 /**
- * A round's measured rise includes every piece it lists, so a round (or line scan) that lists a
- * missing piece is dropped whole.
+ * A round's measured rise includes every piece it lists, so a round that lists a missing
+ * piece is dropped whole.
  *
  * @param state - Session.
  * @returns The session without stale rounds, refitted if any were dropped.
@@ -430,10 +414,8 @@ export function dropStaleRounds(state: SessionState): Transition {
 	const present = new Set(state.placed.map((piece) => piece.id));
 	const complete = (ids: readonly number[]) => ids.every((id) => present.has(id));
 	const rounds = state.rounds.filter((round) => complete(round.addedIds));
-	const addedToLine = state.lineScan?.addedIds;
-	const lineScan = addedToLine && !complete(addedToLine) ? null : state.lineScan;
 	const dropped = state.rounds.length - rounds.length;
-	const cleaned = { ...state, rounds, lineScan };
+	const cleaned = { ...state, rounds };
 	if (!dropped) return { state: cleaned, notices: [] };
 	const refitted = refit(rounds.length ? cleaned : { ...cleaned, fitted: null });
 	return {

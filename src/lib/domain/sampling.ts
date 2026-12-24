@@ -1,4 +1,4 @@
-/** @module Where to probe: the whole-bed grid and the line across one strip. */
+/** @module Where to probe: the whole-bed grid. */
 import { roundToTenth } from './format.ts';
 import type { Point, Rect } from './types.ts';
 
@@ -20,8 +20,6 @@ export interface GridRequest {
 }
 
 const MIN_POINTS_PER_AXIS = 2;
-const SCAN_OVERHANG = 70;
-const SCAN_SPACING = 5;
 
 /**
  * @param bounds - Area spanned.
@@ -58,31 +56,4 @@ export function measurementGrid(request: GridRequest, reach: Rect): Grid {
 		count(request.gridColumns),
 		count(request.gridRows)
 	);
-}
-
-/** Fewer points than this cannot calibrate the tape model. */
-export const MIN_LINE_SCAN_POINTS = 8;
-
-/**
- * A line across the short direction of a strip, through its middle, extending past both sides.
- *
- * @param strip - The strip to calibrate with.
- * @param reach - What the probe can reach.
- * @returns Points every 5 mm.
- */
-export function lineScanPoints(strip: Rect, reach: Rect): Point[] {
-	const runsAlongX = strip.x1 - strip.x0 >= strip.y1 - strip.y0;
-	const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
-	const centreX = clamp((strip.x0 + strip.x1) / 2, reach.x0, reach.x1);
-	const centreY = clamp((strip.y0 + strip.y1) / 2, reach.y0, reach.y1);
-	const [from, to, low, high] = runsAlongX
-		? [strip.y0, strip.y1, reach.y0, reach.y1]
-		: [strip.x0, strip.x1, reach.x0, reach.x1];
-	const points: Point[] = [];
-	for (let along = from - SCAN_OVERHANG; along <= to + SCAN_OVERHANG; along += SCAN_SPACING) {
-		if (along < low || along > high) continue;
-		const [x, y] = runsAlongX ? [centreX, along] : [along, centreY];
-		points.push([roundToTenth(x), roundToTenth(y)]);
-	}
-	return points;
 }

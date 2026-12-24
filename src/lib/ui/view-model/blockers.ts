@@ -1,10 +1,7 @@
 /** @module Why each command button cannot work now; `''` means it can. */
-import { currentReach } from '../../application/bed-reach.ts';
 import { NO_PRINTER } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
-import { measurementBlocker, printerBlocker } from '../../application/guards.ts';
-import { lineScanPoints, MIN_LINE_SCAN_POINTS } from '../../domain/sampling.ts';
-import { lineStripNumber, piecesSinceLineScan } from '../../domain/session/state.ts';
+import { printerBlocker } from '../../application/guards.ts';
 
 /** Reasons by command. */
 export interface Blockers {
@@ -15,8 +12,6 @@ export interface Blockers {
 	grid: string;
 	mesh: string;
 	meshFile: string;
-	lineBefore: string;
-	lineAfter: string;
 	edgeGo: string;
 	readScrews: string;
 	/** For import, reset and other changes of the whole session. */
@@ -40,36 +35,12 @@ export function commandBlockers(context: AppContext): Blockers {
 		grid: homed,
 		mesh: anywhere,
 		meshFile: busy,
-		lineBefore: homed || lineBeforeReason(context),
-		lineAfter: homed || lineAfterReason(context),
 		edgeGo: homed,
 		readScrews: context.capabilities.printerControl
 			? busy || (connected ? '' : 'not connected')
 			: NO_PRINTER,
 		session: busy
 	};
-}
-
-function lineBeforeReason(context: AppContext): string {
-	const { planned } = context.store.state;
-	const unmeasured = measurementBlocker(context.store.state);
-	if (unmeasured) return unmeasured;
-	if (context.planning.planning) return 'planning the tape';
-	if (!planned[0]) return 'nothing planned';
-	return lineScanPoints(planned[0], currentReach(context)).length < MIN_LINE_SCAN_POINTS
-		? `strip ${planned[0].number} is too close to the unreachable area`
-		: '';
-}
-
-function lineAfterReason(context: AppContext): string {
-	const { lineScan } = context.store.state;
-	const unmeasured = measurementBlocker(context.store.state);
-	if (unmeasured) return unmeasured;
-	if (!lineScan) return "measure 'before' first";
-	if (lineScan.after) return 'line already measured';
-	return piecesSinceLineScan(context.store.state).length
-		? ''
-		: `mark strip ${lineStripNumber(context.store.state)} placed first`;
 }
 
 /**

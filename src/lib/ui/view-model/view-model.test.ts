@@ -1,6 +1,5 @@
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
-import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 import { measureGrid } from '../../application/measure-grid.ts';
 import { placeStrip } from '../../application/pieces.ts';
 import { createHarness } from '../../application/testing/harness.ts';
@@ -10,7 +9,6 @@ import { printerReadiness } from '../../application/guards.ts';
 import { MemoryStorage } from '../../infrastructure/memory-storage.ts';
 import { commandBlockers, unavailableText } from './blockers.ts';
 import { heatColour, heightMapOf, heightUnder, interpolate } from './height-map.ts';
-import { linePlot } from './line-plot.ts';
 import {
 	mapLayout,
 	markerAt,
@@ -254,7 +252,6 @@ describe('session figures', () => {
 	it('has nothing to show for an empty session', () => {
 		const empty = createSession();
 		expect(heightMapOf(empty, 'measured')).toBeNull();
-		expect(linePlot(empty)).toBeNull();
 		expect(measurementRows(empty)).toEqual([]);
 		expect(screwTweaks(empty)).toEqual([]);
 	});
@@ -309,14 +306,13 @@ describe('session figures', () => {
 			'current',
 			'locked',
 			'locked',
-			'locked',
 			'locked'
 		]);
 		const done = progressOf(await measured(), { connected: true, homed: true });
 		expect(done.steps[0].done).toBe(true);
 	});
 
-	it('asks for a pasted mesh and skips calibration without a printer', async () => {
+	it('asks for a pasted mesh without a printer', async () => {
 		const offline = { connected: false, homed: false, offline: true };
 		expect(progressOf(createSession(), offline).next).toBe('paste your bed mesh in step 1.');
 		const planned: SessionState = {
@@ -325,33 +321,11 @@ describe('session figures', () => {
 			planned: [piece(1, 0, 0)],
 			planSummary: (await measured()).planSummary
 		};
-		const scan = { points: [], before: [], after: null, placedIdsBefore: [], addedIds: [] };
-		for (const lineScan of [null, scan]) {
-			const { current, steps } = progressOf({ ...planned, lineScan }, offline);
-			expect(current).toBe(4);
-			expect(steps[2].state).toBe('locked');
-		}
+		expect(progressOf(planned, offline).current).toBe(3);
 		const taped = { ...planned, planned: [], placed: [{ ...piece(1, 0, 0), pending: true }] };
 		expect(progressOf(taped, offline).next).toBe(
 			'put the sheet back, probe a new mesh and paste it in step 1.'
 		);
-	});
-
-	it('plots the line scan with the mean offset removed', () => {
-		const state: SessionState = {
-			...createSession(),
-			lineScan: {
-				points: [
-					[5, 0],
-					[5, 5]
-				],
-				before: [0, 0],
-				after: [1, 1],
-				placedIdsBefore: [],
-				addedIds: []
-			}
-		};
-		expect(linePlot(state)).toMatchObject({ axis: 'Y', positions: [0, 5], measured: [0, 0] });
 	});
 });
 
@@ -360,34 +334,8 @@ describe('printer texts', () => {
 		const { context, printer } = createHarness();
 		expect(commandBlockers(context).grid).toBe('');
 		await measureGrid(context);
-		await context.planning.settled();
-		expect(commandBlockers(context).lineAfter).toBe("measure 'before' first");
 		printer.disconnect();
 		expect(commandBlockers(context).readScrews).toBe('not connected');
-	});
-
-	it('says what the line scan waits for', async () => {
-		const { context } = createHarness();
-		const line = () => {
-			const { lineBefore, lineAfter } = commandBlockers(context);
-			return [lineBefore, lineAfter];
-		};
-		expect(line()).toEqual(['measure the bed first', 'measure the bed first']);
-		await measureGrid(context);
-		await context.planning.settled();
-		expect(line()).toEqual(['', "measure 'before' first"]);
-		await measureLineBefore(context);
-		expect(line()).toEqual(['', 'mark strip 1 placed first']);
-		placeStrip(context, context.store.state.planned[0].id);
-		expect(line()[1]).toBe('');
-		await measureLineAfter(context);
-		await context.planning.settled();
-		expect(line()[1]).toBe('line already measured');
-		// A plan that does not say what it was made of, so that it is left as it is.
-		const { state } = context.store;
-		const planSummary = { ...state.planSummary!, basis: undefined, stuck: undefined };
-		context.store.replace({ ...state, planned: [], planSummary });
-		expect(line()[0]).toBe('nothing planned');
 	});
 
 	it('blocks every printer command in a copy that cannot reach a printer', async () => {
@@ -399,8 +347,6 @@ describe('printer texts', () => {
 			'idleEnd',
 			'grid',
 			'mesh',
-			'lineBefore',
-			'lineAfter',
 			'edgeGo',
 			'readScrews'
 		] as const;
