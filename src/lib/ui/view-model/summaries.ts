@@ -68,7 +68,7 @@ export const unmarkQuestion = (
 
 /** @returns The question asked before starting over. */
 export const startOverQuestion = (state: SessionState): string =>
-	`Start over deletes:\n• ${state.measurements.length} measurement(s) and the plan\n• ${stripCount(state.placed)} placed strip(s)\n• fit results and the line scan\nIt keeps all settings (bed, printer, screws, tape, tape saving).\n\nPeel off any tape still on the bed, or it will count as part of the bed.\nTo keep a copy, cancel and use Export session first.\n\nStart over?`;
+	`Start over deletes:\n• ${state.measurements.length} measurement(s) and the plan\n• ${stripCount(state.placed)} placed strip(s)\n• fit results\nIt keeps all settings (bed, printer, screws, tape, tape saving).\n\nPeel off any tape still on the bed, or it will count as part of the bed.\nTo keep a copy, cancel and use Export session first.\n\nStart over?`;
 
 /**
  * @param example - Whether the mesh about to be recorded is the example.
@@ -81,4 +81,4 @@ export const exampleSwitchQuestion = (state: SessionState, example: boolean): st
 
 /** @returns The question asked before everything is reset. */
 export const resetQuestion = (state: SessionState): string =>
-	`Reset everything deletes from this browser:\n• ${state.measurements.length} measurement(s), ${state.rounds.length} fit round(s) and the line scan\n• ${state.placed.length} placed and ${state.planned.length} planned piece(s)\n• all settings, including printer address, bed geometry and ${state.settings.screws.length} screw(s)\n\nTo keep your settings, cancel and use Start over. Export session saves a copy.\n\nReset everything?`;
+	`Reset everything deletes from this browser:\n• ${state.measurements.length} measurement(s) and ${state.rounds.length} fit round(s)\n• ${state.placed.length} placed and ${state.planned.length} planned piece(s)\n• all settings, including printer address, bed geometry and ${state.settings.screws.length} screw(s)\n\nTo keep your settings, cancel and use Start over. Export session saves a copy.\n\nReset everything?`;

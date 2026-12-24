@@ -185,7 +185,7 @@ test('one layer peeled off a stack goes back into the plan', async ({ page }) =>
 });
 
 test('sections collapse, and the step tracker opens them again', async ({ page }) => {
-	const step = page.locator('#step4');
+	const step = page.locator('#step3');
 	const list = page.locator('#plannedList');
 	await step.getByText('To place, in order').click();
 	await expect(list).toBeHidden();
@@ -193,11 +193,11 @@ test('sections collapse, and the step tracker opens them again', async ({ page }
 	await step.getByText('To place, in order').click();
 	await expect(list).toBeVisible();
 
-	await step.getByRole('heading', { name: '4. Place tape' }).click();
+	await step.getByRole('heading', { name: '3. Place tape' }).click();
 	await expect(list).toBeHidden();
 	await step.locator('.cardInfo summary').click();
 	await expect(step.locator('.cardInfo')).toContainText('Smooth, no bubbles');
 	await expect(list).toBeHidden();
-	await page.locator('#steps [data-step="4"]').click();
+	await page.locator('#steps [data-step="3"]').click();
 	await expect(list).toBeVisible();
 });

@@ -11,7 +11,7 @@ export type Homing = 'homing-required' | 'homing-not-required';
 export interface PrinterReadiness {
 	connected: boolean;
 	homed: boolean;
-	/** No printer can ever be reached: meshes are pasted and line-scan calibration is skipped. */
+	/** No printer can ever be reached: meshes are pasted. */
 	offline?: boolean;
 }
 

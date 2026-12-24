@@ -74,6 +74,25 @@ describe('session files', () => {
 		});
 	});
 
+	const probed = { pts: [[5, 0]], before: [0], ids: [], pieceId: 2 };
+
+	it.each([
+		['an open line scan', probed],
+		['a finished line scan', { ...probed, after: [0.07], added: [1] }]
+	])('loads an older session with %s and its round, and saves it again', (_, line) => {
+		const round = { kind: 'line', points: [[5, 0]], dz: [0.07], added: [1] };
+		const old = broken((f) => {
+			f.line = line;
+			f.rounds.push(round);
+		});
+		const before = JSON.parse(old);
+		for (const decode of [decodeSessionFile, decodeStoredSession]) {
+			const file = JSON.parse(encodeSession(decode(old).state));
+			expect(file).toEqual({ ...before, line: null });
+			expect(encodeSession(decode(JSON.stringify(file)).state)).toBe(JSON.stringify(file));
+		}
+	});
+
 	it('remembers what a plan was made with, and copes without', () => {
 		const changed = (file: string) => {
 			const { state } = decodeStoredSession(file);

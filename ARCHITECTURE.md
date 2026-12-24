@@ -46,14 +46,14 @@ the one view module that may import infrastructure. Tests and
 | `planner`              | Greedy matching pursuit with swap refinement              |
 | `fit`                  | Closed-loop fit of h and ℓ                                |
 | `geometry`             | Bed, probe and nozzle frames; screw and limit conversions |
-| `sampling`             | Grid and line-scan points                                 |
+| `sampling`             | Grid points                                               |
 | `mesh-text`            | Read a mesh of any supported firmware from text           |
 | `example-mesh`         | A made-up mesh for trying the app                         |
 | `screws`               | Thread pitches, turns, entry validation                   |
 | `settings`             | Settings, defaults, rules for changing them               |
 | `session/state`        | Session state and derived values                          |
 | `session/fitting`      | Refit, replan, dropping stale rounds                      |
-| `session/measurements` | Recording grids, meshes and line scans                    |
+| `session/measurements` | Recording grids and meshes                                |
 | `session/pieces`       | Place, remove, correct                                    |
 | `session/numbering`    | The strip numbers the user sees                           |
 | `session-codec`        | Session file, compatible with the original planner        |
@@ -79,7 +79,6 @@ the one view module that may import infrastructure. Tests and
 | `record-mesh`         | Validation and recording shared by both mesh imports                                 |
 | `import-klipper-mesh` | Use case `importKlipperMesh`                                                         |
 | `import-mesh-text`    | Use cases `previewMesh`, `importMesh`, no printer needed                             |
-| `calibrate-line`      | Use cases `measureLineBefore`, `measureLineAfter`                                    |
 | `pieces`              | `placeStrip`, `unplaceStrip`, `unplaceAllStrips`, `correctStripPosition`, `planTape` |
 | `connect-printer`     | Use case `connectPrinter`                                                            |
 | `read-printer-config` | Probe offset, limits, screws, thread                                                 |
@@ -106,7 +105,7 @@ the one view module that may import infrastructure. Tests and
 | `hints`        | Explanations of terms that several components show                    |
 | `view-model/*` | Pure functions from session and printer status to what is shown       |
 | `state/*`      | Reactive mirror of the application and of what the user is looking at |
-| `canvas/*`     | Painting the bed map and line plot; `bed-scene` draws 3D with three   |
+| `canvas/*`     | Painting the bed map; `bed-scene` draws 3D with three                 |
 | `components/*` | Svelte components                                                     |
 
 View logic lives in `ui/view-model`, not in `domain` or `application`: it decides labels, colours,
