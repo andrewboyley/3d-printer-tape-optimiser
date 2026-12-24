@@ -66,9 +66,6 @@
 				color: #555b61;
 				white-space: nowrap;
 			}
-			#note {
-				left: 80px;
-			}
 			#gap {
 				right: 80px;
 				text-align: right;
@@ -87,45 +84,46 @@
 			id="root"
 			data-composition-id="demo"
 			data-start="0"
-			data-duration="27"
+			data-duration="28.8"
 			data-width="1920"
 			data-height="1080"
 			data-no-timeline
 		>
 			<!-- Outside the stage, which shrinks for the end card. -->
-			<div id="note" class="foot"></div>
-			<div id="gap" class="foot">High to low<b></b></div>
+			<div id="gap" class="foot"><span></span><b></b></div>
 
 			<div id="stage">
 				<canvas id="bed" width="1920" height="1080"></canvas>
 				<div id="badges" data-layout-allow-overlap></div>
 			</div>
-
-			<h1 id="hook" class="clip title" data-start="0" data-duration="2.8">
+			<h1 id="hook" class="clip title" data-start="0" data-duration="2.4">
 				Your printer bed isn’t flat
 			</h1>
-			<h1 id="measure" class="clip title" data-start="2.8" data-duration="3.2">
+			<h1 id="measure" class="clip title" data-start="2.4" data-duration="2.8">
 				Measure it with the probe
 			</h1>
-			<h1 id="plan" class="clip title" data-start="6" data-duration="2.4">
-				Get a plan of tape strips
+			<h1 id="search" class="clip title" data-start="5.2" data-duration="4.2">
+				Searching <span id="candidates"></span> possible strips
 			</h1>
-			<h1 id="place" class="clip title" data-start="8.4" data-duration="3.2">
-				Stick them under the sheet
+			<h1 id="swap" class="clip title" data-start="9.4" data-duration="2.4">
+				Then swaps them to do better
 			</h1>
-			<h1 id="verify" class="clip title" data-start="11.6" data-duration="3">Measure again</h1>
-			<h1 id="more" class="clip title" data-start="14.6" data-duration="4">
+			<h1 id="place" class="clip title" data-start="11.8" data-duration="3.4">
+				Stick the first four under the sheet
+			</h1>
+			<h1 id="verify" class="clip title" data-start="15.2" data-duration="2.6">Measure again</h1>
+			<h1 id="more" class="clip title" data-start="17.8" data-duration="3.4">
 				Add the strips it plans next
 			</h1>
-			<h1 id="result" class="clip title" data-start="18.6" data-duration="3.2">
+			<h1 id="result" class="clip title" data-start="21.2" data-duration="2.8">
 				Flatter. Not perfect.
 			</h1>
-			<div id="end" class="clip title" data-start="21.8" data-duration="3.8">
+			<div id="end" class="clip title" data-start="24" data-duration="3.4">
 				<h1>Bed tape planner</h1>
 				<p>Free, open source. Paste your bed mesh.</p>
 			</div>
 			<!-- The first frame again, so that the loop has no seam. -->
-			<h1 id="again" class="clip title" data-start="25.6" data-duration="1.4">
+			<h1 id="again" class="clip title" data-start="27.4" data-duration="1.4">
 				Your printer bed isn’t flat
 			</h1>
 		</div>

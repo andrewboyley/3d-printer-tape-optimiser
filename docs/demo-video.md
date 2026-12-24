@@ -15,11 +15,17 @@ HyperFrames. It takes a few minutes. No account, cloud render or printer is invo
    measurement, then the rest. What the tape "really" does is the simulation the tests use
    (h = 0.070 mm, ℓ = 35 mm); the app starts from its default guesses. It fails if a round does not
    flatten the bed or the app still has strips to add at the end.
+   `scripts/demo/search.ts` runs the planner once more on the first measurement and notes what its
+   search does: how many candidates there are, some of those it scored, and each strip it added or
+   swapped with the flatness it then predicted. It does so by wrapping the search class at load time,
+   so the shipped planner has no tracing in it; renaming its `best`, `apply` or `swap` breaks this
+   script. The video shows every addition and every fourth swap.
 2. `scripts/demo/render.ts` bundles `demo/scene.js` (three.js) with that data, lints the composition
    and renders it with [HyperFrames](https://hyperframes.heygen.com/) (Apache-2.0), at the version
    pinned in that script, with telemetry, update checks and agent skills switched off. It draws with
    software WebGL, so a render gives the same frames every time. FFmpeg encodes the MP4 from frames at
-   30 a second and the GIF from frames at 25 a second, the nearest rate a GIF can time exactly.
+   30 a second and the GIF from frames at 20 a second (a GIF can only time whole hundredths of a
+   second).
 
 To change the words and when they appear, edit `demo/index.html` (the scene takes its beats from the
 titles' `data-start`); to change the picture, edit `demo/scene.js`. Heights are drawn 250 times too

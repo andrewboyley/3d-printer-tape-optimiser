@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/assets/demo.mp4"><img alt="A warped printer bed is measured, gets a plan of numbered tape strips, has them stuck under its sheet and is measured again: on this simulated bed it goes from 0.19 mm high to low to 0.07 mm, flatter but not perfect" src="docs/assets/demo.gif" width="900"></a>
+  <a href="docs/assets/demo.mp4"><img alt="A warped printer bed is measured, the app searches thousands of possible tape strips for the best, its numbered strips go under the sheet and the bed is measured again: on this simulated bed it goes from 0.19 mm high to low to 0.07 mm, flatter but not perfect" src="docs/assets/demo.gif" width="900"></a>
   <br>
   <sub><a href="docs/assets/demo.mp4">Watch the full-quality video</a> · a simulated bed, heights exaggerated</sub>
 </p>

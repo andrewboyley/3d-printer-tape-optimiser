@@ -11,7 +11,12 @@ import { fitPlane, flatness, planeResidual } from '../../src/lib/domain/plane.ts
 import { latticeGrid } from '../../src/lib/domain/sampling.ts';
 import { recordMeasurement } from '../../src/lib/domain/session/measurements.ts';
 import { overlaps, placePiece } from '../../src/lib/domain/session/pieces.ts';
-import { createSession, type SessionState } from '../../src/lib/domain/session/state.ts';
+import {
+	createSession,
+	planeFreedomOf,
+	tapeModelOf,
+	type SessionState
+} from '../../src/lib/domain/session/state.ts';
 import { DEFAULT_SETTINGS as settings } from '../../src/lib/domain/settings.ts';
 import { predictedRise } from '../../src/lib/domain/tape-model.ts';
 import { TRUE_MODEL } from '../../src/lib/domain/testing/synthetic-bed.ts';
@@ -19,6 +24,7 @@ import type { Piece, Point } from '../../src/lib/domain/types.ts';
 import { interpolate } from '../../src/lib/ui/view-model/height-map.ts';
 import { STRIPS_BEFORE_REMEASURE } from '../../src/lib/ui/view-model/steps.ts';
 import { groupStrips, PLACED_COLOUR } from '../../src/lib/ui/view-model/strips.ts';
+import { tracePlan } from './search.ts';
 
 /** Samples per side of the drawn surface. */
 const SAMPLES = 118;
@@ -32,12 +38,13 @@ const grid = latticeGrid({ x0, x1, y0, y1 }, columns, mesh.matrix.length);
 const bare = mesh.matrix.flat();
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-/** Measures the bed with what is stuck under it, and lets the app plan from that. */
-function measure(state: SessionState) {
-	const rise = (point: Point) => predictedRise(state.placed, point, TRUE_MODEL);
+/**
+ * The surface as the app's map shows it with this much rise under the bare mesh: offset and tilt
+ * removed, flat beyond the probed area.
+ */
+function surfaceOf(rise: (point: Point) => number) {
 	const heights = grid.points.map((point, i) => bare[i] + rise(point));
 	const plane = fitPlane(grid.points, heights);
-	// The surface as the app's map shows it, offset and tilt removed; flat beyond the probed area.
 	const surface = Array.from({ length: SAMPLES * SAMPLES }, (_, i) => {
 		const x = ((i % SAMPLES) / (SAMPLES - 1)) * bed.width;
 		const y = (Math.floor(i / SAMPLES) / (SAMPLES - 1)) * bed.depth;
@@ -45,12 +52,19 @@ function measure(state: SessionState) {
 		const z = interpolate({ grid, values: bare }, ...inside)! + rise([x, y]);
 		return Math.round((z - plane(...inside)) * 1e5) / 1e5;
 	});
-	const measurement = { ...grid, takenAt: 0, heights, bedTemperature: 0 };
 	return {
+		heights,
 		surface,
-		gap: flatness(planeResidual(grid.points, heights, 'offset-and-tilt')).pv,
-		state: recordMeasurement(state, 'grid', measurement).state
+		gap: flatness(planeResidual(grid.points, heights, 'offset-and-tilt')).pv
 	};
+}
+
+/** Measures the bed with what is stuck under it, and lets the app plan from that. */
+function measure(state: SessionState) {
+	const rise = (point: Point) => predictedRise(state.placed, point, TRUE_MODEL);
+	const seen = surfaceOf(rise);
+	const measurement = { ...grid, takenAt: 0, heights: seen.heights, bedTemperature: 0 };
+	return { ...seen, state: recordMeasurement(state, 'grid', measurement).state };
 }
 
 const stick = (state: SessionState, pieces: readonly Piece[]) =>
@@ -92,8 +106,45 @@ assert.deepEqual(
 assert.ok(after.gap < halfway.gap && halfway.gap < before.gap, 'each round is flatter');
 assert.equal(after.state.planned.length, 0, 'the story ends where the app has nothing to add');
 
+// The search behind the first plan, run again with the app's options and watched.
+const search = await tracePlan(grid.points, before.heights, {
+	...tapeModelOf(createSession()),
+	rollWidth: settings.tapeWidth,
+	bedWidth: settings.bedWidth,
+	bedDepth: settings.bedDepth,
+	maxLayers: settings.maxLayers,
+	freedom: planeFreedomOf(settings),
+	step: settings.placementStep,
+	// The app's own limit per plan.
+	maxStrips: 25,
+	noise: settings.probeNoise,
+	tapeCost: settings.tapeCost,
+	pieceCost: settings.pieceCost,
+	allowHalfWidth: settings.allowHalfWidth,
+	region: grid
+});
+assert.deepEqual(
+	search.plan.strips.map((strip) => [strip.x0, strip.x1, strip.y0, strip.y1]),
+	before.state.planned.map((strip) => [strip.x0, strip.x1, strip.y0, strip.y1]),
+	'the watched search is the one the app ran'
+);
+
+// What the planner predicts after each step of its search, with the tape figures it has then.
+// Every addition is shown, but only every fourth swap, counted back from the last.
+const guess = tapeModelOf(createSession());
+const shownSteps = search.steps.filter(
+	(step, i) => step.kind === 'add' || (search.steps.length - 1 - i) % 4 === 0
+);
+const steps = shownSteps.map(({ kind, chosen, gap, tried }) => {
+	const predicted = surfaceOf((point) => predictedRise(chosen, point, guess));
+	assert.ok(Math.abs(predicted.gap - gap) < 1e-9, 'the drawn surface is the predicted one');
+	return { kind, chosen, tried, gap: gap.toFixed(2), surface: predicted.surface };
+});
+
 const states = [before, halfway, after];
 const data = {
+	candidates: search.candidates.toLocaleString('en-GB'),
+	steps,
 	bed,
 	samples: SAMPLES,
 	points: grid.points,
@@ -108,6 +159,11 @@ await mkdir('demo/build', { recursive: true });
 await writeFile('demo/build/data.js', `window.DEMO = ${JSON.stringify(data)};\n`);
 
 console.log({
+	search: {
+		candidates: search.candidates,
+		searches: search.searches,
+		steps: search.steps.map((s) => `${s.kind} ${s.chosen.length} ${s.gap.toFixed(4)}`)
+	},
 	points: grid.points.length,
 	gaps: states.map((state) => state.gap),
 	shown: data.gaps,

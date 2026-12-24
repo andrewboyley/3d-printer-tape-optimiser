@@ -28,8 +28,12 @@ import {
 	Vector3,
 	WebGLRenderer
 } from 'three';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 
 const { bed, samples, points, columns, scale, surfaces, gaps, strips, placedColour } = window.DEMO;
+const { candidates, steps } = window.DEMO;
 /** How many times taller than real the heights are drawn. */
 const EXAGGERATION = 250;
 /** Drawn thickness of one layer of tape, of the sheet, and the gap between base and sheet, mm. */
@@ -251,7 +255,7 @@ for (const [index, strip] of tape.entries()) {
 const matrix = new Matrix4();
 function drawSheet(from, to, mix, lift) {
 	for (let i = 0; i < heights.length; i++) {
-		heights[i] = surfaces[from][i] + (surfaces[to][i] - surfaces[from][i]) * mix;
+		heights[i] = from[i] + (to[i] - from[i]) * mix;
 		spots.setY(i, heights[i] * EXAGGERATION);
 	}
 	surface.attributes.height.needsUpdate = true;
@@ -261,8 +265,9 @@ function drawSheet(from, to, mix, lift) {
 		wallSpots.set([x, y, z, x, y - SHEET, z], i * 6);
 	});
 	wall.attributes.position.needsUpdate = true;
-	// Up off the tape first, then out of the picture: never across the titles.
-	sheet.position.set(clamp((lift - 0.15) / 0.85) * AWAY, REST + Math.min(lift / 0.3, 1) * 40, 0);
+	// Off to the right of the picture, level on screen, so that it never crosses the title.
+	const away = lift * AWAY;
+	sheet.position.set(away * Math.cos(azimuth), REST, -away * Math.sin(azimuth));
 	sheet.visible = lift < 0.999;
 }
 
@@ -273,13 +278,97 @@ const heightAt = ([x, y]) =>
 			Math.round((x / bed.width) * (samples - 1))
 	] * EXAGGERATION;
 
+// The planner's search, drawn on the sheet as on the app's map: an outline, not tape.
+const EDGE_POINTS = 16;
+function outline(colour, width) {
+	const material = new LineMaterial({ color: colour, linewidth: width, transparent: true });
+	material.resolution.set(1920, 1080);
+	material.depthTest = false;
+	const line = new LineSegments2(new LineSegmentsGeometry(), material);
+	line.frustumCulled = false;
+	sheet.add(line);
+	return line;
+}
+/** Lays a rectangle's edges over the surface as it is now. */
+function drape(line, { x0, x1, y0, y1 }) {
+	const corners = [
+		[x0, y0],
+		[x1, y0],
+		[x1, y1],
+		[x0, y1]
+	];
+	const path = corners.flatMap(([x, y], c) => {
+		const [u, v] = corners[(c + 1) % 4];
+		const spot = (k) => {
+			const p = [x + ((u - x) * k) / EDGE_POINTS, y + ((v - y) * k) / EDGE_POINTS];
+			return at(...p, heightAt(p) + 1).toArray();
+		};
+		return Array.from({ length: EDGE_POINTS }, (_, k) => [...spot(k), ...spot(k + 1)]).flat();
+	});
+	line.geometry.dispose();
+	line.geometry = new LineSegmentsGeometry().setPositions(path);
+	line.visible = true;
+}
+const most = Math.max(...steps.map((step) => step.chosen.length));
+const chosen = Array.from({ length: most }, () => outline('#1d1f21', 7));
+const newest = outline('#ff7f0e', 13);
+const ghosts = Array.from({ length: 3 }, () => outline('#5f656c', 4));
+
+/** When each step of the search is accepted: additions ever quicker, then the swaps. */
+const accepted = (() => {
+	const adds = steps.filter((step) => step.kind === 'add').length;
+	const weights = Array.from({ length: adds }, (_, i) => 1 / (1 + i * 0.3));
+	const share = (starts('swap') - starts('search') - 0.5) / weights.reduce((a, b) => a + b);
+	let now = starts('search') + 0.2;
+	const times = weights.map((weight) => (now += weight * share));
+	const swaps = steps.length - adds;
+	const length = starts('place') - starts('swap') - 0.7;
+	for (let i = 0; i < swaps; i++) times.push(starts('swap') + (length * (i + 1)) / swaps);
+	return times;
+})();
+
+/** @returns How many steps have been accepted by `t`. */
+const stepsBy = (t) => accepted.filter((time) => time <= t).length;
+
+/** The predicted surface after the steps so far, easing into the newest. */
+function predictedSheet(t) {
+	const done = stepsBy(t);
+	if (!done) return [surfaces[0], surfaces[0], 0];
+	const before = done > 1 ? steps[done - 2].surface : surfaces[0];
+	const ease = steps[done - 1].kind === 'add' ? ramp(t, accepted[done - 1], 0.12) : 1;
+	return [before, steps[done - 1].surface, ease];
+}
+
+function drawSearch(t) {
+	for (const line of [...chosen, newest, ...ghosts]) line.visible = false;
+	if (t < starts('search') || t >= starts('place')) return;
+	const done = stepsBy(t);
+	const step = steps[done - 1];
+	step?.chosen.forEach((rect, i) => drape(chosen[i], rect));
+	// The strip that was just added or swapped in.
+	const before = done > 1 ? steps[done - 2].chosen : [];
+	const same = (a) => (b) => a.x0 === b.x0 && a.x1 === b.x1 && a.y0 === b.y0 && a.y1 === b.y1;
+	const added = step?.chosen.find(
+		(rect) => step.chosen.filter(same(rect)).length > before.filter(same(rect)).length
+	);
+	if (added && t < accepted[done - 1] + 0.3) drape(newest, added);
+	// Candidates of the search under way, one replaced at a time: tried, not kept. They step rather
+	// than fade, which a GIF holds cheaply.
+	const next = steps[done];
+	if (!next) return;
+	ghosts.forEach((ghost, i) => {
+		const turn = Math.floor((t - starts('search')) / 0.3 + i / ghosts.length);
+		drape(ghost, next.tried[(turn * ghosts.length + i) % next.tried.length]);
+	});
+}
+
 function drawProbe(t) {
 	const [measure, verify] = [starts('measure'), starts('verify')];
 	// The full sweep the first time, a quick one to verify.
-	const sweeping = t < verify ? [measure + 0.2, 2.5] : [verify + 1.7, 1.1];
+	const sweeping = t < verify ? [measure + 0.2, 1.9] : [verify + 1.3, 1];
 	const done = clamp((t - sweeping[0]) / sweeping[1]) * points.length;
 	const shown =
-		(t >= measure && t < starts('plan')) || (t >= verify + 1.7 && t < starts('more'))
+		(t >= measure && t < starts('search')) || (t >= verify + 1.3 && t < starts('more'))
 			? Math.ceil(done)
 			: 0;
 	route.forEach((index, i) => {
@@ -300,7 +389,7 @@ function drawProbe(t) {
 function times(strip) {
 	const i = tape.filter((each) => each.round === strip.round).indexOf(strip);
 	return strip.round === 0
-		? [starts('plan') + 0.8 + i * 0.22, starts('place') + 0.2 + i * 0.65]
+		? [starts('place') + 0.8 + i * 0.12, starts('place') + 1.5 + i * 0.42]
 		: [starts('more') + 0.6 + i * 0.12, starts('more') + 1.4 + i * 0.42];
 }
 
@@ -329,16 +418,29 @@ function drawTape(t, lift, warp) {
 }
 
 function draw(t) {
-	const [plan, verify, more, result, end] = ['plan', 'verify', 'more', 'result', 'end'].map(starts);
+	const [search, place, verify, more, result, end] = [
+		'search',
+		'place',
+		'verify',
+		'more',
+		'result',
+		'end'
+	].map(starts);
 	// The sheet comes off to be taped, goes back, and settles onto the tape.
 	const lift =
-		ramp(t, plan, 0.8) - ramp(t, verify, 0.8) + ramp(t, more, 0.6) - ramp(t, result, 0.8);
+		ramp(t, place, 0.8) - ramp(t, verify, 0.8) + ramp(t, more, 0.6) - ramp(t, result, 0.8);
 	const warp = ramp(t, starts('again'), 0.8);
-	if (warp > 0) drawSheet(2, 0, warp, 0);
-	else if (t < result) drawSheet(0, 1, ramp(t, verify + 0.8, 0.8), lift);
-	else drawSheet(1, 2, ramp(t, result + 0.8, 0.8), lift);
-	uniforms.showGrid.value = ramp(t, starts('measure'), 0.3) - ramp(t, plan, 0.3);
+	const [bare, halfway, taped] = surfaces;
+	if (warp > 0) drawSheet(taped, bare, warp, 0);
+	else if (t >= result) drawSheet(halfway, taped, ramp(t, result + 0.8, 0.8), lift);
+	else if (t >= verify) drawSheet(bare, halfway, ramp(t, verify + 0.6, 0.7), lift);
+	else if (t >= place)
+		// The prediction gives way to the sheet as it still is.
+		drawSheet(steps.at(-1).surface, bare, ramp(t, place, 0.4), lift);
+	else drawSheet(...predictedSheet(t), lift);
+	uniforms.showGrid.value = ramp(t, starts('measure'), 0.3) - ramp(t, search, 0.3);
 	drawProbe(t);
+	drawSearch(t);
 	drawTape(t, lift, warp);
 	renderer.render(scene, camera);
 
@@ -348,17 +450,22 @@ function draw(t) {
 
 	// Titles rise into place; the first is already there.
 	for (const title of document.querySelectorAll('.title')) {
-		const p = title.id === 'hook' ? 1 : ramp(t, Number(title.dataset.start), 0.25);
+		const p = title.id === 'hook' ? 1 : ramp(t, Number(title.dataset.start), 0.2);
 		title.style.translate = `0 ${(1 - p) * 30}px`;
 		title.style.opacity = p;
 	}
 
-	const measured = t >= result + 1.2 ? 2 : t >= verify + 2.8 ? 1 : 0;
-	const shown = t >= starts('measure') + 2.7 && t < end - 0.5;
+	// One readout: what was measured, or during the search what the planner predicts.
+	const predicting = t >= search && t < place;
+	const measured = t >= result + 1.2 ? gaps[2] : t >= verify + 2.3 ? gaps[1] : gaps[0];
+	const shown = (t >= starts('measure') + 2.1 && t < place) || (t >= verify + 2.3 && t < end - 0.5);
 	$('gap').style.opacity = shown ? 1 : 0;
-	$('gap').querySelector('b').textContent = `${gaps[measured]} mm`;
+	$('gap').querySelector('span').textContent =
+		`${predicting ? 'Predicted' : 'Measured'}, high to low`;
+	const value = predicting ? (steps[stepsBy(t) - 1]?.gap ?? gaps[0]) : measured;
+	$('gap').querySelector('b').textContent = `${value} mm`;
 }
 
-$('note').textContent = `Heights ×${EXAGGERATION}, simulated`;
+$('candidates').textContent = candidates;
 window.addEventListener('hf-seek', (event) => draw(event.detail.time));
 draw(0);

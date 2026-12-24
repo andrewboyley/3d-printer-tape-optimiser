@@ -69,14 +69,15 @@ async function frames(fps: number): Promise<string[]> {
 run('ffmpeg', [
 	...(await frames(30)),
 	...['-c:v', 'libx264', '-preset', 'veryslow', '-crf', '18', '-pix_fmt', 'yuv420p'],
-	...['-movflags', '+faststart', '-an', MP4]
+	// Without the encoder's own note, which carries a web address.
+	...['-bsf:v', 'filter_units=remove_types=6', '-movflags', '+faststart', '-an', MP4]
 ]);
-// A GIF times frames in hundredths of a second, so it gets its own at 25 per second. Flat colours and
+// A GIF times frames in hundredths of a second, so it gets its own at 20 per second. Flat colours and
 // a still camera: one palette, no dithering, only the changed pixels per frame.
 run('ffmpeg', [
-	...(await frames(25)),
+	...(await frames(20)),
 	'-filter_complex',
-	'scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',
+	'scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=192:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',
 	...['-loop', '0', GIF]
 ]);
 
