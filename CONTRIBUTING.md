@@ -28,8 +28,11 @@ Write the failing test first. Tests belong at these seams and nowhere else:
 3. The session file codec, schema and migrations.
 4. The Moonraker adapter against a fake websocket server.
 5. The built app in a browser, with the fake Moonraker.
+6. View-model functions, for rules a user can see, such as strip numbers and next-step advice. Not
+   for layout internals or exact wording.
 
 Take expected values from the specification or the original, not from a copy of the code's formula.
+Fake only the ports and the network, never our own modules.
 Never point a test or script at a real printer or any host other than this computer.
 
 ## Architecture
