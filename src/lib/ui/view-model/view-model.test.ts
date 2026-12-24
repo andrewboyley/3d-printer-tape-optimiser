@@ -42,6 +42,8 @@ import {
 	peelable,
 	stripAt,
 	paintOrder,
+	stripLook,
+	type StripGroup,
 	stripUnder,
 	stackingNotes,
 	type Note
@@ -521,5 +523,44 @@ describe('what a tape saving changed', () => {
 		expect(await change({ pieceCost: 0 })).toMatch(/\d+ more pieces?/);
 		expect(await change({ allowHalfWidth: false })).toContain('Compared with the plan before');
 		expect(await change({ pieceCost: 5, maxLayers: 1 })).toBe('');
+	});
+});
+
+describe('how a strip looks', () => {
+	const at = (id: number, x0: number) => ({ id, number: id, x0, x1: x0 + 48, y0: 0, y1: 100 });
+	const { placed, planned } = groupStrips(
+		[{ ...at(1, 0), pending: false }],
+		[at(2, 50), at(3, 100), { ...at(4, 100), number: 3 }]
+	);
+	const [stuck, next, later] = [placed[0], planned[0], planned[1]];
+	const idle = { selected: null, hovered: null, next: next.key };
+	const look = (group: StripGroup, state = {}) => stripLook(group, { ...idle, ...state });
+
+	it('writes the number, and the layers of a stack', () => {
+		expect([stuck, next, later].map((group) => look(group).text)).toEqual(['✓1', '2', '3 ×2']);
+	});
+
+	it('makes the next strip stand out by its fill and a heavy edge', () => {
+		expect(look(next).fill).toBeGreaterThan(look(later).fill);
+		expect(look(next).marked).toBe(true);
+		expect(look(later).marked).toBe(false);
+	});
+
+	it('tells placed, planned and next apart without colour', () => {
+		const shapes = [stuck, next, later].map((group) => {
+			const { dashed, marked } = look(group);
+			return `${dashed} ${marked}`;
+		});
+		expect(new Set(shapes).size).toBe(3);
+		expect(look(stuck, { selected: stuck.key, hovered: stuck.key }).dashed).toBe(true);
+	});
+
+	it('fades the others while one is selected, but not the one pointed at', () => {
+		const state = { selected: later.key };
+		expect(look(later, state)).toMatchObject({ opacity: 1, selected: true });
+		expect(look(stuck, state).opacity).toBeLessThan(1);
+		expect(look(stuck, state).fill).toBeLessThan(look(stuck).fill);
+		expect(look(stuck, { ...state, hovered: stuck.key }).opacity).toBe(1);
+		expect(look(stuck).opacity).toBe(1);
 	});
 });

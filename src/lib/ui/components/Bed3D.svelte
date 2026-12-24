@@ -276,7 +276,7 @@
 								strip.placed && 'placed',
 								strip.key === selected && 'chosen',
 								strip.key === map.hovered && 'hi',
-								selected && strip.key !== selected && 'faded'
+								selected && strip.key !== selected && strip.key !== map.hovered && 'faded'
 							]}
 							style:--c={strip.colour}
 							style:transform={place(strip.at)}
@@ -432,7 +432,7 @@
 		outline: 3px solid #000;
 	}
 	.number.faded {
-		opacity: 0.45;
+		opacity: 0.3;
 	}
 	.factor {
 		position: absolute;

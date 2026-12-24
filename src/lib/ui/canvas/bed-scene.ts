@@ -307,7 +307,7 @@ function build({ bed, surface, posts, strips, selected, hovered }: SceneContent)
 	strips.forEach((strip, order) => {
 		const faded = chosen && strip.key !== selected;
 		const marked = strip.key === selected || strip.key === hovered;
-		const fill = strip.next ? 0.7 : strip.placed ? 0.3 : 0.45;
+		const fill = strip.next ? 0.75 : strip.placed ? 0.3 : 0.45;
 		for (const layer of strip.layers) {
 			const material = new MeshBasicMaterial({
 				color: strip.colour,
@@ -323,8 +323,8 @@ function build({ bed, surface, posts, strips, selected, hovered }: SceneContent)
 			const edge = line(layer.outline, {
 				width: marked || strip.next ? 4 : 2,
 				colour: marked || strip.next ? '#000' : strip.colour,
-				opacity: faded ? FADED : 1,
-				dashed: strip.placed && !marked
+				opacity: faded && strip.key !== hovered ? FADED : 1,
+				dashed: strip.placed
 			});
 			edge.renderOrder = marked ? strips.length + 1 : order + 1;
 			group.add(sheet, edge);
