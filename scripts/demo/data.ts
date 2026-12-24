@@ -9,12 +9,11 @@ import { exampleMeshText } from '../../src/lib/domain/example-mesh.ts';
 import { parseMeshText } from '../../src/lib/domain/mesh-text.ts';
 import { fitPlane, flatness, planeResidual } from '../../src/lib/domain/plane.ts';
 import { latticeGrid } from '../../src/lib/domain/sampling.ts';
-import { replan } from '../../src/lib/domain/session/fitting.ts';
+import { planRequest, replan } from '../../src/lib/domain/session/fitting.ts';
 import { recordMeasurement } from '../../src/lib/domain/session/measurements.ts';
 import { overlaps, placePiece } from '../../src/lib/domain/session/pieces.ts';
 import {
 	createSession,
-	planeFreedomOf,
 	tapeModelOf,
 	type SessionState
 } from '../../src/lib/domain/session/state.ts';
@@ -108,22 +107,8 @@ assert.ok(after.gap < halfway.gap && halfway.gap < before.gap, 'each round is fl
 assert.equal(after.state.planned.length, 0, 'the story ends where the app has nothing to add');
 
 // The search behind the first plan, run again with the app's options and watched.
-const search = await tracePlan(grid.points, before.heights, {
-	...tapeModelOf(createSession()),
-	rollWidth: settings.tapeWidth,
-	bedWidth: settings.bedWidth,
-	bedDepth: settings.bedDepth,
-	maxLayers: settings.maxLayers,
-	freedom: planeFreedomOf(settings),
-	step: settings.placementStep,
-	// The app's own limit per plan.
-	maxStrips: 25,
-	noise: settings.probeNoise,
-	tapeCost: settings.tapeCost,
-	pieceCost: settings.pieceCost,
-	allowHalfWidth: settings.allowHalfWidth,
-	region: grid
-});
+const request = planRequest(before.state)!;
+const search = await tracePlan(request.points, request.heights, request.options);
 assert.deepEqual(
 	search.plan.strips.map((strip) => [strip.x0, strip.x1, strip.y0, strip.y1]),
 	before.state.planned.map((strip) => [strip.x0, strip.x1, strip.y0, strip.y1]),
