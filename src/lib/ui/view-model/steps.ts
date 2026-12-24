@@ -83,10 +83,14 @@ function remeasure({
 	return { on, left: Math.max(0, STRIPS_BEFORE_REMEASURE - on) };
 }
 
+/** Only meshes have a source; a grid probed here does not share their points. */
+const probesGrid = ({ measurements }: SessionState, { offline }: PrinterReadiness): boolean =>
+	!offline && !measurements.at(-1)?.source;
+
 /** How to get the next measurement: the same way as the last, so that the two can be compared. */
-function measureAgain({ measurements }: SessionState, { offline }: PrinterReadiness): string {
-	// Only meshes have a source; a grid probed here does not share their points.
-	if (offline || measurements.at(-1)?.source)
+function measureAgain(state: SessionState, printer: PrinterReadiness): string {
+	const { offline } = printer;
+	if (!probesGrid(state, printer))
 		return `put the sheet back, probe a new mesh and ${offline ? 'paste' : 'paste or import'} it in step 1`;
 	return 'put the sheet back and press Measure grid in step 1';
 }
@@ -141,8 +145,8 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		];
 	if (planned.length) return [3, 'stick the planned pieces and mark each one placed.'];
 	if (placed.some((piece) => piece.pending)) {
-		const again = measureAgain(state, printer);
-		return [4, `${again}${again.includes('Measure grid') ? ' again' : ''}.`];
+		const again = probesGrid(state, printer) ? ' again' : '';
+		return [4, `${measureAgain(state, printer)}${again}.`];
 	}
 	if (placed.length) return [4, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];
