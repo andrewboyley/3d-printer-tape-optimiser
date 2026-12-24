@@ -1,6 +1,5 @@
 /** @module Reactive mirror of the application, and how the views run commands. */
 import { currentReach } from '../../application/bed-reach.ts';
-import type { ChangedStrips } from '../../application/auto-plan.ts';
 import type { Capabilities } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
 import { plannedGrid } from '../../application/measure-grid.ts';
@@ -43,13 +42,8 @@ export class AppState {
 	private stopping = $state(false);
 	/** Why planning failed, `''` if it did not. */
 	planFailure = $state('');
-	private changed = $state.raw<ChangedStrips | null>(null);
 	/** Set while the plan on screen replaced strips the user may have cut, until more tape goes on. */
-	stripsChanged = $derived(
-		!!this.changed &&
-			this.changed.residual === this.session.planSummary?.residual &&
-			this.changed.placed === this.session.placed.length
-	);
+	stripsChanged = $state(false);
 	/** What the commands in progress are doing. */
 	private tasks = $state.raw<readonly string[]>([]);
 	/** What the run bar says, `''` when nothing is going on. */
@@ -175,9 +169,9 @@ export class AppState {
 		this.tracker = progressOf(this.session, printerReadiness(this.context));
 		const reach = currentReach(this.context);
 		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
-		const { planning, failure, changed } = this.context.planning;
+		const { planning, failure, stripsChanged } = this.context.planning;
 		this.planning = planning;
 		this.planFailure = failure;
-		this.changed = changed;
+		this.stripsChanged = stripsChanged;
 	}
 }

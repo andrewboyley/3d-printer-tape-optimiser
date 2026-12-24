@@ -76,7 +76,7 @@ describe('planning by itself', () => {
 		expect(planDue(context.store.state)).toBe(false);
 		expect(context.store.state.placed).toEqual(placed);
 		expect(context.store.state.planned[0].number).toBe(2);
-		expect(context.planning.changed).not.toBeNull();
+		expect(context.planning.stripsChanged).toBe(true);
 		expect(log.join()).toContain('check any you have already cut');
 	});
 
@@ -105,7 +105,7 @@ describe('planning by itself', () => {
 		updateSettings(context, { maxLayers: 1 });
 		await settle(context);
 		expect(planStale(context.store.state)).toBe(false);
-		expect(context.planning.changed).toBeNull();
+		expect(context.planning.stripsChanged).toBe(false);
 	});
 
 	it('plans again after the position of a placed strip is corrected', async () => {
@@ -134,7 +134,7 @@ describe('planning by itself', () => {
 		await settle(context);
 		expect(context.store.state.placed).toEqual([]);
 		expect(context.store.state.planSummary!.stuck).toEqual([]);
-		expect(context.planning.changed).not.toBeNull();
+		expect(context.planning.stripsChanged).toBe(true);
 	});
 
 	it('still plans again on Undo after the app was closed and opened', async () => {

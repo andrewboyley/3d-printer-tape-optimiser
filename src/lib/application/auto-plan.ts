@@ -17,14 +17,6 @@ import type { SessionStore } from './session-store.ts';
 /** How long the page gets to paint before planning on it. */
 const PAINT_DELAY_MS = 30;
 
-/** A new plan that replaced strips still to be stuck on, after some had been. */
-export interface ChangedStrips {
-	/** Tells that plan apart: `planSummary.residual`. */
-	residual: readonly number[];
-	/** How many pieces were on the bed. */
-	placed: number;
-}
-
 interface Dependencies {
 	store: SessionStore;
 	activity: PrinterActivity;
@@ -44,8 +36,8 @@ export class AutoPlanner {
 	planning = false;
 	/** Why the last attempt failed, `''` if it did not. */
 	failure = '';
-	/** Set while the latest plan is one that changed the remaining strips. */
-	changed: ChangedStrips | null = null;
+	/** The latest plan that replaced strips still to be stuck on, after some had been. */
+	private changed: { residual: readonly number[]; placed: number } | null = null;
 	/** The request that failed, which is not tried again unasked. */
 	private failed = '';
 	private current: Promise<void> = Promise.resolve();
@@ -58,8 +50,18 @@ export class AutoPlanner {
 		this.check();
 	}
 
+	/** Whether the plan shown replaced strips the user may have cut, and no more tape has gone on. */
+	get stripsChanged(): boolean {
+		const { planSummary, placed } = this.context.store.state;
+		return (
+			!!this.changed &&
+			this.changed.residual === planSummary?.residual &&
+			this.changed.placed === placed.length
+		);
+	}
+
 	/**
-	 * @param listener - Called when {@link planning}, {@link failure} or {@link changed} changes.
+	 * @param listener - Called when {@link planning} or {@link failure} changes.
 	 * @returns Stops the calls.
 	 */
 	onChange(listener: () => void): () => void {
@@ -107,9 +109,8 @@ export class AutoPlanner {
 	}
 
 	private async attempt({ request, key }: { request: PlanRequest; key: string }): Promise<void> {
-		const { store, activity, planner, notices } = this.context;
-		const unchanged = () =>
-			!activity.isBusy && planDue(store.state) && JSON.stringify(planRequest(store.state)) === key;
+		const { store, planner, notices } = this.context;
+		const unchanged = () => this.next()?.key === key;
 		try {
 			let next: SessionState;
 			try {
