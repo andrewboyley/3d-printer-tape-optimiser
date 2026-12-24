@@ -412,7 +412,6 @@ details.i > summary.term {
 }
 #steps li {
 	flex: 1;
-	min-width: min-content;
 }
 #steps button {
 	width: 100%;
@@ -708,7 +707,6 @@ details.i > summary.term {
 	flex: 1 1 9rem;
 	min-width: 0;
 }
-.piece > button,
 .piece > .actions {
 	margin-left: auto;
 }
@@ -894,7 +892,6 @@ details.i > summary.term {
 	/* Gives way first, so wide system fonts do not wrap the bar. */
 	header h1 {
 		flex: 1 1 0;
-		min-width: min-content;
 		font-size: 0.875rem;
 		line-height: 1.2;
 	}

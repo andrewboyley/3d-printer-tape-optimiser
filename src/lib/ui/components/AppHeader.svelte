@@ -1,7 +1,7 @@
 <!--
 	@component Sticky top bar: connection badge, printer address, emergency stop and the run bar. On narrow
-	or short screens it is one row: the badge shrinks to its dot and the address opens from a button. The hosted
-	build shows only an "Offline" badge instead of everything that talks to a printer.
+	or short screens it is one row: the badge shrinks to its dot and the address opens from a button. The
+	hosted build shows only an "Offline" badge instead of everything that talks to a printer.
 	Props: `height` (bindable), the bar's height in px.
 -->
 <script lang="ts">
