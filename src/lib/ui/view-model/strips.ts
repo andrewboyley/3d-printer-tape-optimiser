@@ -22,6 +22,12 @@ const PALETTE = [
 export const PLACED_COLOUR = '#4a7';
 /** Narrower than the roll by more than this means the strip is cut lengthwise. */
 const HALF_WIDTH_SLACK = 1;
+/** How much of a strip's colour covers the bed under it. */
+const PLACED_FILL = 0.3;
+const PLANNED_FILL = 0.45;
+const NEXT_FILL = 0.75;
+/** What is left of the other strips while one is selected. */
+const FADED = 0.3;
 
 /** Identical rectangles, which are one stack of layers. */
 export interface StripGroup {
@@ -138,6 +144,53 @@ export const peelable = (state: SessionState, { items }: StripGroup): Piece[] =>
 	items.filter(
 		(piece) => 'pending' in piece && piece.pending && !piecesOnTop(state, piece.id).length
 	);
+
+/** How a strip is drawn, on the flat map and in 3D alike. */
+export interface StripLook {
+	/** The number, and how many layers are stacked. */
+	text: string;
+	/** Opacity of the colour over the rectangle. */
+	fill: number;
+	/** Opacity of its edge and number. */
+	opacity: number;
+	dashed: boolean;
+	/** A heavy black edge: the next strip to stick on, or the one pointed at. */
+	marked: boolean;
+	selected: boolean;
+	pointed: boolean;
+}
+
+/**
+ * Placed strips have dashed edges and the next one a heavy edge, so colour is not all that tells them
+ * apart.
+ *
+ * @param group - A strip.
+ * @param state - The selected and highlighted keys, and the strip to mark as next.
+ * @returns How to draw it.
+ */
+export function stripLook(
+	{ key, items, label, placed }: StripGroup,
+	{
+		selected,
+		hovered,
+		next
+	}: { selected: string | null; hovered: string | null; next: string | null }
+): StripLook {
+	const chosen = key === selected;
+	const pointed = key === hovered;
+	// A selection that is not on the map fades nothing.
+	const faded = !!selected && !chosen;
+	const fill = key === next ? NEXT_FILL : placed ? PLACED_FILL : PLANNED_FILL;
+	return {
+		text: items.length > 1 ? `${label} ×${items.length}` : label,
+		fill: fill * (faded ? FADED : 1),
+		opacity: faded && !pointed ? FADED : 1,
+		dashed: placed,
+		marked: pointed || key === next,
+		selected: chosen,
+		pointed
+	};
+}
 
 /**
  * The z-order of the real bed, shared by drawing and hit testing: placed strips at the bottom, then

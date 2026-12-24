@@ -22,6 +22,7 @@
 	} from '../view-model/bed-3d.ts';
 	import { heightMapOf } from '../view-model/height-map.ts';
 	import { mapLayout } from '../view-model/map-geometry.ts';
+	import { stripLook } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
 	import StripTip from './StripTip.svelte';
@@ -54,14 +55,8 @@
 		exaggeration(heightMapOf(app.session, 'measured')?.scale ?? 0, app.session.settings)
 	);
 	const surface = $derived(heights && surfaceOf(heights, bed, factor));
-	const patches = $derived(stripPatches(map.shown, heights, bed, factor, map.next));
+	const patches = $derived(stripPatches(map.shown, heights, bed, factor));
 	const pending = $derived(app.session.placed.some((piece) => piece.pending));
-	// Hidden strips still show while selected or pointed at in the list.
-	const strips = $derived(
-		patches.filter(
-			(strip) => showStrips || strip.key === map.selected?.key || strip.key === map.hovered
-		)
-	);
 	const extremes = $derived(heights && extremesOf(heights));
 	// No taller than the 2D map, and wide rather than square: the bed is seen at a slant.
 	const height = $derived(
@@ -73,6 +68,13 @@
 		)
 	);
 	const selected = $derived(map.selected?.key ?? null);
+	// Hidden strips still show while selected or pointed at in the list.
+	const strips = $derived.by(() => {
+		const state = { selected, hovered: map.hovered, next: map.next };
+		return patches
+			.filter((strip) => showStrips || strip.key === selected || strip.key === map.hovered)
+			.map((strip) => ({ ...strip, look: stripLook(strip.group, state) }));
+	});
 	const posts = $derived.by(() => {
 		if (!heights) return [];
 		const { x0, x1, y0, y1, columns, rows } = heights.grid;
@@ -143,9 +145,7 @@
 			bed: { bedWidth: bed.bedWidth, bedDepth: bed.bedDepth },
 			surface,
 			posts,
-			strips,
-			selected,
-			hovered: map.hovered
+			strips
 		});
 	});
 
@@ -237,8 +237,8 @@
 					data-surface={surface ? surface.positions.length / 3 : 0}
 					data-selected={selected}
 					data-hovered={map.hovered}
-					data-next={strips.find((strip) => strip.next)?.text}
-					data-levels={strips.map((strip) => `${strip.text}:${strip.levels.join('+')}`).join()}
+					data-next={strips.find((strip) => strip.key === map.next)?.look.text}
+					data-levels={strips.map((strip) => `${strip.look.text}:${strip.levels.join('+')}`).join()}
 					style:cursor={hovered && pointer ? 'pointer' : 'grab'}
 					{@attach start}
 					onpointerdown={(event) => (pressed = position(event))}
@@ -274,14 +274,14 @@
 							class={[
 								'number',
 								strip.placed && 'placed',
-								strip.key === selected && 'chosen',
-								strip.key === map.hovered && 'hi',
-								selected && strip.key !== selected && strip.key !== map.hovered && 'faded'
+								strip.look.selected && 'chosen',
+								strip.look.pointed && 'hi'
 							]}
+							style:opacity={strip.look.opacity}
 							style:--c={strip.colour}
 							style:transform={place(strip.at)}
 						>
-							{strip.text}
+							{strip.look.text}
 						</span>
 					{/each}
 				</div>
@@ -430,9 +430,6 @@
 	.number.chosen,
 	.number.hi {
 		outline: 3px solid #000;
-	}
-	.number.faded {
-		opacity: 0.3;
 	}
 	.factor {
 		position: absolute;

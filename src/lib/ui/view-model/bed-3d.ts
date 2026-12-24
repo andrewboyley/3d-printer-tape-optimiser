@@ -6,7 +6,13 @@
 import { overlaps } from '../../domain/session/pieces.ts';
 import type { Point, Rect } from '../../domain/types.ts';
 import { heatRgb, interpolate, signedHeight, type HeightMap } from './height-map.ts';
-import { paintOrder, stackingOrder, type StripGroup, type StripGroups } from './strips.ts';
+import {
+	paintOrder,
+	stackingOrder,
+	type StripGroup,
+	type StripGroups,
+	type StripLook
+} from './strips.ts';
 
 /** Bed size in mm. */
 export interface BedSize {
@@ -149,12 +155,9 @@ export function surfaceOf(map: HeightMap, bed: BedSize, factor: number): Surface
 /** One strip, or stack of layers, draped over the surface. */
 export interface StripPatch {
 	key: string;
-	/** The number as the 2D map writes it. */
-	text: string;
+	group: StripGroup;
 	colour: string;
 	placed: boolean;
-	/** The one to stick on next, where it is to stand out. */
-	next: boolean;
 	/** Drawing level of each layer: 0 lies flat in the surface. */
 	levels: number[];
 	/** One sheet and its edge per level. */
@@ -171,19 +174,17 @@ export interface StripPatch {
  * @param map - The shown map, `null` before the first measurement.
  * @param bed - Bed size.
  * @param factor - Height exaggeration.
- * @param next - Key of the strip to mark as next, if any.
  * @returns Bottom first.
  */
 export function stripPatches(
 	groups: StripGroups,
 	map: HeightMap | null,
 	bed: BedSize,
-	factor: number,
-	next?: string | null
+	factor: number
 ): StripPatch[] {
 	const tops: { group: StripGroup; top: number }[] = [];
 	return stackingOrder(groups).map((group) => {
-		const { key, rect, colour, placed, items, label } = group;
+		const { key, rect, colour, placed, items } = group;
 		const below = Math.max(
 			0,
 			...tops.filter((other) => overlaps(rect, other.group.rect)).map((other) => other.top)
@@ -199,11 +200,10 @@ export function stripPatches(
 		};
 		return {
 			key,
+			group,
 			colour,
 			placed,
-			next: key === next,
 			levels,
-			text: items.length > 1 ? `${label} ×${items.length}` : label,
 			layers: levels.map((level) => ({
 				...sheet(xs, ys, (x, y) => at(x, y, level)),
 				outline: [
@@ -216,6 +216,11 @@ export function stripPatches(
 			label: at((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2, levels.at(-1)!)
 		};
 	});
+}
+
+/** A strip in 3D with how it is drawn. */
+export interface DrawnStrip extends StripPatch {
+	look: StripLook;
 }
 
 /** Lowest or highest probed spot. */
@@ -329,7 +334,7 @@ export interface LabelledView {
 	/** `null` without heights. */
 	extremes: Extremes | null;
 	/** The strips drawn, bottom first. */
-	strips: readonly StripPatch[];
+	strips: readonly DrawnStrip[];
 	selected: string | null;
 	hovered: string | null;
 }
@@ -384,9 +389,9 @@ export function bedLabels(view: LabelledView) {
 	// Where numbers overlap too much to read, a selection leaves only its own and the pointed one.
 	const only = stage.width < NARROW && selected;
 	const shown = view.strips
-		.map(({ key, text, colour, placed, label }) => ({
+		.map(({ key, look, colour, placed, label }) => ({
 			key,
-			text,
+			look,
 			colour,
 			placed,
 			from: project(label)
