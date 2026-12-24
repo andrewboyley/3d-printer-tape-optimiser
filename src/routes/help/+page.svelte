@@ -728,7 +728,7 @@
 		margin: 0;
 		padding: 10px 0;
 		/* A little smaller on the narrowest screens, instead of scrolling; follows the text size. */
-		font-size: clamp(0.85em, 4.9cqi, 1em);
+		font-size: clamp(0.8em, 4.6cqi, 1em);
 	}
 	/* Also the diagrams and the plot, which are child components. */
 	section :global(figure) {

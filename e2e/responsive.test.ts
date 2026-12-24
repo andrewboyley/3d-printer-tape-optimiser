@@ -153,11 +153,17 @@ test.describe('once @app', () => {
 			const boxes = await Promise.all((await buttons.all()).map((button) => button.boundingBox()));
 			expect(new Set(boxes.map((box) => box!.y)).size).toBe(1);
 			expect(Math.min(...boxes.map((box) => box!.width))).toBeGreaterThanOrEqual(44);
-			await page.setViewportSize({ width: 390, height: 844 });
-			// On the same line as the fields, not under them.
-			const field = await page.locator('input[data-f="name"]').boundingBox();
-			const remove = await page.getByRole('button', { name: 'Delete screw 1' }).boundingBox();
-			expect(remove!.y).toBeLessThan(field!.y + field!.height);
+			await resize(page, 390, 844);
+			// On the same line as the fields, not under them; read together, as the map above still resizes.
+			const row = page.locator('#screwTable tbody tr').first();
+			await expect
+				.poll(() =>
+					row.evaluate((tr) => {
+						const field = tr.querySelector('input[data-f="name"]')!.getBoundingClientRect();
+						return tr.querySelector('button')!.getBoundingClientRect().top < field.bottom;
+					})
+				)
+				.toBe(true);
 			const turn = page.getByRole('button', { name: 'Turn left' });
 			expect((await turn.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 			await page.goto('/help');
