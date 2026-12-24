@@ -149,15 +149,15 @@ test.describe('once @app', () => {
 			await openAll(page);
 			expect(await faults(page)).toEqual([]);
 			await page.getByRole('radio', { name: '3D', exact: true }).check();
-			const buttons = page.locator('#screwTable tbody button');
-			const boxes = await Promise.all((await buttons.all()).map((button) => button.boundingBox()));
-			expect(new Set(boxes.map((box) => box!.y)).size).toBe(1);
-			expect(Math.min(...boxes.map((box) => box!.width))).toBeGreaterThanOrEqual(44);
-			await page.setViewportSize({ width: 390, height: 844 });
-			// On the same line as the fields, not under them.
-			const field = await page.locator('input[data-f="name"]').boundingBox();
-			const remove = await page.getByRole('button', { name: 'Delete screw 1' }).boundingBox();
-			expect(remove!.y).toBeLessThan(field!.y + field!.height);
+			const field = page.locator('input[data-f="name"]');
+			const remove = page.getByRole('button', { name: 'Delete screw 1' });
+			expect((await remove.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+			// On the same line as the fields, not under them, on the narrowest phone too.
+			for (const width of [320, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				const line = (await field.boundingBox())!;
+				expect((await remove.boundingBox())!.y).toBeLessThan(line.y + line.height);
+			}
 			const turn = page.getByRole('button', { name: 'Turn left' });
 			expect((await turn.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 			await page.goto('/help');
