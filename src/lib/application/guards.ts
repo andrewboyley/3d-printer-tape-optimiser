@@ -3,54 +3,58 @@ import { NO_PRINTER } from './capabilities.ts';
 import type { AppContext } from './context.ts';
 import { NotReadyError } from './errors.ts';
 
-/** Whether a command moves relative to the homed position. */
-export type Homing = 'homing-required' | 'homing-not-required';
-
 /** Where the printer stands, for the blockers and the step tracker. */
 export interface PrinterReadiness {
 	connected: boolean;
-	homed: boolean;
 	/** No printer can ever be reached: meshes are pasted. */
 	offline?: boolean;
 }
 
 /**
  * @param context - Dependencies.
- * @returns Connection, homing and whether there can be a printer at all.
+ * @returns Connection and whether there can be a printer at all.
  */
 export const printerReadiness = ({ printer, capabilities }: AppContext): PrinterReadiness => ({
 	connected: printer.connectionState === 'connected',
-	homed: printer.status().homedAxes === 'xyz',
 	offline: !capabilities.printerControl
 });
 
+/** What to do when the Klipper host process itself is gone, which no restart command reaches. */
+export const KLIPPER_DOWN =
+	'Klipper is not running: start its service on the printer, or switch the printer off and on';
+
 /**
  * @param context - Dependencies.
- * @param homing - Whether the command needs a homed printer.
  * @returns Why the printer cannot take a command, or `''` if it can.
  */
-export function printerBlocker(context: AppContext, homing: Homing = 'homing-required'): string {
-	const { connected, homed, offline } = printerReadiness(context);
+export function printerBlocker(context: AppContext): string {
+	const { connected, offline } = printerReadiness(context);
 	if (offline) return NO_PRINTER;
 	if (!connected) return 'not connected';
-	const { klippyState, klippyMessage, printState } = context.printer.status();
+	const { klippyState, klippyMessage } = context.printer.status();
+	// A restart passes through `disconnected`, so the running command comes first.
+	if (klippyState === 'disconnected') return context.activity.isBusy ? 'busy' : KLIPPER_DOWN;
 	if (klippyState !== 'ready')
 		return `Klipper not ready${klippyState ? `: ${klippyMessage || klippyState}` : ''}`;
-	if (printState === 'printing' || printState === 'paused') return 'a print is active';
+	if (isPrinting(context)) return 'a print is active';
 	if (context.activity.isBusy) return 'busy';
-	if (homing === 'homing-required' && !homed) return 'not homed (Home all first)';
 	return '';
 }
 
 /**
  * @param context - Dependencies.
- * @param homing - Whether the command needs a homed printer.
  * @throws {@link NotReadyError} With the reason from {@link printerBlocker}.
  */
-export function requirePrinterReady(context: AppContext, homing?: Homing): void {
-	const why = printerBlocker(context, homing);
+export const requirePrinterReady = (context: AppContext): void => refuse(printerBlocker(context));
+
+/** @throws {@link NotReadyError} With `why` as a sentence, unless it is `''`. */
+export function refuse(why: string): void {
 	if (why) throw new NotReadyError(why[0].toUpperCase() + why.slice(1));
 }
+
+/** Whether a print is running or paused, when nothing may be commanded. */
+export const isPrinting = ({ printer }: AppContext): boolean =>
+	['printing', 'paused'].includes(printer.status().printState ?? '');
 
 /**
  * For changes that would pull the session from under a running command.

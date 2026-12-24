@@ -34,7 +34,7 @@
 						<th title="What was compared: grids, meshes, or one line probed by an older version">
 							kind
 						</th>
-						<th title="Ids of the pieces added in this round">pieces</th>
+						<th title="Numbers of the strips added in this round">pieces</th>
 						<th title="Largest height difference the tape caused, as measured (plane removed), mm">
 							measured max rise mm
 						</th>

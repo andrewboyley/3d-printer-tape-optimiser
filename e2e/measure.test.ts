@@ -154,21 +154,21 @@ test('a Klipper mesh is imported without probing', async ({ page, printer }) => 
 	};
 	await page.goto('/');
 	await connect(page, printer);
-	await page.locator('#klipperTemp').fill('60');
+	await openDetails(page.locator('#ownMesh'));
 	await page.locator('#bMesh').click();
+	await page.locator('#meshTemp').fill('60');
+	await page.locator('#bMeshRead').click();
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(1);
 	await expect(page.locator('#log')).toContainText('imported mesh "t": 3×3 points');
 	expect(printer.probeCount).toBe(0);
 });
 
-test('a missing mesh is reported', async ({ page, printer, dialogs }) => {
+test('a missing mesh is said beside the button', async ({ page, printer }) => {
 	await page.goto('/');
 	await connect(page, printer);
-	await page.locator('#klipperTemp').fill('60');
-	await page.locator('#bMesh').click();
-	await expect(page.locator('#log')).toContainText('ERROR: No bed mesh loaded in Klipper');
-	expect(dialogs).toEqual(['No bed mesh loaded in Klipper']);
-	await expect(page.locator('#gridHist tbody tr')).toHaveCount(0);
+	await openDetails(page.locator('#ownMesh'));
+	await expect(page.locator('#bMesh')).toBeDisabled();
+	await expect(page.locator('#meshWhy')).toContainText('no [bed_mesh] section');
 });
 
 /** What layers of tape do to the surface; the entered height is close enough to be believed. */

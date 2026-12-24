@@ -199,3 +199,25 @@ describe('importMesh', () => {
 		await running;
 	});
 });
+
+describe('pasting the mesh already recorded', () => {
+	it('is refused, and placed strips stay pending', async () => {
+		const { context } = createHarness();
+		const text = '0 0.1 0\n0 0.2 0\n0 0.1 0';
+		const answers = {
+			meshMin: [10, 10],
+			meshMax: [220, 220],
+			frontRowFirst: true,
+			bedTemperature: 60
+		} as const;
+		importMesh(context, previewMesh(context, text), answers);
+		await context.planning.settled();
+		placeStrip(context, context.store.state.planned[0].id);
+
+		expect(() => importMesh(context, previewMesh(context, text), answers)).toThrow(
+			/already recorded/i
+		);
+		expect(context.store.state.measurements).toHaveLength(1);
+		expect(context.store.state.placed[0].pending).toBe(true);
+	});
+});

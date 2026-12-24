@@ -75,16 +75,18 @@ the one view module that may import infrastructure. Tests and
 | `errors`              | `NotReadyError`, `MeasurementError`                                       |
 | `gcode`               | Send G-code and capture its output                                        |
 | `bed-reach`           | Travel limits and probe reach                                             |
-| `probe-points`        | Probing with heat, soak, progress, abort                                  |
+| `prepare`             | Restart, heat and soak, home, level: what is needed, confirmed, stoppable |
+| `soak`                | How long the bed has been at its set temperature                          |
+| `probe-points`        | Probing with progress and abort                                           |
 | `record-whole-bed`    | The single path for grid and mesh results                                 |
 | `measure-grid`        | Use case `measureGrid`                                                    |
 | `record-mesh`         | Validation and recording shared by both mesh imports                      |
-| `import-klipper-mesh` | Use case `importKlipperMesh`                                              |
+| `import-klipper-mesh` | Use cases `importKlipperMesh`, `probeKlipperMesh`                         |
 | `import-mesh-text`    | Use cases `previewMesh`, `importMesh`, no printer needed                  |
-| `pieces`              | `placeStrip`, `unplaceStrip`, `unplaceAllStrips`, `correctStripPosition`, |
+| `pieces`              | `placeStrip`, `unplaceStrip`, `unplaceAllStrips`, `correctStripPosition`  |
 | `connect-printer`     | Use case `connectPrinter`                                                 |
 | `read-printer-config` | Probe offset, limits, screws, thread                                      |
-| `machine-actions`     | Home, park, idle timer, edge check, emergency stop                        |
+| `machine-actions`     | Restart, home, park, idle timer, bed off, edge check, emergency stop      |
 | `session-files`       | Settings changes, export, import, start over, reset                       |
 
 ### infrastructure
@@ -151,5 +153,7 @@ Contract points that are easy to miss:
   there is nothing to subscribe to; the adapter connects anyway and subscribes on `notify_klippy_ready`.
 - G-code output lines are delivered before `sendGcode` resolves.
 - A dropped connection rejects every pending request, then reconnects until `disconnect`.
+- `restartFirmware` resolves only once a new Klipper is ready; one that comes back in error is not
+  announced by Moonraker, so the adapter asks.
 - `sendGcode` honours `timeoutMs`; heating and soaking take many minutes.
 - Every G-code response except temperature reports is logged, as are `notify_klippy*` events.

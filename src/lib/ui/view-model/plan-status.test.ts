@@ -50,7 +50,7 @@ describe('the state of the plan', () => {
 });
 
 describe('the next step while the plan is not ready', () => {
-	const printer = { connected: true, homed: true };
+	const printer = { connected: true };
 	const track = (session: SessionState, planner = calm) =>
 		progressOf(session, printer, planStatusOf(session, planner));
 	const wait = 'wait while the tape is planned.';

@@ -39,7 +39,6 @@ h1 {
 	margin: 0;
 }
 #conn {
-	margin: 0;
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -107,7 +106,6 @@ footer {
 	gap: 8px;
 	width: max-content;
 	max-width: calc(100vw - 16px);
-	box-sizing: border-box;
 	translate: -50% 0;
 	padding: 6px 12px;
 	background: #fff;
@@ -367,7 +365,6 @@ th {
 	display: block;
 	color: #8a5300;
 	font-size: 0.75rem;
-	min-height: 0;
 }
 .next {
 	background: #e8f1fc;
@@ -812,12 +809,18 @@ details.i > summary.term {
 	display: flex;
 	flex-wrap: wrap;
 }
+#stripPanel td {
+	border: 0;
+	padding: 0 8px 0 0;
+	text-align: left;
+}
 #stripPanel td:last-child {
 	flex: 1 1 8rem;
 	min-width: 0;
 }
 #stripPanel td:first-child {
 	flex: 0 0 6.5rem;
+	color: #666;
 }
 #stripPanel .t,
 #stripPanel .note {
@@ -826,14 +829,6 @@ details.i > summary.term {
 #stripPanel .note {
 	color: #8a4b00;
 	font-size: 0.75rem;
-}
-#stripPanel td {
-	border: 0;
-	padding: 0 8px 0 0;
-	text-align: left;
-}
-#stripPanel td:first-child {
-	color: #666;
 }
 #mapBox .empty {
 	position: absolute;
@@ -1030,7 +1025,6 @@ details.i > summary.term {
 	}
 	/* Room for the hit area of an ⓘ above or below a field. */
 	.setting {
-		display: inline-block;
 		margin-block: 8px;
 	}
 	h3 {

@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 /** @returns The visible enabled buttons and number inputs without a title or description. */
 export function unexplained(page: Page): Promise<string[]> {
 	// The mesh input block has its own specs.
-	const mesh = '#bMeshFile, #fMeshFile, #meshText, #bMeshRead, [data-mesh-input] *';
+	const mesh = '#bMeshFile, #fMeshFile, #meshText, #bMeshRead';
 	return page.locator('button, input[type="number"]').evaluateAll(
 		(elements, excluded) =>
 			elements

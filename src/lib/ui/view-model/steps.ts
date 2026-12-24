@@ -39,7 +39,7 @@ const NAMES = ['Measure', 'Plan', 'Place', 'Verify'];
 
 /**
  * @param state - Session.
- * @param printer - Connection and homing.
+ * @param printer - Connection.
  * @param plan - State of the plan; from the session alone by default.
  * @returns Every step's state and the next instruction.
  */
@@ -126,12 +126,12 @@ function nextAction(
 	printer: PrinterReadiness,
 	plan: PlanStatus
 ): [number, string] {
-	const { connected, homed, offline } = printer;
+	const { connected, offline } = printer;
 	const { planned, placed } = state;
 	if (!hasMeasurement(state)) {
 		if (offline) return [1, 'paste your bed mesh in step 1.'];
 		if (!connected) return [1, 'connect to the printer (top bar).'];
-		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
+		return [1, 'press Measure grid.'];
 	}
 	if (plan.state === 'failed') return [2, 'press “Try again” in step 2.'];
 	if (plan.state === 'making') return [2, 'wait while the tape is planned.'];
@@ -165,3 +165,12 @@ function nextAction(
 	if (placed.length) return [4, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];
 }
+
+/**
+ * @param progress - The progress line of the running command.
+ * @returns What Stop will do: a G-code command that has been sent cannot be called back.
+ */
+export const stoppingText = (progress: string): string =>
+	progress.startsWith('Grid:')
+		? 'Stopping after the current point…'
+		: 'Stopping after the running command… Only EMERGENCY STOP halts it now.';
