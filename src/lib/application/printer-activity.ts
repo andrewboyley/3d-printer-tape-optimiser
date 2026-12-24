@@ -5,6 +5,19 @@ export class PrinterActivity {
 	private running = 0;
 	private readonly listeners = new Set<() => void>();
 
+	private stopper = new AbortController();
+
+	/** Aborted by the next {@link halt}; a command takes it when it starts. */
+	get halted(): AbortSignal {
+		return this.stopper.signal;
+	}
+
+	/** Ends every command that is running now before its next step. */
+	halt(): void {
+		this.stopper.abort();
+		this.stopper = new AbortController();
+	}
+
 	/** Whether a command is in progress. */
 	get isBusy(): boolean {
 		return this.running > 0;

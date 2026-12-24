@@ -37,7 +37,7 @@ const NAMES = ['Measure', 'Plan', 'Place', 'Verify'];
 
 /**
  * @param state - Session.
- * @param printer - Connection and homing.
+ * @param printer - Connection.
  * @returns Every step's state and the next instruction.
  */
 export function progressOf(state: SessionState, printer: PrinterReadiness): Progress {
@@ -109,12 +109,12 @@ function stepsLocked(state: SessionState): boolean[] {
 }
 
 function nextAction(state: SessionState, printer: PrinterReadiness): [number, string] {
-	const { connected, homed, offline } = printer;
+	const { connected, offline } = printer;
 	const { planned, placed } = state;
 	if (!hasMeasurement(state)) {
 		if (offline) return [1, 'paste your bed mesh in step 1.'];
 		if (!connected) return [1, 'connect to the printer (top bar).'];
-		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
+		return [1, 'press Measure grid.'];
 	}
 	if (!state.planSummary) return [2, 'press Re-plan.'];
 	if (owedMeasurement(state))

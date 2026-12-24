@@ -6,17 +6,31 @@
 		endTapingSession,
 		homeAll,
 		keepMotorsOn,
-		parkForTaping
+		parkForTaping,
+		restartFirmware
 	} from '../../application/machine-actions.ts';
+	import { needsRestart } from '../../application/prepare.ts';
+	import { preparationQuestion, RESTART_QUESTION } from '../view-model/confirmations.ts';
 	import { printerSummary } from '../view-model/printer-summary.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
+	import BedHotNote from './BedHotNote.svelte';
 	import CommandGroup from './CommandGroup.svelte';
 
 	const { app } = useUi();
 	const summary = $derived(printerSummary(app.connection, app.status));
 	const home = () => {
 		if (confirm('Bed clear and nothing under the nozzle?')) void app.run(homeAll);
+	};
+	const restart = () => {
+		if (confirm(RESTART_QUESTION)) void app.measure(restartFirmware);
+	};
+	const park = () => {
+		const { home } = app.preparation;
+		if (!home) return app.run(parkForTaping);
+		const confirmed = { ...app.preparation, restart: false, heat: 'off' as const, level: '' };
+		if (confirm(preparationQuestion(confirmed, 'park the toolhead')))
+			void app.measure((context, control) => parkForTaping(context, { ...control, confirmed }));
 	};
 </script>
 
@@ -30,7 +44,23 @@
 		>
 			{summary.detail}
 		</div>
+		{#if summary.klipperProblem && !app.busy}
+			<div id="klipperProblem" class="warn" role="alert" style:white-space="pre-line">
+				{summary.klipperProblem}
+			</div>
+		{/if}
+		<BedHotNote id="bBedOffPrinter" />
 		<CommandGroup>
+			{#if needsRestart(app.status.klippyState)}
+				<CommandButton
+					id="bRestart"
+					primary
+					why={app.blockers.restart}
+					hint="Restarts Klipper and its boards (FIRMWARE_RESTART); heaters go off and homing is lost"
+					onclick={restart}
+					caption="Restart firmware"
+				/>
+			{/if}
 			<CommandButton
 				id="bHome"
 				why={app.blockers.home}
@@ -41,14 +71,14 @@
 			<CommandButton
 				id="bPark"
 				why={app.blockers.park}
-				hint="Moves the toolhead to the back so you can reach the plate"
-				onclick={() => app.run(parkForTaping)}
+				hint="Moves the toolhead to the back so you can reach the plate, homing first if needed"
+				onclick={park}
 				caption="Park for taping"
 			/>
 			<CommandButton
 				id="bIdleLong"
 				why={app.blockers.idleLong}
-				hint="Delays the idle timeout to 1 hour, so homing is not lost while you tape"
+				hint="Delays the idle timeout to 1 hour, so homing is not lost while you tape. By default this also keeps the heaters, bed included, on that long"
 				onclick={() => app.run(keepMotorsOn)}
 				caption="Keep motors on 1 h"
 			/>

@@ -279,7 +279,7 @@ describe('session figures', () => {
 	});
 
 	it('walks the step tracker', async () => {
-		const empty = progressOf(createSession(), { connected: false, homed: false });
+		const empty = progressOf(createSession(), { connected: false });
 		expect(empty.next).toBe('connect to the printer (top bar).');
 		expect(empty.steps.map((step) => step.state)).toEqual([
 			'current',
@@ -287,12 +287,12 @@ describe('session figures', () => {
 			'locked',
 			'locked'
 		]);
-		const done = progressOf(await measured(), { connected: true, homed: true });
+		const done = progressOf(await measured(), { connected: true });
 		expect(done.steps[0].done).toBe(true);
 	});
 
 	it('asks for a pasted mesh without a printer', async () => {
-		const offline = { connected: false, homed: false, offline: true };
+		const offline = { connected: false, offline: true };
 		expect(progressOf(createSession(), offline).next).toBe('paste your bed mesh in step 1.');
 		const planned: SessionState = {
 			...(await measured()),

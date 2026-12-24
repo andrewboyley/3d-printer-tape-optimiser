@@ -6,6 +6,7 @@ import type { PrinterPort } from './ports/printer-port.ts';
 import type { StoragePort } from './ports/storage-port.ts';
 import { PrinterActivity } from './printer-activity.ts';
 import { SessionStore } from './session-store.ts';
+import { SoakMemory } from './soak.ts';
 
 /** Ports and shared application state. */
 export interface AppContext {
@@ -14,6 +15,7 @@ export interface AppContext {
 	clock: ClockPort;
 	notices: NoticePort;
 	activity: PrinterActivity;
+	soak: SoakMemory;
 	capabilities: Capabilities;
 }
 
@@ -43,5 +45,6 @@ export const createAppContext = ({
 	clock,
 	notices,
 	store: new SessionStore(storage, notices),
-	activity: new PrinterActivity()
+	activity: new PrinterActivity(),
+	soak: new SoakMemory(printer)
 });

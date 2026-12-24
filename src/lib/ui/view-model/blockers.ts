@@ -2,14 +2,17 @@
 import { NO_PRINTER } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
 import { measurementBlocker, printerBlocker } from '../../application/guards.ts';
+import { preparationBlocker } from '../../application/prepare.ts';
 
 /** Reasons by command. */
 export interface Blockers {
+	restart: string;
 	home: string;
 	park: string;
 	idleLong: string;
 	idleEnd: string;
 	grid: string;
+	meshProbe: string;
 	mesh: string;
 	meshFile: string;
 	plan: string;
@@ -24,20 +27,22 @@ export interface Blockers {
  * @returns The reason per command.
  */
 export function commandBlockers(context: AppContext): Blockers {
-	const anywhere = printerBlocker(context, 'homing-not-required');
-	const homed = printerBlocker(context);
+	const ready = printerBlocker(context);
+	const preparable = preparationBlocker(context);
 	const busy = context.activity.isBusy ? 'busy' : '';
 	const connected = context.printer.connectionState === 'connected';
 	return {
-		home: anywhere,
-		park: homed,
-		idleLong: anywhere,
-		idleEnd: anywhere,
-		grid: homed,
-		mesh: anywhere,
+		restart: preparable,
+		meshProbe: preparable,
+		home: ready,
+		park: ready,
+		idleLong: ready,
+		idleEnd: ready,
+		grid: preparable,
+		mesh: ready,
 		meshFile: busy,
 		plan: busy || measurementBlocker(context.store.state),
-		edgeGo: homed,
+		edgeGo: ready,
 		readScrews: context.capabilities.printerControl
 			? busy || (connected ? '' : 'not connected')
 			: NO_PRINTER,

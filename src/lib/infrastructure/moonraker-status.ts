@@ -7,7 +7,11 @@ export const SUBSCRIBED_OBJECTS: Record<string, string[]> = {
 	toolhead: ['homed_axes', 'position', 'axis_minimum', 'axis_maximum'],
 	heater_bed: ['temperature', 'target'],
 	print_stats: ['state'],
-	idle_timeout: ['state']
+	idle_timeout: ['state'],
+	// Klipper answers `null` fields for objects the config does not define.
+	quad_gantry_level: ['applied'],
+	z_tilt: ['applied'],
+	bed_mesh: ['profile_name']
 };
 
 /** Accumulated status objects, keyed by object name. */
@@ -23,6 +27,15 @@ export function mergeObjects(current: KlipperObjects, update: unknown): KlipperO
 	for (const [name, fields] of Object.entries((update ?? {}) as KlipperObjects))
 		merged[name] = { ...merged[name], ...fields };
 	return merged;
+}
+
+function toGantry({ quad_gantry_level: quad, z_tilt: tilt }: KlipperObjects) {
+	if (!quad && !tilt) return undefined;
+	if (typeof quad?.applied === 'boolean')
+		return { command: 'QUAD_GANTRY_LEVEL' as const, applied: quad.applied };
+	if (typeof tilt?.applied === 'boolean')
+		return { command: 'Z_TILT_ADJUST' as const, applied: tilt.applied };
+	return null;
 }
 
 /**
@@ -41,7 +54,9 @@ export function toPrinterStatus(objects: KlipperObjects): PrinterStatus {
 		axisMaximum: toolhead?.axis_maximum,
 		bedTemperature: bed?.temperature,
 		bedTarget: bed?.target,
-		idleState: idle?.state
+		idleState: idle?.state,
+		gantry: toGantry(objects),
+		bedMesh: objects.bed_mesh && typeof objects.bed_mesh.profile_name === 'string'
 	};
 	return Object.fromEntries(
 		Object.entries(fields).filter(([, value]) => value !== undefined)

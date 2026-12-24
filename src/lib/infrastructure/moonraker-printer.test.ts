@@ -166,3 +166,61 @@ describe('MoonrakerPrinter', () => {
 		await vi.waitFor(() => expect(printer.status().klippyState).toBe('shutdown'));
 	});
 });
+
+describe('firmware restart', () => {
+	let klippy: { state: string; state_message: string };
+	const announce = (method: string) => {
+		for (const socket of server.clients) notify(socket, method);
+	};
+
+	beforeEach(async () => {
+		klippy = { state: 'shutdown', state_message: 'Shutdown due to M112 command' };
+		replies['server.info'] = () => ({ klippy_state: klippy.state });
+		replies['printer.info'] = () => klippy;
+		replies['printer.firmware_restart'] = () => 'ok';
+		printer = new MoonrakerPrinter(
+			{ notify: (line) => log.push(line) },
+			{ requestMs: 2000, pollMs: 10, restartMs: 500 }
+		);
+		await printer.connect(host);
+	});
+
+	/** Klipper goes away after the reply, then comes back as `after`. */
+	const comesBack = (after: typeof klippy, ...notifications: string[]) => {
+		replies['printer.firmware_restart'] = () => {
+			setTimeout(() => {
+				klippy = after;
+				announce('notify_klippy_disconnected');
+				setTimeout(() => notifications.forEach(announce), 20);
+			}, 30);
+			return 'ok';
+		};
+	};
+
+	it('waits until Klipper has gone and is ready again, then has a fresh status', async () => {
+		comesBack({ state: 'ready', state_message: 'Printer is ready' }, 'notify_klippy_ready');
+		await printer.restartFirmware();
+		expect(printer.status()).toMatchObject({ klippyState: 'ready', homedAxes: 'xyz' });
+		expect(log).toContain('notify_klippy_disconnected');
+		await vi.waitFor(() => expect(log).toContain('notify_klippy_ready'));
+	});
+
+	it('gives Klipper’s message when it comes back in error, which is not announced', async () => {
+		comesBack({ state: 'error', state_message: "mcu 'mcu': Unable to connect" });
+		await expect(printer.restartFirmware()).rejects.toThrow('Unable to connect');
+		expect(printer.status().klippyMessage).toContain('Unable to connect');
+		expect(calls.filter((call) => call.method === 'printer.firmware_restart')).toHaveLength(1);
+	});
+
+	it('gives up after the timeout', async () => {
+		comesBack({ state: 'startup', state_message: '' });
+		await expect(printer.restartFirmware()).rejects.toThrow('not ready again');
+	});
+
+	it('stops waiting when told to', async () => {
+		const stop = new AbortController();
+		const waiting = printer.restartFirmware(stop.signal);
+		stop.abort();
+		await expect(waiting).rejects.toThrow('abort');
+	});
+});

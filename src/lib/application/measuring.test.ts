@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { OutOfReachError } from '../domain/errors.ts';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { importKlipperMesh } from './import-klipper-mesh.ts';
 import { measureGrid } from './measure-grid.ts';
 import { placeStrip, planTape, unplaceStrip } from './pieces.ts';
+import { startSequence } from './prepare.ts';
 import { probePoints } from './probe-points.ts';
 import { updateSettings } from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
@@ -24,7 +24,7 @@ describe('guards', () => {
 		[{ klippyState: 'startup', klippyMessage: 'warming' }, 'Klipper not ready: warming'],
 		[{ printState: 'printing' }, 'A print is active'],
 		[{ printState: 'paused' }, 'A print is active'],
-		[{ homedAxes: 'xy' }, 'Not homed']
+		[{ homedAxes: 'xy' }, 'also needs to home all axes']
 	])('refuses to probe with %o', async (change, message) => {
 		const { context, printer } = createHarness();
 		Object.assign(printer.currentStatus, change);
@@ -78,45 +78,27 @@ describe('measureGrid', () => {
 			return probe(script);
 		};
 		const progress: string[] = [];
+		const sequence = startSequence(context, { onProgress: (message) => progress.push(message) });
 		const points = [
 			[100, 100],
 			[110, 100],
 			[120, 100]
 		] as const;
-		await probePoints(context, points, 'x', { onProgress: (message) => progress.push(message) });
+		await probePoints(context, points, sequence);
 		expect(progress).toEqual([
-			'x: starting',
-			'x: 1/3, about 2 min left',
-			'x: 2/3, about 1 min left',
-			'x: 3/3, about 0 min left',
-			''
+			'Grid: starting',
+			'Grid: 1/3, about 2 min left',
+			'Grid: 2/3, about 1 min left',
+			'Grid: 3/3, about 0 min left'
 		]);
 	});
 
-	it('counts heating time in the estimate, as the original does', async () => {
-		const { context, printer, clock } = createHarness();
-		updateSettings(context, { measureTemperature: 60 });
-		const probe = printer.respond;
-		printer.respond = (script) => {
-			if (script.startsWith('M190')) clock.advance(3 * 60_000);
-			if (script.includes('PROBE')) clock.advance(60_000);
-			return probe(script);
-		};
-		const progress: string[] = [];
-		const points = [
-			[100, 100],
-			[110, 100]
-		] as const;
-		await probePoints(context, points, 'x', { onProgress: (message) => progress.push(message) });
-		expect(progress).toContain('x: 1/2, about 4 min left');
-	});
-
-	it('heats and soaks first and switches the bed off afterwards', async () => {
+	it('heats and soaks first and leaves the bed hot afterwards', async () => {
 		const { context, printer } = createHarness();
 		updateSettings(context, { measureTemperature: 60, soakSeconds: 2 });
 		await measureGrid(context);
 		expect(printer.sentScripts.slice(0, 2)).toEqual(['M190 S60', 'G4 P2000']);
-		expect(printer.sentScripts.at(-1)).toBe('M140 S0');
+		expect(printer.sentScripts.at(-1)).toBe('G1 Z10 F900');
 		expect(context.store.state.measurements[0].bedTemperature).toBe(60);
 	});
 
@@ -135,24 +117,11 @@ describe('measureGrid', () => {
 	it('understands the newer probe wording and fails without a result', async () => {
 		const { context, printer } = createHarness();
 		printer.respond = () => ['// estimate contact at z=-0.125'];
-		await expect(probePoints(context, [[100, 100]], 'x')).resolves.toEqual([-0.125]);
+		await expect(probePoints(context, [[100, 100]], startSequence(context, {}))).resolves.toEqual([
+			-0.125
+		]);
 		printer.respond = () => ['ok'];
 		await expect(measureGrid(context)).rejects.toThrow(MeasurementError);
-	});
-
-	it('checks every point for reach before moving', async () => {
-		const { context, printer } = createHarness();
-		await expect(
-			probePoints(
-				context,
-				[
-					[100, 100],
-					[999, 100]
-				],
-				'x'
-			)
-		).rejects.toThrow(OutOfReachError);
-		expect(printer.sentScripts).toEqual([]);
 	});
 });
 

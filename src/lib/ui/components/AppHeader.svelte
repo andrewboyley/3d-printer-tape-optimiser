@@ -131,14 +131,16 @@
 		<GitHubLink />
 	</div>
 	<div id="runBar" hidden={!app.progress}>
-		<span id="progress" role="status" title="What the app is doing now">{app.progress}</span>
+		<span id="progress" role="status" title="What the app is doing now">
+			{app.progress}{app.stopping ? ' · stopping after this command' : ''}
+		</span>
 		<button
 			id="bStop"
 			hidden={!app.measuring}
-			title="Finishes the point being probed, then stops measuring"
+			title="Stops once the running command is done: a probe point, heating, homing or levelling. Only EMERGENCY STOP aborts a move at once"
 			onclick={() => app.stopMeasuring()}
 		>
-			Stop after current point
+			Stop
 		</button>
 	</div>
 </header>

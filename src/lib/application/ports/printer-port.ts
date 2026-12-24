@@ -8,7 +8,7 @@ export type ConnectionState = 'disconnected' | 'connecting' | 'connected';
 
 /** Latest known printer state. Fields are absent until the printer has reported them. */
 export interface PrinterStatus {
-	/** Klipper host state: `ready`, `startup`, `shutdown` or `error`. */
+	/** Klipper host state: `ready`, `startup`, `shutdown`, `error` or `disconnected` (not running). */
 	klippyState?: string;
 	klippyMessage?: string;
 	/** `standby`, `printing`, `paused`, … */
@@ -24,6 +24,10 @@ export interface PrinterStatus {
 	bedTemperature?: number;
 	bedTarget?: number;
 	idleState?: string;
+	/** The gantry levelling the printer has; `null` for none, absent while Klipper has not said. */
+	gantry?: { command: 'QUAD_GANTRY_LEVEL' | 'Z_TILT_ADJUST'; applied: boolean } | null;
+	/** Whether the printer has a `[bed_mesh]` section. */
+	bedMesh?: boolean;
 }
 
 /** Options of one G-code request. */
@@ -82,6 +86,15 @@ export interface PrinterPort {
 	 * @returns The objects as Klipper reports them; unvalidated.
 	 */
 	queryObjects(objects: Record<string, string[]>): Promise<Record<string, unknown>>;
+
+	/**
+	 * Restarts Klipper and its microcontrollers, and waits until it is ready again with
+	 * {@link status} up to date.
+	 *
+	 * @param signal - Stops the waiting; the restart itself cannot be taken back.
+	 * @throws With Klipper's message if it comes back shut down or in error, or does not come back.
+	 */
+	restartFirmware(signal?: AbortSignal): Promise<void>;
 
 	/** Halts the printer immediately. */
 	emergencyStop(): Promise<void>;

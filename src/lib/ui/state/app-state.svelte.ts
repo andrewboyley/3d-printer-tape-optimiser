@@ -5,7 +5,7 @@ import type { AppContext } from '../../application/context.ts';
 import { plannedGrid } from '../../application/measure-grid.ts';
 import { printerReadiness } from '../../application/guards.ts';
 import { planTape } from '../../application/pieces.ts';
-import type { MeasurementControl } from '../../application/probe-points.ts';
+import { preparation, type CommandControl } from '../../application/prepare.ts';
 import { replanDue } from '../../domain/session/fitting.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
@@ -21,6 +21,8 @@ export class AppState {
 	status = $state.raw() as ReturnType<AppContext['printer']['status']>;
 	busy = $state(false);
 	blockers = $state.raw() as ReturnType<typeof commandBlockers>;
+	/** What a measurement would have to do first. */
+	preparation = $state.raw() as ReturnType<typeof preparation>;
 	/** The five steps and what to do next. */
 	tracker = $state.raw() as Progress;
 	readonly capabilities: Capabilities;
@@ -33,7 +35,9 @@ export class AppState {
 	restarts = $state(0);
 	/** Status line of a running command, `''` when idle. */
 	progress = $state('');
-	/** Present while a measurement can be stopped. */
+	/** Stop was pressed and the running command has not ended yet. */
+	stopping = $state(false);
+	/** Present while a command can be stopped. */
 	private stopper = $state.raw<AbortController | null>(null);
 
 	private planQueued = false;
@@ -93,12 +97,12 @@ export class AppState {
 	}
 
 	/**
-	 * Runs a measurement that shows progress and can be stopped.
+	 * Runs a command that shows progress and can be stopped.
 	 *
-	 * @param measurement - A measuring use case call.
+	 * @param measurement - A measuring or preparing use case call.
 	 */
 	async measure(
-		measurement: (context: AppContext, control: MeasurementControl) => Promise<void>
+		measurement: (context: AppContext, control: CommandControl) => Promise<void>
 	): Promise<void> {
 		const stopper = new AbortController();
 		await this.run(async (context) => {
@@ -111,14 +115,17 @@ export class AppState {
 				});
 			} finally {
 				this.stopper = null;
+				this.stopping = false;
 			}
 		});
 	}
 
-	/** Ends the running measurement after the current point. */
+	/** Ends the running command once what the printer is doing now has finished. */
 	stopMeasuring(): void {
-		this.stopper?.abort();
-		this.log.notify('will stop after the current point');
+		if (!this.stopper) return;
+		this.stopper.abort();
+		this.stopping = true;
+		this.log.notify('will stop after the running command');
 	}
 
 	/**
@@ -146,6 +153,7 @@ export class AppState {
 		this.status = printer.status();
 		this.busy = activity.isBusy;
 		this.blockers = commandBlockers(this.context);
+		this.preparation = preparation(this.context);
 		this.gridPoints = plannedGrid(this.context).points.length;
 		this.tracker = progressOf(this.session, printerReadiness(this.context));
 		const reach = currentReach(this.context);

@@ -3,9 +3,12 @@
 	no probing controls. No props.
 -->
 <script lang="ts">
-	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
+	import { importKlipperMesh, probeKlipperMesh } from '../../application/import-klipper-mesh.ts';
 	import { measureGrid } from '../../application/measure-grid.ts';
 	import { suggestedBedTemperature, temperatureBlocker } from '../../application/record-mesh.ts';
+	import type { CommandControl } from '../../application/prepare.ts';
+	import type { AppContext } from '../../application/context.ts';
+	import { preparationQuestion } from '../view-model/confirmations.ts';
 	import { switchLosesData } from '../../domain/session/state.ts';
 	import { exampleSwitchQuestion, gridEstimate, gridSummary } from '../view-model/summaries.ts';
 	import { temperatureWarning } from '../view-model/reports.ts';
@@ -24,6 +27,18 @@
 	const estimate = $derived(gridEstimate(app.gridPoints, app.session.settings));
 	const mayReplace = () =>
 		!switchLosesData(app.session, false) || confirm(exampleSwitchQuestion(app.session, false));
+	/** One dialog for everything, including what the new measurement replaces. */
+	function start(
+		measurement: (context: AppContext, control: CommandControl) => Promise<void>,
+		action: string
+	) {
+		const confirmed = app.preparation;
+		const replaces = switchLosesData(app.session, false)
+			? `${exampleSwitchQuestion(app.session, false)}\n\n`
+			: '';
+		if (confirm(replaces + preparationQuestion(confirmed, action)))
+			void app.measure((context, control) => measurement(context, { ...control, confirmed }));
+	}
 	/** For Klipper's mesh; `undefined` while untouched, so that the suggestion shows. */
 	let typedTemperature = $state<number | null>();
 	const temperature = $derived(
@@ -57,8 +72,11 @@
 		{#if printerControl}
 			Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot
 			reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are
-			not measured or planned. Heat the bed to printing temperature and let it soak, the same way
-			every time: heights taken hot and cold cannot be compared.
+			not measured or planned. Set a printing temperature and a soak under Grid settings and use
+			them every time: heights taken hot and cold cannot be compared. The app restarts, heats, homes
+			and levels as needed, after asking. The bed stays hot after measuring, so that the next
+			measurement can skip the soak; the lifted sheet cools meanwhile, so put it back a few minutes
+			before measuring.
 		{:else}
 			With the build plate on and nothing on the bed, probe a mesh over the full bed with your
 			printer. Check the values under Printer &amp; bed first: the mesh is in printer coordinates.
@@ -68,7 +86,7 @@
 	{/snippet}
 	<div class="muted">
 		{printerControl
-			? 'Plate on, nothing on the bed.'
+			? 'Plate on, nothing on the bed. After taping, put the sheet back a few minutes before measuring.'
 			: 'Heat the bed to printing temperature and let it soak, the same way every time. Then probe and paste the mesh.'}
 	</div>
 	{#if printerControl}
@@ -77,8 +95,8 @@
 				id="bGrid"
 				primary
 				why={app.blockers.grid}
-				hint="Probes the bed at every grid point and records the heights"
-				onclick={() => mayReplace() && app.measure(measureGrid)}
+				hint="Restarts, heats, homes and levels as needed, then probes every grid point and records the heights"
+				onclick={() => start(measureGrid, `probe ${app.gridPoints} points`)}
 				caption="Measure grid"
 			/>
 			<span
@@ -97,6 +115,15 @@
 			<div class="warn" role="status">
 				{gridWarning && `Bed temperature setting: ${gridWarning}`}
 			</div>
+			{#if app.status.bedMesh}
+				<CommandButton
+					id="bMeshProbe"
+					why={app.blockers.meshProbe}
+					hint="Prepares the printer the same way, runs BED_MESH_CALIBRATE and records that mesh. Nothing is saved to the printer config"
+					onclick={() => start(probeKlipperMesh, 'run BED_MESH_CALIBRATE')}
+					caption="Probe Klipper’s bed mesh"
+				/>
+			{/if}
 			{#if !app.blockers.mesh}
 				<ProbedTemperature
 					id="klipperTemp"
@@ -113,9 +140,11 @@
 				caption="Use Klipper's current bed mesh"
 			/>
 			<InfoTip label="About mesh import">
-				No probing: run <code>BED_MESH_CALIBRATE</code> on the full bed first. For before/after fitting,
-				re-run it with the same settings after taping and import again. Heat and soak the bed first, and
-				enter the temperature it had while probing.
+				“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh
+				settings and records the result; it is offered when the config has <code>[bed_mesh]</code>.
+				“Use Klipper’s current bed mesh” probes nothing: heat and soak before probing that mesh
+				yourself, and enter the temperature it had. For before/after fitting, use the same way both
+				times.
 			</InfoTip>
 			{#key app.restarts}<MeshInput />{/key}
 		</CommandGroup>

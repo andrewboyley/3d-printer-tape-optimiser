@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { applyEdgeCheck, moveToEdgeCheck } from '../../application/machine-actions.ts';
 	import { EDGE_CHECK_POINT } from '../../domain/geometry.ts';
+	import { preparationQuestion } from '../view-model/confirmations.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import CommandGroup from './CommandGroup.svelte';
@@ -16,6 +17,12 @@
 	let left = $state<number | null>(null);
 	let front = $state<number | null>(null);
 	const why = $derived(app.busy ? 'busy' : left && front ? '' : 'enter both distances');
+	const go = () => {
+		if (!app.preparation.home) return app.run(moveToEdgeCheck);
+		const confirmed = { ...app.preparation, restart: false, heat: 'off' as const, level: '' };
+		if (confirm(preparationQuestion(confirmed, 'move the nozzle to bed (60, 60)')))
+			void app.measure((context, control) => moveToEdgeCheck(context, { ...control, confirmed }));
+	};
 	const apply = () => app.run((context) => applyEdgeCheck(context, left ?? 0, front ?? 0));
 </script>
 
@@ -29,8 +36,8 @@
 		<CommandButton
 			id="bEdgeGo"
 			why={app.blockers.edgeGo}
-			hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges"
-			onclick={() => app.run(moveToEdgeCheck)}
+			hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges, homing first if needed"
+			onclick={go}
 			caption="Move nozzle to bed (60, 60)"
 		/><br />
 	{:else}
