@@ -3,19 +3,15 @@ import type { PlannerPort } from '../application/ports/planner-port.ts';
 import type { Plan } from '../domain/planner.ts';
 import type { PlanRequest } from '../domain/session/fitting.ts';
 
-const startWorker = () =>
-	new Worker(new URL('./plan-worker.ts', import.meta.url), { type: 'module' });
-
 /** Plans in one worker, started when first needed and again after it has failed. */
 export class WorkerPlanner implements PlannerPort {
 	private worker: Worker | null = null;
 
-	/** @param start - Makes the worker. */
-	constructor(private readonly start: () => Worker = startWorker) {}
-
 	plan(request: PlanRequest): Promise<Plan> {
 		return new Promise((resolve, reject) => {
-			const worker = (this.worker ??= this.start());
+			const worker = (this.worker ??= new Worker(new URL('./plan-worker.ts', import.meta.url), {
+				type: 'module'
+			}));
 			const fail = () => {
 				worker.terminate();
 				this.worker = null;

@@ -128,11 +128,9 @@ function load(data: unknown): Transition {
 /** Fills in what a file of the original planner, or a hand-made one, does not say about its plan. */
 function completePlan(state: SessionState): SessionState {
 	const { planSummary, planned, measurements } = state;
-	if (planSummary)
-		return planSummary.basis
-			? state
-			: { ...state, planSummary: { ...planSummary, basis: planBasis(state) } };
-	return planned.length && measurements.length ? summarisePlan(state) : state;
+	if (!planSummary) return planned.length && measurements.length ? summarisePlan(state) : state;
+	if (planSummary.basis) return state;
+	return { ...state, planSummary: { ...planSummary, basis: planBasis(state) } };
 }
 
 type Measurement = SessionState['measurements'][number];
