@@ -99,7 +99,7 @@ try {
 	await hold(2.6);
 
 	say('The plan: which strips, and where');
-	await click(page.getByRole('radio', { name: 'Predicted after planned tape' }));
+	await click(page.getByRole('radio', { name: 'With all tape' }));
 	await look(map, 1.45);
 	await hold(2.2);
 	await click(page.getByRole('radio', { name: 'Measured now' }), 0.3);

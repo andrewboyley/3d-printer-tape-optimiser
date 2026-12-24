@@ -78,9 +78,14 @@ export function interpolate(
  * @returns Blue (low) over white to red (high).
  */
 export function heatColour(value: number, scale: number): string {
+	return `rgb(${heatRgb(value, scale).join()})`;
+}
+
+/** @returns {@link heatColour} as red, green and blue from 0 to 255. */
+export function heatRgb(value: number, scale: number): [number, number, number] {
 	const t = Math.max(-1, Math.min(1, value / scale));
 	const fade = Math.round(255 * (1 - Math.abs(t)));
-	return t < 0 ? `rgb(${fade},${fade},255)` : `rgb(255,${fade},${fade})`;
+	return t < 0 ? [fade, fade, 255] : [255, fade, fade];
 }
 
 /** Statistics of the map under a strip. */

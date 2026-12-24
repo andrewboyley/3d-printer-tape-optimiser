@@ -1,6 +1,6 @@
 /** @module Paints the bed map: heat map, rulers, strips and screw markers. */
 import type { Point, Rect } from '../../domain/types.ts';
-import { heatColour, interpolate, type HeightMap } from '../view-model/height-map.ts';
+import { heatRgb, interpolate, type HeightMap } from '../view-model/height-map.ts';
 import {
 	canvasRect,
 	MAP_MARGIN,
@@ -32,7 +32,6 @@ export interface BedScene {
 }
 
 const CELL = 2;
-const CELL_OVERLAP = 0.6;
 const FADED_STRIP = 0.3;
 const PLACED_FILL = 0.3;
 const PLANNED_FILL = 0.45;
@@ -64,21 +63,34 @@ export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): Pai
 
 function drawHeatMap(context: CanvasRenderingContext2D, { layout, map }: BedScene): void {
 	if (!map) return;
-	// Never finer than 2 screen px, or a big bed takes seconds to paint.
-	const cell = Math.max(CELL, Math.ceil(CELL / layout.scale));
-	const size = cell * layout.scale + CELL_OVERLAP;
-	for (let y = 0; y < layout.bedDepth; y += cell)
-		for (let x = 0; x < layout.bedWidth; x += cell) {
-			const value = interpolate(map, x + cell / 2, y + cell / 2);
-			if (value === null) continue;
-			context.fillStyle = heatColour(value, map.scale);
-			context.fillRect(...toCanvas(layout, [x, y + cell]), size, size);
-		}
+	drawColours(context, layout, map);
 	context.fillStyle = '#000';
 	for (const point of map.grid.points) {
 		const [x, y] = toCanvas(layout, point);
 		context.fillRect(x - 1, y - 1, 2, 2);
 	}
+}
+
+/** One pixel per cell, scaled up: thousands of fills would hold up every click. */
+function drawColours(context: CanvasRenderingContext2D, layout: MapLayout, map: HeightMap): void {
+	// Never finer than 2 screen px, or a big bed takes seconds to paint.
+	const cell = Math.max(CELL, Math.ceil(CELL / layout.scale));
+	const columns = Math.ceil(layout.bedWidth / cell);
+	const rows = Math.ceil(layout.bedDepth / cell);
+	const image = new ImageData(columns, rows);
+	for (let row = 0; row < rows; row++)
+		for (let column = 0; column < columns; column++) {
+			const value = interpolate(map, (column + 0.5) * cell, (row + 0.5) * cell);
+			if (value === null) continue;
+			const at = ((rows - 1 - row) * columns + column) * 4;
+			image.data.set([...heatRgb(value, map.scale), 255], at);
+		}
+	const layer = Object.assign(document.createElement('canvas'), { width: columns, height: rows });
+	layer.getContext('2d')!.putImageData(image, 0, 0);
+	const [left, top] = toCanvas(layout, [0, rows * cell]);
+	context.imageSmoothingEnabled = false;
+	context.drawImage(layer, left, top, columns * cell * layout.scale, rows * cell * layout.scale);
+	context.imageSmoothingEnabled = true;
 }
 
 function drawFrame(context: CanvasRenderingContext2D, scene: BedScene): void {

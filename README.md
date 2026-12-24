@@ -137,9 +137,9 @@ own network: a page opened over HTTPS may not connect to `ws://`.
 
 ## Screenshots
 
-| Height map and strips                                       | Plan                                                                 |
-| ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| ![Selected strip with its distances](docs/assets/strip.png) | ![Predicted height map after the planned tape](docs/assets/plan.png) |
+| Height map and strips                                       | Plan                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Selected strip with its distances](docs/assets/strip.png) | ![Predicted height map with all the tape on](docs/assets/plan.png) |
 
 | Before and after                                                     | Phone                                                                   |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -155,7 +155,7 @@ flowchart LR
   P -.->|optional| C[Line scan across strip 1]
   C -.-> T
   T --> V[Verify: measure again]
-  V -->|fit h and ℓ, re-plan| D
+  V -->|fit h and ℓ, plan again| D
 ```
 
 The figures use a simulated bed. The formulas and the fine print are in
@@ -227,7 +227,7 @@ easily misled by probe noise.
 
 ### Verify
 
-Measure again, compare with the prediction, and re-plan.
+Measure again and compare with the prediction. The app plans by itself from the new measurement.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/verify-dark.svg">

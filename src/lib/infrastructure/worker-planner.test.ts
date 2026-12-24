@@ -32,7 +32,7 @@ describe('WorkerPlanner', () => {
 	it('fails when the worker does, and starts another next time', async () => {
 		const { workers, planner } = fakeWorkers();
 		const answer = planner.plan(request);
-		workers[0].onerror!({} as ErrorEvent);
+		workers[0].onerror!(new Event('error') as ErrorEvent);
 		await expect(answer).rejects.toThrow('planning worker failed');
 		expect(workers[0].terminated).toBe(true);
 		void planner.plan(request);

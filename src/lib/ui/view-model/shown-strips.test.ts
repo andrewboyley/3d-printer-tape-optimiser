@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shownGroups } from './shown-strips.ts';
+import { greyPlanned, shownGroups } from './shown-strips.ts';
 import { groupStrips } from './strips.ts';
 
 const piece = (number: number) => ({
@@ -29,5 +29,12 @@ describe('the strips each view shows', () => {
 	it('also shows a hidden strip that is selected or pointed at', () => {
 		expect(labels(groups.planned[2].key, null)).toEqual(['2', '4', '✓1']);
 		expect(labels(null, groups.planned[1].key)).toEqual(['2', '3', '✓1']);
+	});
+
+	it('greys the planned strips of an outdated plan and leaves placed ones alone', () => {
+		const { planned, placed, all } = greyPlanned(groups);
+		expect(new Set(planned.map((group) => group.colour))).toEqual(new Set(['#888']));
+		expect(placed).toEqual(groups.placed);
+		expect(all.map((group) => group.key)).toEqual(groups.all.map((group) => group.key));
 	});
 });

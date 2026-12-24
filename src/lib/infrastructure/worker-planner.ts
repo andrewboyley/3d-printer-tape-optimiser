@@ -22,7 +22,11 @@ export class WorkerPlanner implements PlannerPort {
 				reject(new Error('the planning worker failed'));
 			};
 			worker.onmessage = ({ data }: MessageEvent<Plan>) => resolve(data);
-			worker.onerror = fail;
+			worker.onerror = (event) => {
+				// Handled here, so it must not also count as an error of the page.
+				event.preventDefault();
+				fail();
+			};
 			worker.onmessageerror = fail;
 			worker.postMessage(request);
 		});

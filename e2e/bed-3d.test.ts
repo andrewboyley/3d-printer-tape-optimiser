@@ -66,9 +66,11 @@ test('switches to 3D and back, and shows what each mode shows', async ({ page })
 	await expect(surface).toHaveAttribute('data-surface', /[1-9]\d+/);
 	// Planned strips float above what they cross; the placed one lies in the surface.
 	await expect(surface).toHaveAttribute('data-levels', '✓1:0,2:1,3:2,4:1');
-	await option(page, 'Tape only').check();
-	await expect(surface).toHaveAttribute('data-mode', 'tape');
-	await expect(surface).toHaveAttribute('data-levels', '✓1:0,2:1,3:2,4:1');
+	await option(page, 'With placed tape').check();
+	await expect(surface).toHaveAttribute('data-mode', 'placed');
+	// Only the next strip to place beside the placed one.
+	await expect(surface).toHaveAttribute('data-levels', '✓1:0,2:1');
+	await expect(surface).toHaveAttribute('data-next', '2');
 	await option(page, '2D').check();
 	await expect(page.locator('#bed')).toBeVisible();
 	await expect(surface).toHaveCount(0);
@@ -79,11 +81,13 @@ test('predicted heights already include the planned strips, which then lie flat'
 }) => {
 	await page.locator('#bMeshExample').click();
 	await page.locator('#bMeshRead').click();
+	await expect(option(page, 'With all tape')).toBeChecked();
+	await option(page, 'Measured now').check();
 	await show3d(page);
 	const surface = canvas(page);
 	const factor = (await surface.getAttribute('data-factor'))!;
 	await expect(surface).toHaveAttribute('data-levels', /^1:1,/);
-	await option(page, 'Predicted after planned tape').check();
+	await option(page, 'With all tape').check();
 	await expect(surface).toHaveAttribute('data-levels', /^(\d+( ×\d+)?:0(\+0)*(,|$))+$/);
 	await expect(surface).toHaveAttribute('data-factor', factor);
 });

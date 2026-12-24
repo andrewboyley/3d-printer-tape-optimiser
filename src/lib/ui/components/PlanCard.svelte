@@ -135,7 +135,7 @@
 			/>
 		</details>
 	</details>
-	<div id="planStats">
+	<div id="planStats" class={[app.outdated && 'outdated']}>
 		{#if summary}
 			<div class="stats">
 				Flatness now (plane removed{tilt ? ', tilt allowed' : ''}):

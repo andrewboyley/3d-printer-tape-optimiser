@@ -6,6 +6,8 @@ import type { AppContext } from '../../application/context.ts';
 import { plannedGrid } from '../../application/measure-grid.ts';
 import { printerReadiness } from '../../application/guards.ts';
 import type { MeasurementControl } from '../../application/probe-points.ts';
+import { planDue } from '../../domain/session/fitting.ts';
+import { greyPlanned } from '../view-model/shown-strips.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
 import { progressOf, type Progress } from '../view-model/steps.ts';
@@ -25,7 +27,12 @@ export class AppState {
 	reach = $state.raw() as ReturnType<typeof currentReach>;
 	/** How many points a grid measurement would probe. */
 	gridPoints = $state(0);
-	groups = $derived.by(() => groupStrips(this.session.placed, this.session.planned));
+	/** Set while the planned strips shown are those of a plan that is about to be replaced. */
+	outdated = $derived(this.session?.planned.length > 0 && planDue(this.session));
+	groups = $derived.by(() => {
+		const groups = groupStrips(this.session.placed, this.session.planned);
+		return this.outdated ? greyPlanned(groups) : groups;
+	});
 	/** Counts fresh starts, so that half-filled inputs are thrown away. */
 	restarts = $state(0);
 	/** Status line of a running measurement, `''` when there is none. */
