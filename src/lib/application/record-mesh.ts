@@ -76,11 +76,10 @@ export function recordMesh(context: AppContext, reading: MeshReading): void {
  *
  * @param context - Dependencies.
  * @param reading - The mesh about to be recorded.
- * @param holder - Who still has it, for the message.
  * @throws {@link MeasurementError} If the latest measurement has the same points, heights and
  * temperature.
  */
-export function requireNewMesh(context: AppContext, reading: MeshReading, holder: string): void {
+export function requireNewMesh(context: AppContext, reading: MeshReading): void {
 	const last = context.store.state.measurements.at(-1);
 	const { grid, heights } = toGrid(context, reading);
 	const same =
@@ -89,7 +88,7 @@ export function requireNewMesh(context: AppContext, reading: MeshReading, holder
 		heights.every((height, i) => Math.abs(height - last.heights[i]) < SAME_HEIGHT);
 	if (!same) return;
 	throw new MeasurementError(
-		`Already recorded here: ${holder} the same mesh (${grid.columns}×${grid.rows}, ${clockTime(last.takenAt)}). Run a new one to update it.`
+		`Already recorded: this is the mesh measured at ${clockTime(last.takenAt)} (${grid.columns}×${grid.rows}). Run a new one to update it.`
 	);
 }
 

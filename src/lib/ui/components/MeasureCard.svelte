@@ -22,6 +22,7 @@
 	import StepCard from './StepCard.svelte';
 
 	const { app } = useUi();
+	let box = $state<MeshInput>();
 	const { printerControl } = app.capabilities;
 	const estimate = $derived(gridEstimate(app.gridPoints, app.session.settings));
 	/** One dialog for everything, including what the new measurement replaces. */
@@ -129,8 +130,8 @@
 				Use a mesh you already have<span class="sum">paste, file or Klipper’s</span>
 			</summary>
 			<CommandGroup others={meshFile}>
-				<KlipperMesh />
-				{#key app.restarts}<MeshInput />{/key}
+				<KlipperMesh onload={(mesh) => box?.load(mesh)} />
+				{#key app.restarts}<MeshInput bind:this={box} />{/key}
 			</CommandGroup>
 		</details>
 		<details class="sub">

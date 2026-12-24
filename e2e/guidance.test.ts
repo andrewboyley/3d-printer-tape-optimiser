@@ -86,10 +86,10 @@ test('a Klipper mesh is imported at the confirmed temperature', async ({ page, p
 	await page.goto('/');
 	await connect(page, printer);
 	await expect(page.locator('#coldHint')).toContainText('Heating is off');
-	await expect(page.locator('#bMesh')).toBeDisabled();
 	await openDetails(page.locator('#ownMesh'));
-	await page.locator('#klipperTemp').fill('55');
 	await page.locator('#bMesh').click();
+	await expect(read(page)).toBeDisabled();
+	await temperature(page).fill('55');
+	await read(page).click();
 	await expect(rows(page)).toContainText('55');
-	await expect(page.locator('#klipperTemp')).toHaveValue('55');
 });

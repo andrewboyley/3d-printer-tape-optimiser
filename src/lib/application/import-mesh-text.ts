@@ -145,7 +145,7 @@ export function importMesh(
 		bedTemperature: preview.missing.includes('bedTemperature') ? answers.bedTemperature! : 0,
 		source: `mesh ${name}${answers.source ? ` (file ${answers.source})` : ''}`
 	};
-	requireNewMesh(context, reading, 'the text holds');
+	requireNewMesh(context, reading);
 	recordMesh(context, reading);
 }
 

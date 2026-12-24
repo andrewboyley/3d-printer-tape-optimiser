@@ -1,4 +1,5 @@
-/** @module Use cases: take the bed mesh Klipper has, or have it probe a new one. */
+/** @module Use cases: read the bed mesh Klipper has, or have it probe a new one. */
+import { parseMeshText } from '../domain/mesh-text.ts';
 import type { Point } from '../domain/types.ts';
 import type { AppContext } from './context.ts';
 import { MeasurementError } from './errors.ts';
@@ -8,37 +9,47 @@ import { probingTemperature } from './measure-grid.ts';
 import { measurePrepared, type CommandControl } from './prepare.ts';
 import type { KlipperBedMesh } from './ports/printer-port.ts';
 import { liftNozzle } from './probe-points.ts';
-import { recordMesh, requireNewMesh, temperatureBlocker, type MeshReading } from './record-mesh.ts';
+import { recordMesh, usableMatrix, type MeshReading } from './record-mesh.ts';
 
 const CALIBRATE_TIMEOUT_MS = 30 * 60_000;
 
 /**
- * Records `bed_mesh.probed_matrix` like a probed grid. No motion, so homing is not needed.
+ * The loaded mesh or a saved profile as text for {@link previewMesh}, with Klipper's heights and
+ * positions unchanged. Sends no G-code and records nothing: a mesh does not say how hot the bed was.
  *
  * @param context - Dependencies.
- * @param bedTemperature - How hot the bed was when Klipper probed it, which Klipper does not keep.
+ * @param saved - The saved profile wanted; the loaded mesh without it.
  * @throws {@link NotReadyError} If the printer is not ready.
- * @throws {@link MeasurementError} For an impossible temperature, or without a loaded mesh of at
- * least 3×3 finite values.
+ * @throws {@link MeasurementError} Without such a mesh of at least 3×3 finite values.
+ * @throws {@link MeshFileError} Without usable positions.
  */
-export async function importKlipperMesh(
-	context: AppContext,
-	bedTemperature: number,
-	saved?: string
-): Promise<void> {
+export async function readKlipperMeshText(context: AppContext, saved?: string): Promise<string> {
 	requirePrinterReady(context);
-	const wrong = temperatureBlocker(bedTemperature);
-	if (wrong) throw new MeasurementError(wrong);
 	const mesh = await context.activity.run(() => readMesh(context));
 	let reading: MeshReading;
-	if (!saved) reading = loadedReading(mesh, bedTemperature);
+	// The temperature is not part of the text.
+	if (!saved) reading = loadedReading(mesh, 0);
 	else {
 		const profile = klipperMeshes(context, mesh).find((one) => one.saved === saved);
 		if (!profile) throw new MeasurementError(`The saved mesh “${saved}” is gone or unusable`);
-		reading = toReading(profile, profile.name, bedTemperature);
+		reading = toReading(profile, profile.name, 0);
 	}
-	requireNewMesh(context, reading, 'Klipper still has');
-	recordMesh(context, reading);
+	const text = meshText(reading);
+	parseMeshText(text);
+	return text;
+}
+
+/** Klipper's own field names, one row of the matrix to a line. */
+function meshText({ profile, meshMin, meshMax, matrix }: MeshReading): string {
+	const rows = usableMatrix(matrix).map((row) => `\t\t${JSON.stringify(row)}`);
+	return `{
+\t"profile_name": ${JSON.stringify(profile)},
+\t"mesh_min": ${JSON.stringify(meshMin)},
+\t"mesh_max": ${JSON.stringify(meshMax)},
+\t"probed_matrix": [
+${rows.join(',\n')}
+\t]
+}`;
 }
 
 /**

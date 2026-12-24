@@ -3,6 +3,7 @@
 	whatever the text does not say (area, row order) before recording it. No props.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import {
 		importMesh,
 		missingAnswers,
@@ -20,6 +21,9 @@
 	import ProbedTemperature from './ProbedTemperature.svelte';
 
 	const { app } = useUi();
+	let box: HTMLDivElement;
+	/** Set while the box holds a mesh just read from the printer, unedited. */
+	let fromKlipper = $state(false);
 	const FIELDS = ['Min X', 'Min Y', 'Max X', 'Max Y'];
 
 	let text = $state('');
@@ -47,7 +51,8 @@
 	const area = $derived(FIELDS.map((_, i) => (i in typed ? typed[i] : defaults[i])));
 	const temperature = $derived(
 		typedTemperature === undefined
-			? read.preview?.defaultBedTemperature
+			? (read.preview?.defaultBedTemperature ??
+					(fromKlipper ? app.status.bedTarget || undefined : undefined))
 			: (typedTemperature ?? undefined)
 	);
 	const answers = $derived.by((): MeshAnswers => {
@@ -72,6 +77,19 @@
 		typed = {};
 		typedTemperature = undefined;
 		outcome = undefined;
+		fromKlipper = false;
+	}
+
+	/** Puts Klipper's mesh into the box and shows what there is left to do. */
+	export async function load(mesh: string) {
+		changed();
+		text = mesh;
+		fromKlipper = true;
+		await tick();
+		box.scrollIntoView();
+		const ask = box.querySelector<HTMLInputElement>('#meshTemp');
+		const next = ask && !ask.value ? ask : box.querySelector<HTMLButtonElement>('#bMeshRead');
+		next?.focus({ preventScroll: true });
 	}
 
 	async function openFile() {
@@ -110,7 +128,7 @@
 	}
 </script>
 
-<div class="meshInput">
+<div class="meshInput" bind:this={box}>
 	<label for="meshText">Paste your bed mesh</label>
 	<InfoTip label="About bed meshes">
 		No connection needed. Probe with nothing on the bed, then copy the whole answer:
@@ -220,6 +238,7 @@
 <style>
 	.meshInput {
 		margin: 8px 0;
+		scroll-margin-top: var(--bar, 56px);
 	}
 	label[for='meshText'] {
 		font-weight: bold;

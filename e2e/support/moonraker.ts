@@ -186,6 +186,11 @@ export class FakeMoonraker {
 		};
 	}
 
+	/** The meshes go without a word to the app, as between two status updates. */
+	forgetBedMesh(): void {
+		this.status.bed_mesh = { ...this.status.bed_mesh, profiles: {}, probed_matrix: [[]] };
+	}
+
 	shutdown(message: string): void {
 		this.status.webhooks = { state: 'shutdown', state_message: message };
 		this.status.heater_bed.target = 0;

@@ -1,13 +1,13 @@
 import { OutOfReachError } from '../domain/errors.ts';
 import { describe, expect, it } from 'vitest';
 import { MeasurementError, NotReadyError } from './errors.ts';
-import { importKlipperMesh } from './import-klipper-mesh.ts';
+import { readKlipperMeshText } from './import-klipper-mesh.ts';
 import { measureGrid } from './measure-grid.ts';
 import { placeStrip, unplaceStrip } from './pieces.ts';
 import { startSequence } from './prepare.ts';
 import { probePoints } from './probe-points.ts';
 import { updateSettings } from './session-files.ts';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, useKlipperMesh } from './testing/harness.ts';
 
 const FLAT_MESH = {
 	profile_name: 't',
@@ -37,7 +37,7 @@ describe('guards', () => {
 		const { context, printer } = createHarness();
 		printer.disconnect();
 		await expect(measureGrid(context)).rejects.toThrow('Not connected');
-		await expect(importKlipperMesh(context, 60)).rejects.toThrow(NotReadyError);
+		await expect(readKlipperMeshText(context)).rejects.toThrow(NotReadyError);
 	});
 
 	it('allows only one command at a time and no edits meanwhile', async () => {
@@ -147,7 +147,7 @@ describe('a grid the probe cannot reach', () => {
 	});
 });
 
-describe('importKlipperMesh', () => {
+describe('a Klipper mesh', () => {
 	const meshHarness = () => {
 		const harness = createHarness();
 		harness.printer.objects = { bed_mesh: FLAT_MESH };
@@ -157,7 +157,7 @@ describe('importKlipperMesh', () => {
 	it('records the mesh like a grid, without needing homing', async () => {
 		const { context, printer } = meshHarness();
 		printer.currentStatus.homedAxes = '';
-		await importKlipperMesh(context, 60);
+		await useKlipperMesh(context, 60);
 		await context.planning.settled();
 		const [measurement] = context.store.state.measurements;
 		expect(measurement).toMatchObject({ columns: 3, rows: 3, source: 'mesh t', x0: 10, x1: 200 });
@@ -168,10 +168,10 @@ describe('importKlipperMesh', () => {
 
 	it('shares the temperature rule with the probed grid', async () => {
 		const { context, log } = meshHarness();
-		await importKlipperMesh(context, 0);
+		await useKlipperMesh(context, 0);
 		await context.planning.settled();
 		placeStrip(context, context.store.state.planned[0].id);
-		await importKlipperMesh(context, 60);
+		await useKlipperMesh(context, 60);
 		await context.planning.settled();
 		expect(context.store.state.rounds).toEqual([]);
 		expect(log.join()).toContain('Temperature differs');
@@ -181,10 +181,10 @@ describe('importKlipperMesh', () => {
 	it('records the temperature entered, not the heater target now', async () => {
 		const { context, printer } = meshHarness();
 		printer.currentStatus.bedTarget = 100;
-		await importKlipperMesh(context, 55);
+		await useKlipperMesh(context, 55);
 		await context.planning.settled();
 		expect(context.store.state.measurements[0].bedTemperature).toBe(55);
-		await expect(importKlipperMesh(context, NaN)).rejects.toThrow('from 0 to 150');
+		await expect(useKlipperMesh(context, NaN)).rejects.toThrow('from 0 to 150');
 		expect(context.store.state.measurements).toHaveLength(1);
 	});
 
@@ -206,7 +206,7 @@ describe('importKlipperMesh', () => {
 	])('rejects %o', async (mesh, message) => {
 		const { context, printer } = createHarness();
 		printer.objects = { bed_mesh: mesh };
-		await expect(importKlipperMesh(context, 60)).rejects.toThrow(message);
+		await expect(useKlipperMesh(context, 60)).rejects.toThrow(message);
 		expect(context.store.state.measurements).toEqual([]);
 	});
 });

@@ -1,20 +1,16 @@
 <!--
-	@component Records a mesh Klipper already has: the loaded one or a saved profile. Says which mesh it
-	is before, what was recorded after, and why it cannot be used. No props.
+	@component Loads a mesh Klipper already has, the loaded one or a saved profile, into the paste box.
+	Says which mesh it is, and why it cannot be used. Props: `onload`, given the mesh as text.
 -->
 <script lang="ts">
-	import { importKlipperMesh } from '../../application/import-klipper-mesh.ts';
+	import { readKlipperMeshText } from '../../application/import-klipper-mesh.ts';
 	import { klipperMeshes, type KlipperMesh } from '../../application/klipper-meshes.ts';
-	import { suggestedBedTemperature, temperatureBlocker } from '../../application/record-mesh.ts';
-	import { switchLosesData } from '../../domain/session/state.ts';
-	import type { Outcome } from '../state/app-state.svelte.ts';
 	import { useUi } from '../state/ui.ts';
 	import { coverageWarning, meshDescription } from '../view-model/klipper-mesh.ts';
-	import { exampleSwitchQuestion } from '../view-model/summaries.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
-	import ProbedTemperature from './ProbedTemperature.svelte';
 
+	let { onload }: { onload: (text: string) => void } = $props();
 	const { app } = useUi();
 	// The same object until Klipper reports a change, so temperature updates cost nothing here.
 	const bedMesh = $derived(app.status.bedMesh);
@@ -27,18 +23,10 @@
 	let chosen = $state('');
 	const mesh = $derived(meshes.find((one) => key(one) === chosen) ?? meshes[0]);
 
-	/** `undefined` while untouched, so that the suggestion shows. */
-	let typedTemperature = $state<number | null>();
-	const temperature = $derived(
-		typedTemperature === undefined
-			? (suggestedBedTemperature(app.session) ?? (app.status.bedTarget || undefined))
-			: (typedTemperature ?? undefined)
-	);
-	let outcome = $state.raw<Outcome>();
+	let failure = $state('');
 	$effect(() => {
 		void app.restarts;
-		typedTemperature = undefined;
-		outcome = undefined;
+		failure = '';
 	});
 
 	const missing = $derived(
@@ -48,26 +36,31 @@
 				? 'Klipper has no usable mesh, loaded or saved. Probe one above, or run BED_MESH_CALIBRATE and SAVE_CONFIG'
 				: 'the printer config has no [bed_mesh] section'
 	);
-	const unavailable = $derived(app.blockers.mesh || missing);
-	const why = $derived(unavailable || temperatureBlocker(temperature));
+	const why = $derived(app.blockers.mesh || missing);
 
-	async function record() {
-		if (switchLosesData(app.session, false) && !confirm(exampleSwitchQuestion(app.session, false)))
-			return;
+	async function load() {
 		const saved = mesh.loaded ? undefined : mesh.saved;
-		outcome = await app.record((context) => importKlipperMesh(context, temperature!, saved), {
-			doing: 'Reading the mesh from the printer…'
-		});
-		if (!outcome.failed) typedTemperature = undefined;
+		failure = '';
+		await app.run(
+			async (context) => {
+				try {
+					onload(await readKlipperMeshText(context, saved));
+				} catch (error) {
+					failure = (error as Error).message;
+					throw error;
+				}
+			},
+			{ doing: 'Reading the mesh from the printer…' }
+		);
 	}
 </script>
 
 {#if !app.blockers.mesh && meshes.length > 1}
-	<label title="Which of Klipper's meshes to record">
+	<label title="Which of Klipper's meshes to load">
 		Mesh
 		<select
 			id="klipperMesh"
-			title="Which of Klipper's meshes to record"
+			title="Which of Klipper's meshes to load"
 			value={key(mesh)}
 			onchange={(event) => (chosen = event.currentTarget.value)}
 		>
@@ -80,33 +73,28 @@
 {#if !app.blockers.mesh && mesh}
 	<div id="klipperMeshInfo">{meshDescription(mesh)}</div>
 	<div class="warn" role="status">{coverageWarning(mesh, app.reach)}</div>
-	<ProbedTemperature
-		id="klipperTemp"
-		value={temperature}
-		oninput={(value) => (typedTemperature = value)}
-	/>
 {/if}
 <!-- The ⓘ stays beside the button; on a line of its own it would cover it. -->
 <div class="withTip">
 	<CommandButton
 		id="bMesh"
 		{why}
-		hint="Records a mesh Klipper already has as a measurement, without probing"
-		onclick={record}
+		hint="Puts a mesh Klipper already has into the box below; nothing is probed or recorded"
+		onclick={load}
 	>
-		{mesh && !mesh.loaded ? 'Use this saved mesh' : 'Use Klipper’s current bed mesh'}
+		{mesh && !mesh.loaded
+			? 'Load this saved mesh into the box'
+			: 'Load Klipper’s current mesh into the box'}
 	</CommandButton>
 	<InfoTip label="About mesh import">
 		“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh settings
-		and records the result. Here nothing is probed or sent: this records the loaded mesh or a saved profile.
-		Klipper loads no profile after a restart. Say how hot the bed was while it was probed; for before/after
-		fitting, use the same way both times.
+		and records the result. Here nothing is probed or sent: the loaded mesh or a saved profile is put
+		into the box below, where you say how hot the bed was while it was probed and press Read mesh. Klipper
+		loads no profile after a restart. For before/after fitting, use the same way both times.
 	</InfoTip>
 </div>
 <span id="meshWhy" class="muted">{why && `Unavailable: ${why}`}</span>
-<div id="klipperMeshOutcome" class={outcome?.failed ? 'warn' : 'ok'} role="status">
-	{outcome?.text}
-</div>
+<div id="meshLoadFailure" class="warn" role="status">{failure}</div>
 
 <style>
 	.withTip {

@@ -147,8 +147,8 @@
 				grid, 12 × 12 points unless you change it. <b>Measure grid</b> first does what is still
 				needed, after asking: restart the firmware, heat and soak (<b>Heat bed to</b> and
 				<b>Soak</b>, beside the button), home, level the gantry. It can also run Klipper’s bed mesh,
-				or use one it already has, loaded or saved as a profile. It never saves anything to the
-				printer config.
+				or load one it already has, loaded or saved as a profile, into the box below for you to
+				read. It never saves anything to the printer config.
 			</p>
 			<p class="tip">
 				<b>The bed stays hot</b> after a measurement, so that the next one can skip the soak.

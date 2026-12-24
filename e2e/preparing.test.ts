@@ -132,7 +132,7 @@ test('Klipper’s own mesh is probed and recorded at the bed temperature', async
 	await page.locator('#bMeshProbe').click();
 	// The app heated it, so it does not ask how hot the bed was.
 	await expect(rows(page)).toContainText('60');
-	await expect(page.locator('#klipperTemp')).toBeHidden();
+	await expect(page.locator('#meshTemp')).toHaveCount(0);
 	expect(dialogs[0]).toMatch(/home.*BED_MESH_CALIBRATE/is);
 	expect(printer.scripts).toEqual([
 		'M190 S60',
@@ -174,10 +174,12 @@ test('one temperature field, until a mesh you already have is asked about', asyn
 	await expect(page.locator('#meshText')).toBeHidden();
 
 	await openDetails(page.locator('#ownMesh'));
+	await expect(page.locator('#meshText')).toBeVisible();
+	await page.locator('#bMesh').click();
 	await expect(
 		page.getByLabel('How hot was the bed when this mesh was probed? (°C)')
 	).toBeVisible();
-	await expect(page.locator('#meshText')).toBeVisible();
+	await expect(fields.filter({ visible: true })).toHaveCount(2);
 });
 
 /** A saved profile as Klipper reports it: klippy/extras/bed_mesh.py, `ProfileManager`. */
@@ -196,7 +198,7 @@ async function openOwnMesh(page: Page, printer: FakeMoonraker) {
 	await openDetails(page.locator('#ownMesh'));
 }
 
-test('after a restart the saved mesh is used without a command, and confirmed by the button', async ({
+test('after a restart the saved mesh is loaded into the box, then read at the stated temperature', async ({
 	page,
 	printer,
 	dialogs
@@ -207,18 +209,52 @@ test('after a restart the saved mesh is used without a command, and confirmed by
 	await expect(about).toContainText('Saved mesh “default”');
 	await expect(about).toContainText('3×3');
 	await expect(page.locator('#klipperMesh')).toHaveCount(0);
-	await page.locator('#klipperTemp').fill('60');
-	await page.locator('#bMesh').click();
-	const outcome = page.locator('#klipperMeshOutcome');
-	await expect(outcome).toContainText(/Recorded mesh default: 3×3 points.*X 10.*at \d/);
-	await expect(outcome).toBeInViewport();
+	await page.locator('#meshText').fill('something else');
+	await page.getByRole('button', { name: 'Load this saved mesh into the box' }).click();
+
+	await expect(page.locator('#meshText')).toHaveValue(/"mesh_min": \[10,10\]/);
+	await expect(page.locator('#meshDetected')).toHaveText('Klipper bed mesh "default", 3×3 points');
+	await expect(page.locator('#meshTemp')).toBeFocused();
+	await expect(page.locator('#meshText')).toBeInViewport();
+	await expect(rows(page)).toHaveCount(0);
+
+	await page.locator('#meshTemp').fill('60');
+	await page.locator('#bMeshRead').click();
+	await expect(page.locator('#meshOutcome')).toContainText(
+		/Recorded mesh default: 3×3 points.*X 10.*at \d/
+	);
 	await expect(rows(page)).toHaveCount(1);
 	expect(printer.scripts).toEqual([]);
 
 	await page.locator('#bMesh').click();
-	await expect(outcome).toContainText('Run a new one to update it');
-	expect(dialogs.at(-1)).toContain('Already recorded here');
+	await page.locator('#bMeshRead').click();
+	await expect(page.locator('#meshOutcome')).toContainText('Run a new one to update it');
+	expect(dialogs.at(-1)).toContain('Already recorded');
 	await expect(rows(page)).toHaveCount(1);
+});
+
+test('the bed target is suggested for Klipper’s mesh, not for other text', async ({
+	page,
+	printer
+}) => {
+	printer.addBedMesh({ default: SAVED });
+	printer.update({ heater_bed: { target: 55 } });
+	await openOwnMesh(page, printer);
+	await page.locator('#bMesh').click();
+	await expect(page.locator('#meshTemp')).toHaveValue('55');
+	await page.locator('#meshText').fill('0 0.1 0\n0 0.2 0\n0 0.1 0');
+	await expect(page.locator('#meshTemp')).toHaveValue('');
+});
+
+test('a mesh that vanished is reported beside the load button', async ({ page, printer }) => {
+	printer.addBedMesh({ default: SAVED });
+	await openOwnMesh(page, printer);
+	await expect(page.locator('#bMesh')).toBeEnabled();
+	// Klipper no longer has it, and the page has not heard yet.
+	printer.forgetBedMesh();
+	await page.locator('#bMesh').click();
+	await expect(page.locator('#meshLoadFailure')).toContainText('default');
+	await expect(page.locator('#meshText')).toHaveValue('');
 });
 
 test('the choices follow Klipper, and say why there is nothing to use', async ({
@@ -231,7 +267,7 @@ test('the choices follow Klipper, and say why there is nothing to use', async ({
 	await expect(page.locator('#meshWhy')).toContainText('no usable mesh, loaded or saved');
 
 	printer.addBedMesh({ default: SAVED });
-	await expect(page.locator('#meshWhy')).toContainText('say how hot the bed was');
+	await expect(page.locator('#meshWhy')).toBeEmpty();
 	await expect(page.locator('#klipperMeshInfo')).toContainText('Saved mesh “default”');
 	printer.addBedMesh({ default: SAVED, pei: SAVED });
 	await page.locator('#klipperMesh').selectOption({ label: 'Saved: pei' });
