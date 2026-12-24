@@ -378,6 +378,20 @@ describe('the soak', () => {
 		expect(during).toBe('soak');
 	});
 
+	it('does not count if the bed was never reported hot while soaking', async () => {
+		const { context, printer, control } = setup({ homedAxes: '' });
+		const send = printer.sendGcode.bind(printer);
+		printer.sendGcode = async (script) => {
+			await send(script);
+			if (script.startsWith('M190')) printer.update({ bedTemperature: 20 });
+		};
+		const onProgress = (message: string) => {
+			if (message === 'Homing…') printer.update({ bedTemperature: 60 });
+		};
+		await measureGrid(context, control({ onProgress }));
+		expect(preparation(context).heat).toBe('soak');
+	});
+
 	it('is unknown to a freshly loaded page', () => {
 		const { context } = setup({ bedTarget: 60, bedTemperature: 60 });
 		expect(preparation(context).heat).toBe('soak');

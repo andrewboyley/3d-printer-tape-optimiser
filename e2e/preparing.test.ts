@@ -93,6 +93,7 @@ test('connecting and reconnecting to a shut down printer commands nothing', asyn
 	await page.reload();
 	await expect(page.locator('#klipperProblem')).toHaveText('MCU shutdown');
 	printer.drop()();
+	await expect(page.locator('#log')).toContainText('reconnected to');
 	await expect(page.locator('#klipperProblem')).toHaveText('MCU shutdown');
 	expect(printer.called(RESTART)).toBe(0);
 	expect(printer.scripts).toEqual([]);
