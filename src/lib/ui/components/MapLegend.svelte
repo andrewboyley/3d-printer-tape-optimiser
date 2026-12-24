@@ -18,7 +18,7 @@
 		/>
 	</li>
 	<li title="Levelling screws, numbered as in the screw table">
-		<span class="swatch screw">1</span>screw{#if starred}
+		<span class="swatch screw">1</span>screw {#if starred}
 			(★ <InfoTip
 				term="reference"
 				text="{TERMS.leaveScrew}. They are adjusted to match it."
