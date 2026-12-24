@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { screwEntryErrors } from '../../domain/screws.ts';
 	import { needsRulerCheck, referenceRow } from '../view-model/screw-rows.ts';
+	import { TERMS } from '../hints.ts';
 	import { useUi } from '../state/ui.ts';
 
 	let { index }: { index: number } = $props();
@@ -29,13 +30,7 @@
 	<td class="nowrap" title="Number of the screw on the map">
 		{index + 1}
 		{#if starred}
-			<span
-				role="img"
-				aria-label="reference"
-				title="Leave this one: turning the others takes the least work"
-			>
-				★
-			</span>
+			<span role="img" aria-label="reference" title={TERMS.leaveScrew}> ★ </span>
 		{/if}
 	</td>
 	{#each FIELDS as [field, label, hint] (field)}

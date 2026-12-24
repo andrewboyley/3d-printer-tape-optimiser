@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { formatHeight } from '../../domain/format.ts';
+	import { TERMS } from '../hints.ts';
 	import InfoTip from './InfoTip.svelte';
 
 	let { scale, starred = false }: { scale: number | null; starred?: boolean } = $props();
@@ -20,7 +21,7 @@
 		<span class="swatch screw">1</span>screw{#if starred}
 			(★ <InfoTip
 				term="reference"
-				text="Leave this one: turning the others takes the least work. They are adjusted to match it."
+				text="{TERMS.leaveScrew}. They are adjusted to match it."
 			/>){/if}
 	</li>
 	<li title="A strip still to be stuck on, numbered in the order to place them">

@@ -14,6 +14,7 @@ import {
 } from '../../domain/session/state.ts';
 import { MIN_SCREWS_FOR_TILT } from '../../domain/screws.ts';
 import { predictedRise } from '../../domain/tape-model.ts';
+import { TERMS } from '../hints.ts';
 
 /** Less tilt than this over the measured area, in mm, is not worth a message. */
 const TILT_WORTH_SAYING = 0.02;
@@ -92,7 +93,7 @@ export function screwTweaks(state: SessionState): string[] {
 	if (!tiltAssumed(state)) return [];
 	return (screwPlan(state) ?? []).map(({ name, rise, direction, degrees, reference }) =>
 		reference
-			? `${name} ★ Leave this one: turning the others takes the least work`
+			? `${name} ★ ${TERMS.leaveScrew}`
 			: `${name}: ${rise > 0 ? 'raise' : 'lower'} ${formatHeight(Math.abs(rise))} mm = ${direction} from above, ${degrees}°`
 	);
 }
