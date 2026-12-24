@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { importKlipperMesh } from './import-klipper-mesh.ts';
 import { measureGrid } from './measure-grid.ts';
-import { placeStrip, planTape, unplaceStrip } from './pieces.ts';
+import { placeStrip, unplaceStrip } from './pieces.ts';
 import { startSequence } from './prepare.ts';
 import { probePoints } from './probe-points.ts';
 import { updateSettings } from './session-files.ts';
@@ -46,13 +46,8 @@ describe('guards', () => {
 		await expect(measureGrid(context)).rejects.toThrow('Busy');
 		expect(() => placeStrip(context, 1)).toThrow(NotReadyError);
 		expect(() => unplaceStrip(context, 1)).toThrow(NotReadyError);
-		expect(() => planTape(context)).toThrow(NotReadyError);
 		await running;
 		expect(context.activity.isBusy).toBe(false);
-	});
-
-	it('plans only after a measurement', () => {
-		expect(() => planTape(createHarness().context)).toThrow('Measure the bed first');
 	});
 });
 
@@ -62,6 +57,7 @@ describe('measureGrid', () => {
 		clock.advance(1234);
 		const progress: string[] = [];
 		await measureGrid(context, { onProgress: (message) => progress.push(message) });
+		await context.planning.settled();
 		const [measurement] = context.store.state.measurements;
 		expect(measurement.heights).toHaveLength(144);
 		expect(measurement.takenAt).toBe(1234);
@@ -113,6 +109,7 @@ describe('measureGrid', () => {
 		const { context, printer } = createHarness();
 		updateSettings(context, { measureTemperature: 60, soakSeconds: 2 });
 		await measureGrid(context);
+		await context.planning.settled();
 		expect(printer.sentScripts.slice(0, 2)).toEqual(['M190 S60', 'G4 P2000']);
 		expect(printer.sentScripts.at(-1)).toBe('G1 Z10 F900');
 		expect(context.store.state.measurements[0].bedTemperature).toBe(60);
@@ -161,6 +158,7 @@ describe('importKlipperMesh', () => {
 		const { context, printer } = meshHarness();
 		printer.currentStatus.homedAxes = '';
 		await importKlipperMesh(context, 60);
+		await context.planning.settled();
 		const [measurement] = context.store.state.measurements;
 		expect(measurement).toMatchObject({ columns: 3, rows: 3, source: 'mesh t', x0: 10, x1: 200 });
 		expect(measurement.points[4]).toEqual([105, 105]);
@@ -171,8 +169,10 @@ describe('importKlipperMesh', () => {
 	it('shares the temperature rule with the probed grid', async () => {
 		const { context, log } = meshHarness();
 		await importKlipperMesh(context, 0);
+		await context.planning.settled();
 		placeStrip(context, context.store.state.planned[0].id);
 		await importKlipperMesh(context, 60);
+		await context.planning.settled();
 		expect(context.store.state.rounds).toEqual([]);
 		expect(log.join()).toContain('Temperature differs');
 		expect(context.store.state.placed[0].pending).toBe(false);
@@ -182,6 +182,7 @@ describe('importKlipperMesh', () => {
 		const { context, printer } = meshHarness();
 		printer.currentStatus.bedTarget = 100;
 		await importKlipperMesh(context, 55);
+		await context.planning.settled();
 		expect(context.store.state.measurements[0].bedTemperature).toBe(55);
 		await expect(importKlipperMesh(context, NaN)).rejects.toThrow('from 0 to 150');
 		expect(context.store.state.measurements).toHaveLength(1);
@@ -214,6 +215,7 @@ describe('unplaceStrip', () => {
 	it('puts a strip marked by mistake back where it was in the plan', async () => {
 		const { context } = createHarness();
 		await measureGrid(context);
+		await context.planning.settled();
 		const before = context.store.state.planned;
 		placeStrip(context, before[0].id);
 		unplaceStrip(context, before[0].id);
@@ -224,9 +226,11 @@ describe('unplaceStrip', () => {
 	it('leaves a measured strip alone', async () => {
 		const { context } = createHarness();
 		await measureGrid(context);
+		await context.planning.settled();
 		const { id } = context.store.state.planned[0];
 		placeStrip(context, id);
 		await measureGrid(context);
+		await context.planning.settled();
 		const state = context.store.state;
 		unplaceStrip(context, id);
 		expect(context.store.state).toEqual(state);

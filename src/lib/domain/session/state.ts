@@ -44,6 +44,10 @@ export interface PlanSummary {
 	candidateCount: number;
 	/** The plan settings it was made with; not in files of the original planner. */
 	inputs?: Partial<Settings>;
+	/** The tape model and strips it was made with, see `planBasis`; likewise not in those files. */
+	basis?: string;
+	/** Ids of the pieces that were on the bed when it was made; likewise. */
+	stuck?: number[];
 }
 
 /** The whole saved state. Treat it as immutable: transitions return a new one. */

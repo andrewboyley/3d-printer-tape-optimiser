@@ -5,7 +5,7 @@ import { effectiveHeights, planeFreedomOf, type SessionState } from '../../domai
 import type { Rect } from '../../domain/types.ts';
 
 /** What the map can show. */
-export type MapMode = 'measured' | 'planned' | 'tape';
+export type MapMode = 'measured' | 'placed' | 'planned';
 
 /** Heights on a grid, as drawn. */
 export interface HeightMap {
@@ -13,6 +13,8 @@ export interface HeightMap {
 	/** Plane removed, row by row. */
 	values: number[];
 	what: 'height' | 'predicted';
+	/** Whether the heights include the planned strips. */
+	planned: boolean;
 	/** Height at which the colours saturate. */
 	scale: number;
 }
@@ -22,13 +24,14 @@ const SAMPLES_PER_SIDE = 7;
 
 /**
  * @param state - Session.
- * @param mode - Chosen view.
+ * @param mode - Chosen view: what was measured, that with the tape placed since, or with all tape.
  * @returns The map to draw, or `null` without a measurement.
  */
 export function heightMapOf(state: SessionState, mode: MapMode): HeightMap | null {
 	const latest = state.measurements.at(-1);
-	const heights = effectiveHeights(state);
-	if (!latest || !heights) return null;
+	if (!latest) return null;
+	const heights = mode === 'measured' ? latest.heights : effectiveHeights(state)!;
+	const modelled = mode !== 'measured' && state.placed.some((piece) => piece.pending);
 	const predicted = mode === 'planned' ? state.planSummary?.residual : undefined;
 	const values =
 		predicted ?? Array.from(planeResidual(latest.points, heights, planeFreedomOf(state.settings)));
@@ -36,7 +39,8 @@ export function heightMapOf(state: SessionState, mode: MapMode): HeightMap | nul
 	return {
 		grid: latest,
 		values,
-		what: predicted ? 'predicted' : 'height',
+		what: predicted || modelled ? 'predicted' : 'height',
+		planned: !!predicted,
 		scale: Math.max(MIN_SCALE, -min, max)
 	};
 }
@@ -74,9 +78,14 @@ export function interpolate(
  * @returns Blue (low) over white to red (high).
  */
 export function heatColour(value: number, scale: number): string {
+	return `rgb(${heatRgb(value, scale).join()})`;
+}
+
+/** @returns {@link heatColour} as red, green and blue from 0 to 255. */
+export function heatRgb(value: number, scale: number): [number, number, number] {
 	const t = Math.max(-1, Math.min(1, value / scale));
 	const fade = Math.round(255 * (1 - Math.abs(t)));
-	return t < 0 ? `rgb(${fade},${fade},255)` : `rgb(255,${fade},${fade})`;
+	return t < 0 ? [fade, fade, 255] : [255, fade, fade];
 }
 
 /** Statistics of the map under a strip. */

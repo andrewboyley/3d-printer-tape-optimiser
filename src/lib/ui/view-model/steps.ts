@@ -116,7 +116,7 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		if (!connected) return [1, 'connect to the printer (top bar).'];
 		return [1, 'press Measure grid.'];
 	}
-	if (!state.planSummary) return [2, 'press Re-plan.'];
+	if (!state.planSummary) return [2, 'wait while the tape is planned.'];
 	if (owedMeasurement(state))
 		return [
 			4,
@@ -146,3 +146,12 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 	if (placed.length) return [4, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];
 }
+
+/**
+ * @param progress - The progress line of the running command.
+ * @returns What Stop will do: a G-code command that has been sent cannot be called back.
+ */
+export const stoppingText = (progress: string): string =>
+	progress.startsWith('Grid:')
+		? 'Stopping after the current point…'
+		: 'Stopping after the running command… Only EMERGENCY STOP halts it now.';

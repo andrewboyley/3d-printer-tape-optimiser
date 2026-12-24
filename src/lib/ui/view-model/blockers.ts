@@ -1,7 +1,7 @@
 /** @module Why each command button cannot work now; `''` means it can. */
 import { NO_PRINTER } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
-import { measurementBlocker, printerBlocker } from '../../application/guards.ts';
+import { printerBlocker } from '../../application/guards.ts';
 import { preparationBlocker } from '../../application/prepare.ts';
 
 /** Reasons by command. */
@@ -15,7 +15,6 @@ export interface Blockers {
 	meshProbe: string;
 	mesh: string;
 	meshFile: string;
-	plan: string;
 	edgeGo: string;
 	readScrews: string;
 	/** For import, reset and other changes of the whole session. */
@@ -41,7 +40,6 @@ export function commandBlockers(context: AppContext): Blockers {
 		grid: preparable,
 		mesh: ready,
 		meshFile: busy,
-		plan: busy || measurementBlocker(context.store.state),
 		edgeGo: ready,
 		readScrews: context.capabilities.printerControl
 			? busy || (connected ? '' : 'not connected')

@@ -166,7 +166,6 @@ test('screw turns follow the clockwise setting', async ({ page, printer }) => {
 	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
 	await expect(page.locator('#s_tilt')).toBeChecked();
 	await expect(page.locator('#tiltLeftOut')).toHaveCount(0);
-	await page.locator('#bPlan').click();
 
 	const turns = page.locator('#screws div');
 	await expect(turns).toHaveCount(3);

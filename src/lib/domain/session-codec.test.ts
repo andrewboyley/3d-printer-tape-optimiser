@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SessionFormatError } from './errors.ts';
 import { measurementGrid } from './sampling.ts';
 import { decodeSessionFile, decodeStoredSession, encodeSession } from './session-codec.ts';
-import { planStale } from './session/fitting.ts';
+import { planStale, replan } from './session/fitting.ts';
 import { recordMeasurement } from './session/measurements.ts';
 import { placePiece } from './session/pieces.ts';
 import { createSession, type SessionState } from './session/state.ts';
@@ -12,12 +12,14 @@ import { tapedHeights } from './testing/synthetic-bed.ts';
 function sampleSession(): SessionState {
 	const grid = measurementGrid(DEFAULT_SETTINGS, { x0: 10, x1: 225, y0: 10, y1: 225 });
 	const measure = (state: SessionState) =>
-		recordMeasurement(state, 'grid', {
-			...grid,
-			takenAt: 1,
-			heights: tapedHeights(grid.points, state.placed),
-			bedTemperature: 0
-		}).state;
+		replan(
+			recordMeasurement(state, 'grid', {
+				...grid,
+				takenAt: 1,
+				heights: tapedHeights(grid.points, state.placed),
+				bedTemperature: 0
+			}).state
+		);
 	const planned = measure(createSession());
 	return measure(placePiece(planned, planned.planned[0].id));
 }

@@ -244,8 +244,11 @@
 				</b> in step 2: then only the offset is removed and tape corrects the tilt too.
 			</p>
 			<p>
-				The bed map's <b>3D</b> switch shows these heights drawn many times taller; the factor is written
-				in its corner. Strips the heights already include lie flat, other planned strips float just above.
+				The bed map shows <b>Measured now</b>, the heights as last probed; <b>With placed tape</b>,
+				what the tape already on should have made of them, with only the next strip to place; or
+				<b> With all tape </b>, the prediction once the whole plan is on. Its <b>3D</b> switch shows these
+				heights drawn many times taller; the factor is written in its corner. Strips the heights already
+				include lie flat, other planned strips float just above.
 			</p>
 			{@render figure(
 				'plane',
@@ -374,8 +377,8 @@
 				loss of flatness; Less tape (30) and Least tape (100) save more, and from about 50 the bed
 				ends up clearly less flat. <b>Fewest pieces</b> also charges for every piece (p = 5, with c =
 				10): every layer is one to cut and stick. On simulated beds it takes about half the pieces of
-				Balanced and ends up about 0.004 mm RMS less flat. The other choices have p = 0. A changed setting
-				plans again at once while no tape is stuck on; after that, press Re-plan.
+				Balanced and ends up about 0.004 mm RMS less flat. The other choices have p = 0. The app plans
+				by itself whenever a setting or the bed changes; tape already placed stays and keeps its numbers.
 			</p>
 			<p>
 				A strip is only worth adding if, after paying for its tape, it helps by more than probe

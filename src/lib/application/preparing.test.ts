@@ -295,6 +295,18 @@ describe('preparing a measurement', () => {
 		expect(printer.sentScripts).toEqual([]);
 	});
 
+	it.each([
+		['a prepared grid', measureGrid],
+		['Klipper’s own mesh', probeKlipperMesh]
+	])('is followed by a plan without being asked: %s', async (_, measure) => {
+		const { context, printer, control } = setup({ bedMesh: {}, homedAxes: '' });
+		printer.objects = { bed_mesh: MESH };
+		await measure(context, control());
+		await context.planning.settled();
+		expect(context.store.state.planSummary).toBeTruthy();
+		expect(context.store.state.planned.length).toBeGreaterThan(0);
+	});
+
 	it('homes before parking, only when confirmed', async () => {
 		const { context, printer, control } = setup({ homedAxes: '' });
 		await expect(parkForTaping(context)).rejects.toThrow('no longer homed');

@@ -308,10 +308,11 @@ function build({ bed, surface, posts, strips, selected, hovered }: SceneContent)
 	strips.forEach((strip, order) => {
 		const faded = chosen && strip.key !== selected;
 		const marked = strip.key === selected || strip.key === hovered;
+		const fill = strip.next ? 0.7 : strip.placed ? 0.3 : 0.45;
 		for (const layer of strip.layers) {
 			const material = new MeshBasicMaterial({
 				color: strip.colour,
-				opacity: (strip.placed ? 0.3 : 0.45) * (faded ? FADED : 1),
+				opacity: fill * (faded ? FADED : 1),
 				transparent: true,
 				depthWrite: false,
 				side: DoubleSide
@@ -321,8 +322,8 @@ function build({ bed, surface, posts, strips, selected, hovered }: SceneContent)
 			sheet.userData.key = strip.key;
 			targets.push(sheet);
 			const edge = line(layer.outline, {
-				width: marked ? 4 : 2,
-				colour: marked ? '#000' : strip.colour,
+				width: marked || strip.next ? 4 : 2,
+				colour: marked || strip.next ? '#000' : strip.colour,
 				opacity: faded ? FADED : 1,
 				dashed: strip.placed && !marked
 			});

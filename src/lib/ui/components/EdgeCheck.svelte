@@ -16,7 +16,8 @@
 	let left = $state<number | null>(null);
 	let front = $state<number | null>(null);
 	const why = $derived(app.busy ? 'busy' : left && front ? '' : 'enter both distances');
-	const go = () => app.move(moveToEdgeCheck, 'move the nozzle to bed (60, 60)');
+	const go = () =>
+		app.move(moveToEdgeCheck, 'move the nozzle to bed (60, 60)', 'Moving the nozzle…');
 	const apply = () => app.run((context) => applyEdgeCheck(context, left ?? 0, front ?? 0));
 </script>
 

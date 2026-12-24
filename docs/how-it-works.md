@@ -15,7 +15,7 @@ flowchart LR
   D --> P[Plan strips]
   P --> T[Place the tape]
   T --> V[Verify: measure again]
-  V -->|fit h and ℓ, re-plan| D
+  V -->|fit h and ℓ, plan again| D
 ```
 
 ## 1. Measure
@@ -90,9 +90,13 @@ peak to peak.
 The bed map's **3D** switch shows the same heights as the map, drawn a round number of times taller
 (the factor is written in the corner) over a flat plane at 0, and nothing outside the measured area.
 The factor comes from the last measurement, so tape and the prediction are seen to flatten the bed.
-Strips already counted in the shown heights lie flat in the surface: placed ones always, planned ones
-in the predicted view. Other planned strips float just above it, one step per layer; those gaps are
+Placed strips lie flat in the surface, and so do planned ones in the **With all tape** view, whose
+heights include them. Otherwise planned strips float just above it, one step per layer; those gaps are
 not to scale.
+
+The map shows **Measured now**, the heights as last probed; **With placed tape**, those plus the
+modelled rise of the tape stuck on since, with only the next strip to place beside the placed ones; or
+**With all tape**, the prediction once the whole plan is on, which a new plan switches to.
 
 ## 3. The tape model
 
@@ -165,9 +169,11 @@ $p$ is a price for every piece to cut and stick, where every layer is one piece.
 **Fewest pieces** choice ($c$ = 10, $p$ = 5), which on simulated beds takes about half the pieces of
 Balanced and ends up about 0.004 mm RMS less flat ([measurements](research/fewest-pieces.md)).
 
-Changing a setting the plan uses plans again at once while no tape is stuck on.
-After that the plan stays as it is and says that the settings changed, until you press **Re-plan** or
-measure again.
+The app plans by itself, in a background thread, whenever the plan could come out differently: after a
+measurement, when a setting the plan uses changes, when the position of a placed strip is
+corrected, when a strip goes back that the plan counted as stuck on, and when a saved session has no
+plan or an old one. Placing or unmarking strips as planned changes nothing. Tape already placed keeps its
+numbers, and the app says when the strips still to place have changed, in case you have cut them.
 
 It stops when no strip, after paying for its tape, would lower the sum of squares by more than probe
 noise would explain, $N \sigma^2$, and at 25 strips in any case.

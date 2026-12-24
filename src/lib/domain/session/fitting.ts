@@ -1,7 +1,9 @@
 /** @module Keeping the fitted model and the plan consistent with the recorded pieces and rounds. */
 import { fitTapeModel, type FitPrior, type FittedModel } from '../fit.ts';
 import { formatHeight } from '../format.ts';
-import { planStrips } from '../planner.ts';
+import { flatness, planeResidual } from '../plane.ts';
+import { planStrips, type Plan, type PlanOptions } from '../planner.ts';
+import { predictedRise } from '../tape-model.ts';
 import { numberStrips } from './numbering.ts';
 import {
 	effectiveHeights,
@@ -9,12 +11,13 @@ import {
 	piecesById,
 	planeFreedomOf,
 	tapeModelOf,
+	type PlanSummary,
 	type Round,
 	type SessionState,
 	type Transition
 } from './state.ts';
 import type { Settings } from '../settings.ts';
-import type { TapeModel } from '../types.ts';
+import type { Point, Rect, TapeModel } from '../types.ts';
 
 /**
  * How far a fit may be from the entered tape figures, as multiples of them, and how strongly it is
@@ -26,7 +29,7 @@ const HEIGHT_SPREAD = 0.25;
 const BRIDGING_SPREAD = 0.3;
 const MAX_STRIPS_PER_PLAN = 25;
 
-/** Every setting {@link replan} reads. */
+/** Every setting {@link planRequest} reads. */
 const PLAN_SETTINGS = [
 	'tapeWidth',
 	'tapeHeight',
@@ -58,21 +61,51 @@ export function planStale({ planSummary, settings }: SessionState): boolean {
 
 /**
  * @param state - Session.
- * @returns Whether to plan again unasked: the plan is stale and nothing on the bed depends on it.
+ * @returns What a plan assumes besides settings and measurement: the tape model and every strip,
+ * stuck on or not. Sticking a planned strip on, or taking the mark back, changes none of it.
  */
-export const replanDue = (state: SessionState): boolean =>
-	planStale(state) && hasMeasurement(state) && !state.placed.length;
+export function planBasis(state: SessionState): string {
+	const { height, bridgingLength } = tapeModelOf(state);
+	const strips = [...state.placed, ...state.planned]
+		.sort((a, b) => a.id - b.id)
+		.map(({ id, x0, x1, y0, y1 }) => [id, x0, x1, y0, y1]);
+	return JSON.stringify([height, bridgingLength, strips]);
+}
 
 /**
- * Call before changing settings, so that a plan from an older file can tell it is stale afterwards.
+ * @param state - Session.
+ * @returns Whether a strip the plan counted as on the bed is back among the planned ones.
+ */
+export const stripsReturned = ({ planSummary, planned }: SessionState): boolean =>
+	!!planSummary?.stuck?.some((id) => planned.some((piece) => piece.id === id));
+
+/**
+ * @param state - Session.
+ * @returns Whether to plan: there is a measurement without a plan, or a new plan could differ from
+ * the one there is.
+ */
+export function planDue(state: SessionState): boolean {
+	if (!hasMeasurement(state)) return false;
+	const { planSummary } = state;
+	if (!planSummary) return true;
+	const { basis } = planSummary;
+	return (
+		planStale(state) || stripsReturned(state) || (basis !== undefined && basis !== planBasis(state))
+	);
+}
+
+/**
+ * Call before changing settings, so that a plan from an older file, which records none or only some
+ * of them, can tell it is stale afterwards.
  *
  * @param state - Session.
  * @returns The session with the plan's settings recorded.
  */
 export function recordPlanInputs(state: SessionState): SessionState {
 	const { planSummary, settings } = state;
-	if (!planSummary || planSummary.inputs) return state;
-	return { ...state, planSummary: { ...planSummary, inputs: planInputs(settings) } };
+	if (!planSummary) return state;
+	const inputs = { ...planInputs(settings), ...planSummary.inputs };
+	return { ...state, planSummary: { ...planSummary, inputs } };
 }
 
 /**
@@ -88,6 +121,19 @@ export const fitLimits = ({ tapeHeight, bridgingLength }: Settings) => ({
 export interface JudgedFit {
 	model: FittedModel;
 	accepted: boolean;
+}
+
+/** The fit of each round on its own, which many views ask for on every change. */
+const judgedAlone = new WeakMap<Round, { key: string; fit: JudgedFit }>();
+
+function judgeAlone(state: SessionState, round: Round): JudgedFit {
+	const { tapeHeight, bridgingLength } = state.settings;
+	const key = JSON.stringify([tapeHeight, bridgingLength, piecesById(state, round.addedIds)]);
+	const known = judgedAlone.get(round);
+	if (known?.key === key) return known.fit;
+	const fit = judge(state, [round]);
+	judgedAlone.set(round, { key, fit });
+	return fit;
 }
 
 function judge(state: SessionState, rounds: readonly Round[]): JudgedFit {
@@ -127,7 +173,7 @@ export function withinLimits({ height, bridgingLength }: TapeModel, settings: Se
  * model, so that one bad measurement cannot spoil the good ones.
  */
 export const judgeRounds = (state: SessionState): JudgedFit[] =>
-	state.rounds.map((round) => judge(state, [round]));
+	state.rounds.map((round) => judgeAlone(state, round));
 
 const sameNumbers = (a: readonly number[], b: readonly number[]) =>
 	a.length === b.length && a.every((value, i) => value === b[i]);
@@ -159,7 +205,7 @@ function measuredSince({ measurements }: SessionState, round: Round): boolean {
 export function owedMeasurement(state: SessionState): FittedModel | null {
 	const round = state.rounds.at(-1);
 	if (!round || measuredSince(state, round)) return null;
-	const { model, accepted } = judge(state, [round]);
+	const { model, accepted } = judgeAlone(state, round);
 	return accepted ? null : model;
 }
 
@@ -201,7 +247,7 @@ const SIMILAR = 0.25;
  * on another height, else `''`.
  */
 export function thicknessHint(state: SessionState): string {
-	const [first, second] = state.rounds.slice(-2).map((round) => judge(state, [round]));
+	const [first, second] = state.rounds.slice(-2).map((round) => judgeAlone(state, round));
 	if (!second || first.accepted || second.accepted) return '';
 	const [a, b] = [first.model.height, second.model.height];
 	const [low, high] = fitLimits(state.settings).height;
@@ -221,6 +267,7 @@ export function thicknessHint(state: SessionState): string {
  * @param state - Session.
  * @returns The session with the new model.
  */
+// shortcut: runs on the page; about 0.6 s for a 50×50 grid with four rounds, so move it to the planner's worker if such grids are used.
 export function refit(state: SessionState): Transition {
 	if (!state.rounds.length) return { state, notices: [] };
 	const judged = judgeRounds(state);
@@ -249,48 +296,112 @@ export function refit(state: SessionState): Transition {
 	};
 }
 
+/** The arguments of `planStrips`, all of them cloneable. */
+export interface PlanRequest {
+	points: Point[];
+	heights: number[];
+	existing: Rect[];
+	options: PlanOptions;
+}
+
 /**
- * Replaces the planned pieces with a new plan from the latest measurement.
+ * @param request - From {@link planRequest}.
+ * @returns What `planStrips` makes of it.
+ */
+export const planOf = ({ points, heights, existing, options }: PlanRequest): Plan =>
+	planStrips(points, heights, existing, options);
+
+/**
+ * @param state - Session.
+ * @returns What to plan from, or `null` without a measurement.
+ */
+export function planRequest(state: SessionState): PlanRequest | null {
+	const latest = state.measurements.at(-1);
+	const heights = effectiveHeights(state);
+	if (!latest || !heights) return null;
+	const { settings } = state;
+	const model = tapeModelOf(state);
+	const { x0, x1, y0, y1 } = latest;
+	return {
+		points: latest.points,
+		heights,
+		existing: state.placed.map(({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 })),
+		options: {
+			...model,
+			rollWidth: settings.tapeWidth,
+			bedWidth: settings.bedWidth,
+			bedDepth: settings.bedDepth,
+			maxLayers: settings.maxLayers,
+			freedom: planeFreedomOf(settings),
+			step: settings.placementStep,
+			maxStrips: MAX_STRIPS_PER_PLAN,
+			noise: settings.probeNoise,
+			tapeCost: settings.tapeCost,
+			pieceCost: settings.pieceCost,
+			allowHalfWidth: settings.allowHalfWidth,
+			region: { x0, x1, y0, y1 }
+		}
+	};
+}
+
+/**
+ * @param state - Session that {@link planRequest} was made from.
+ * @param plan - What `planStrips` made of the request.
+ * @returns The session with the planned pieces replaced by the new ones.
+ */
+export function applyPlan(state: SessionState, plan: Plan): SessionState {
+	const planned = numberStrips(
+		plan.strips.map((strip, i) => ({ ...strip, id: state.nextId + i })),
+		Math.max(0, ...state.placed.map((piece) => piece.number))
+	);
+	const next = { ...state, planned, nextId: state.nextId + planned.length };
+	const planSummary: PlanSummary = {
+		before: plan.before,
+		after: plan.after,
+		residual: Array.from(plan.residual),
+		candidateCount: plan.candidateCount,
+		inputs: planInputs(state.settings),
+		basis: planBasis(next),
+		stuck: state.placed.map((piece) => piece.id)
+	};
+	return { ...next, planSummary };
+}
+
+/**
+ * For a file that has planned strips but no figures about them: they are its plan and stay.
+ *
+ * @param state - Session with a measurement and planned strips.
+ * @returns The session with the figures of those strips.
+ */
+export function summarisePlan(state: SessionState): SessionState {
+	const { points } = state.measurements.at(-1)!;
+	const heights = effectiveHeights(state)!;
+	const model = tapeModelOf(state);
+	const residualOf = (some: number[]) =>
+		planeResidual(points, some, planeFreedomOf(state.settings));
+	const residual = residualOf(
+		heights.map((height, i) => height + predictedRise(state.planned, points[i], model))
+	);
+	const planSummary: PlanSummary = {
+		before: flatness(residualOf(heights)),
+		after: flatness(residual),
+		residual: Array.from(residual),
+		candidateCount: 0,
+		inputs: planInputs(state.settings),
+		basis: planBasis(state)
+	};
+	return { ...state, planSummary };
+}
+
+/**
+ * Plans here and now; the app plans off the page's thread through its planner port instead.
  *
  * @param state - Session.
  * @returns The session with the new plan; unchanged without a measurement.
  */
 export function replan(state: SessionState): SessionState {
-	const latest = state.measurements.at(-1);
-	const heights = effectiveHeights(state);
-	if (!latest || !heights) return state;
-	const { settings } = state;
-	const plan = planStrips(latest.points, heights, state.placed, {
-		...tapeModelOf(state),
-		rollWidth: settings.tapeWidth,
-		bedWidth: settings.bedWidth,
-		bedDepth: settings.bedDepth,
-		maxLayers: settings.maxLayers,
-		freedom: planeFreedomOf(settings),
-		step: settings.placementStep,
-		maxStrips: MAX_STRIPS_PER_PLAN,
-		noise: settings.probeNoise,
-		tapeCost: settings.tapeCost,
-		pieceCost: settings.pieceCost,
-		allowHalfWidth: settings.allowHalfWidth,
-		region: latest
-	});
-	const planned = numberStrips(
-		plan.strips.map((strip, i) => ({ ...strip, id: state.nextId + i })),
-		Math.max(0, ...state.placed.map((piece) => piece.number))
-	);
-	return {
-		...state,
-		planned,
-		nextId: state.nextId + planned.length,
-		planSummary: {
-			before: plan.before,
-			after: plan.after,
-			residual: Array.from(plan.residual),
-			candidateCount: plan.candidateCount,
-			inputs: planInputs(settings)
-		}
-	};
+	const request = planRequest(state);
+	return request ? applyPlan(state, planOf(request)) : state;
 }
 
 /**

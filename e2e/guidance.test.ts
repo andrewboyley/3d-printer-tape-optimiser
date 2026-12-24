@@ -1,7 +1,7 @@
 /** @module The advice to measure again after four strips, and the bed temperature of a mesh. */
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { connect, openDetails } from './support/app.ts';
+import { connect, openDetails, readExample } from './support/app.ts';
 import { expect, test } from './support/test.ts';
 
 const rows = (page: Page) => page.locator('#gridHist tbody tr');
@@ -15,8 +15,7 @@ test.describe('phone', () => {
 
 	test('after four strips every place says to measure again', async ({ page }) => {
 		await page.goto('/');
-		await page.locator('#bMeshExample').tap();
-		await read(page).tap();
+		await readExample(page);
 		const panel = page.locator('#stripPanel');
 		const mark = panel.locator('#bSelPlaced');
 		expect(await page.locator('#plannedList .piece').count()).toBeGreaterThan(4);

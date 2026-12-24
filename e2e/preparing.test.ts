@@ -248,3 +248,17 @@ test('a pasted mesh is confirmed by its button, on a phone too', async ({ page }
 	await expect(page.locator('#meshOutcome')).toContainText(/Recorded mesh .*3×3 points/);
 	await expect(page.locator('#meshOutcome')).toBeInViewport();
 });
+
+test('Stop while homing says the move runs on, and probes nothing', async ({ page, printer }) => {
+	await page.goto('/');
+	await connect(page, printer);
+	const release = printer.holdProbes('G28');
+	await page.locator('#bGrid').click();
+	const bar = page.locator('#progress');
+	await expect(bar).toHaveText('Homing…');
+	await page.locator('#bStop').click();
+	await expect(bar).toContainText('Only EMERGENCY STOP halts it now');
+	release();
+	await expect(page.locator('#log')).toContainText('ERROR: Stopped by user');
+	expect(printer.probeCount).toBe(0);
+});

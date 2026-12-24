@@ -5,9 +5,11 @@
 <script lang="ts">
 	import { formatHeight } from '../../domain/format.ts';
 	import { TERMS } from '../hints.ts';
+	import { useUi } from '../state/ui.ts';
 	import InfoTip from './InfoTip.svelte';
 
 	let { scale, starred = false }: { scale: number | null; starred?: boolean } = $props();
+	const { map } = useUi();
 </script>
 
 <ul id="legend" class="key" aria-label="Map legend">
@@ -25,7 +27,7 @@
 			/>){/if}
 	</li>
 	<li title="A strip still to be stuck on, numbered in the order to place them">
-		<span class="swatch planned">1</span>planned strip
+		<span class="swatch planned">1</span>{map.mode === 'placed' ? 'next strip' : 'planned strip'}
 	</li>
 	<li title="A strip you have marked as stuck on"><span class="swatch placed"></span>placed</li>
 </ul>

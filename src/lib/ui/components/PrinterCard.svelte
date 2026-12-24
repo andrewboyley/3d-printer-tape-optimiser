@@ -20,12 +20,13 @@
 	const { app } = useUi();
 	const summary = $derived(printerSummary(app.connection, app.status));
 	const home = () => {
-		if (confirm('Bed clear and nothing under the nozzle?')) void app.run(homeAll);
+		if (confirm('Bed clear and nothing under the nozzle?'))
+			return app.run(homeAll, { doing: 'Homing…' });
 	};
 	const restart = () => {
 		if (confirm(RESTART_QUESTION)) void app.measure(restartFirmware);
 	};
-	const park = () => app.move(parkForTaping, 'park the toolhead');
+	const park = () => app.move(parkForTaping, 'park the toolhead', 'Parking…');
 </script>
 
 <section class="card">
@@ -73,14 +74,14 @@
 				id="bIdleLong"
 				why={app.blockers.idleLong}
 				hint="Delays the idle timeout to 1 hour, so homing is not lost while you tape. By default this also keeps the heaters, bed included, on that long"
-				onclick={() => app.run(keepMotorsOn)}
+				onclick={() => app.run(keepMotorsOn, { doing: 'Waiting for the printer…' })}
 				caption="Keep motors on 1 h"
 			/>
 			<CommandButton
 				id="bIdleEnd"
 				why={app.blockers.idleEnd}
 				hint="Turns the bed heater off and sets the idle timeout back to 10 minutes"
-				onclick={() => app.run(endTapingSession)}
+				onclick={() => app.run(endTapingSession, { doing: 'Ending the session…' })}
 				caption="End session (idle 10 min, bed off)"
 			/>
 		</CommandGroup>

@@ -1,5 +1,4 @@
 /** @module Why a command cannot run now. Buttons show the reason, use cases enforce it. */
-import { hasMeasurement, type SessionState } from '../domain/session/state.ts';
 import { NO_PRINTER } from './capabilities.ts';
 import type { AppContext } from './context.ts';
 import { NotReadyError } from './errors.ts';
@@ -23,13 +22,6 @@ export const printerReadiness = ({ printer, capabilities }: AppContext): Printer
 /** What to do when the Klipper host process itself is gone, which no restart command reaches. */
 export const KLIPPER_DOWN =
 	'Klipper is not running: start its service on the printer, or switch the printer off and on';
-
-/**
- * @param state - Session.
- * @returns Why a command that needs a measured bed cannot run, or `''`.
- */
-export const measurementBlocker = (state: SessionState): string =>
-	hasMeasurement(state) ? '' : 'measure the bed first';
 
 /**
  * @param context - Dependencies.

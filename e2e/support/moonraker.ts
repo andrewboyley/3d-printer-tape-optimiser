@@ -50,6 +50,7 @@ export class FakeMoonraker {
 		idle_timeout: { state: 'Ready' }
 	};
 	private heldProbes: (() => void)[] | null = null;
+	private held = 'PROBE';
 	private heldGreetings: (() => void)[] | null = null;
 
 	private constructor(private readonly server: WebSocketServer) {
@@ -95,8 +96,9 @@ export class FakeMoonraker {
 		this.notify('notify_status_update', change);
 	}
 
-	/** Leaves probe commands unanswered until the returned function is called. */
-	holdProbes(): () => void {
+	/** Leaves scripts containing `command` unanswered until the returned function is called. */
+	holdProbes(command = 'PROBE'): () => void {
+		this.held = command;
 		this.heldProbes = [];
 		return () => {
 			const held = this.heldProbes ?? [];
@@ -135,7 +137,7 @@ export class FakeMoonraker {
 			else reply({ result: this.handle(method, params) });
 		};
 		if (method === 'server.info' && this.heldGreetings) this.heldGreetings.push(answer);
-		else if (this.heldProbes && String(params.script).includes('PROBE'))
+		else if (this.heldProbes && String(params.script).includes(this.held))
 			this.heldProbes.push(answer);
 		else if (this.probeDelayMs && String(params.script).includes('PROBE'))
 			setTimeout(answer, this.probeDelayMs);

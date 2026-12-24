@@ -1,6 +1,13 @@
 /** @module Beginning again: unmark all, start over, reset everything and the example mesh. */
 import type { Page } from '@playwright/test';
-import { bedCard, exportSession, importText, openDetails, sessionCard } from './support/app.ts';
+import {
+	bedCard,
+	exportSession,
+	importText,
+	openDetails,
+	sessionCard,
+	readExample
+} from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
@@ -41,7 +48,7 @@ test('start over asks, clears the bed and keeps the settings', async ({
 	await openDetails(bedCard(page));
 	await page.locator('#s_BW').fill('230');
 	await page.locator('#s_BW').press('Tab');
-	await page.getByRole('radio', { name: 'Tape only' }).tap();
+	await page.getByRole('radio', { name: 'With placed tape' }).tap();
 	await page.locator('#meshText').fill('half typed');
 	const button = page.getByRole('button', { name: 'Start over…' });
 	await page.evaluate(() => window.scrollTo(0, 0));
@@ -88,8 +95,7 @@ test('the example and real data replace each other, asking when something is los
 	await page.goto('/');
 	await importText(page, OVERLAPPING);
 	answer.accept = false;
-	await page.locator('#bMeshExample').tap();
-	await page.locator('#bMeshRead').tap();
+	await readExample(page);
 	expect(dialogs).toHaveLength(1);
 	expect(dialogs[0]).toContain('The example replaces your data');
 	await expect(page.locator('#placedList .piece')).toHaveCount(1);

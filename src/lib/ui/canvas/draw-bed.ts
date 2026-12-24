@@ -1,6 +1,6 @@
 /** @module Paints the bed map: heat map, rulers, strips and screw markers. */
 import type { Point, Rect } from '../../domain/types.ts';
-import { heatColour, interpolate, type HeightMap, type MapMode } from '../view-model/height-map.ts';
+import { heatRgb, interpolate, type HeightMap } from '../view-model/height-map.ts';
 import {
 	canvasRect,
 	MAP_MARGIN,
@@ -21,7 +21,8 @@ import {
 /** Everything on the map. */
 export interface BedScene {
 	layout: MapLayout;
-	mode: MapMode;
+	/** Key of the strip to mark as next, if any. */
+	next: string | null;
 	map: HeightMap | null;
 	reach: Rect;
 	groups: StripGroups;
@@ -34,11 +35,10 @@ export interface BedScene {
 }
 
 const CELL = 2;
-const CELL_OVERLAP = 0.6;
-const FAINT_MAP = 0.25;
 const FADED_STRIP = 0.3;
 const PLACED_FILL = 0.3;
 const PLANNED_FILL = 0.45;
+const NEXT_FILL = 0.75;
 const PLACED_DASH = [6, 3];
 const FONT = 'system-ui,sans-serif';
 const LABEL_HEIGHT = 22;
@@ -64,23 +64,36 @@ export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): Pai
 	return labels;
 }
 
-function drawHeatMap(context: CanvasRenderingContext2D, { layout, map, mode }: BedScene): void {
+function drawHeatMap(context: CanvasRenderingContext2D, { layout, map }: BedScene): void {
 	if (!map) return;
-	context.globalAlpha = mode === 'tape' ? FAINT_MAP : 1;
-	const size = CELL * layout.scale + CELL_OVERLAP;
-	for (let y = 0; y < layout.bedDepth; y += CELL)
-		for (let x = 0; x < layout.bedWidth; x += CELL) {
-			const value = interpolate(map, x + CELL / 2, y + CELL / 2);
-			if (value === null) continue;
-			context.fillStyle = heatColour(value, map.scale);
-			context.fillRect(...toCanvas(layout, [x, y + CELL]), size, size);
-		}
+	drawColours(context, layout, map);
 	context.fillStyle = '#000';
 	for (const point of map.grid.points) {
 		const [x, y] = toCanvas(layout, point);
 		context.fillRect(x - 1, y - 1, 2, 2);
 	}
-	context.globalAlpha = 1;
+}
+
+/** One pixel per cell, scaled up: thousands of fills would hold up every click. */
+function drawColours(context: CanvasRenderingContext2D, layout: MapLayout, map: HeightMap): void {
+	// Never finer than 2 screen px, or a big bed takes seconds to paint.
+	const cell = Math.max(CELL, Math.ceil(CELL / layout.scale));
+	const columns = Math.ceil(layout.bedWidth / cell);
+	const rows = Math.ceil(layout.bedDepth / cell);
+	const image = new ImageData(columns, rows);
+	for (let row = 0; row < rows; row++)
+		for (let column = 0; column < columns; column++) {
+			const value = interpolate(map, (column + 0.5) * cell, (row + 0.5) * cell);
+			if (value === null) continue;
+			const at = ((rows - 1 - row) * columns + column) * 4;
+			image.data.set([...heatRgb(value, map.scale), 255], at);
+		}
+	const layer = Object.assign(document.createElement('canvas'), { width: columns, height: rows });
+	layer.getContext('2d')!.putImageData(image, 0, 0);
+	const [left, top] = toCanvas(layout, [0, rows * cell]);
+	context.imageSmoothingEnabled = false;
+	context.drawImage(layer, left, top, columns * cell * layout.scale, rows * cell * layout.scale);
+	context.imageSmoothingEnabled = true;
 }
 
 function drawFrame(context: CanvasRenderingContext2D, scene: BedScene): void {
@@ -159,12 +172,13 @@ function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): Painted
 
 function drawStrip(context: CanvasRenderingContext2D, scene: BedScene, group: StripGroup): void {
 	const alpha = context.globalAlpha;
-	context.globalAlpha = alpha * (group.placed ? PLACED_FILL : PLANNED_FILL);
+	const next = scene.next === group.key;
+	context.globalAlpha = alpha * (next ? NEXT_FILL : group.placed ? PLACED_FILL : PLANNED_FILL);
 	context.fillStyle = group.colour;
 	context.fillRect(...canvasRect(scene.layout, group.rect));
 	context.globalAlpha = alpha;
-	const hovered = scene.hovered === group.key;
-	outline(context, scene, group, hovered ? 4 : 2.5, 1, hovered ? '#000' : group.colour);
+	const marked = next || scene.hovered === group.key;
+	outline(context, scene, group, marked ? 4 : 2.5, 1, marked ? '#000' : group.colour);
 }
 
 function outline(

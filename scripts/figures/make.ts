@@ -9,6 +9,7 @@ import { planStrips, type PlanOptions } from '../../src/lib/domain/planner.ts';
 import { measurementGrid } from '../../src/lib/domain/sampling.ts';
 import { screwAdjustments } from '../../src/lib/domain/screws.ts';
 import { recordMeasurement } from '../../src/lib/domain/session/measurements.ts';
+import { replan } from '../../src/lib/domain/session/fitting.ts';
 import { placePiece } from '../../src/lib/domain/session/pieces.ts';
 import { createSession } from '../../src/lib/domain/session/state.ts';
 import { DEFAULT_SETTINGS as settings } from '../../src/lib/domain/settings.ts';
@@ -57,24 +58,22 @@ const measure = (heightsNow: number[]) => ({
 	heights: heightsNow,
 	bedTemperature: 0
 });
-const measured = recordMeasurement(createSession(), 'grid', measure(heights)).state;
+const measured = replan(recordMeasurement(createSession(), 'grid', measure(heights)).state);
 
 // The first strips go on, the whole bed is measured again and the model is fitted.
 let state = measured;
 for (const { id, number } of measured.planned)
 	if (number <= STRIPS_BEFORE_REMEASURE) state = placePiece(state, id);
-const calibrated = recordMeasurement(
-	state,
-	'grid',
-	measure(probeAll(grid.points, state.placed))
-).state;
+const calibrated = replan(
+	recordMeasurement(state, 'grid', measure(probeAll(grid.points, state.placed))).state
+);
 
 // Place the rest of the new plan and measure again.
 state = calibrated;
 const predicted = calibrated.planSummary!.residual;
 for (const { id } of calibrated.planned) state = placePiece(state, id);
 const verifiedHeights = probeAll(grid.points, state.placed);
-const verified = recordMeasurement(state, 'grid', measure(verifiedHeights)).state;
+const verified = replan(recordMeasurement(state, 'grid', measure(verifiedHeights)).state);
 
 const flat = planeResidual(grid.points, heights, 'offset');
 const untilted = planeResidual(grid.points, heights, 'offset-and-tilt');

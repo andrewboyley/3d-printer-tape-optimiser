@@ -17,7 +17,11 @@
 		Bed is still at {target} °C{app.preparation.heat === 'soaked'
 			? ', so the next measurement can skip the soak'
 			: ''}. Careful, it’s hot.
-		<button {id} title="Switches the bed heater off" onclick={() => app.run(bedOff)}>
+		<button
+			{id}
+			title="Switches the bed heater off"
+			onclick={() => app.run(bedOff, { doing: 'Waiting for the printer…' })}
+		>
 			Bed off
 		</button>
 	</div>

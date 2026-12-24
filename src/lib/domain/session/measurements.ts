@@ -1,6 +1,6 @@
 /** @module Transitions that bring measurements into the session. */
 import type { Point } from '../types.ts';
-import { refit, replan } from './fitting.ts';
+import { refit } from './fitting.ts';
 import type { Measurement, MeasurementKind, SessionState, Transition } from './state.ts';
 
 /**
@@ -13,7 +13,8 @@ export const haveSamePoints = (a: readonly Point[], b: readonly Point[]): boolea
 
 /**
  * The only way a whole-bed measurement (probed grid or imported mesh) enters the session: it records
- * a fit round when comparable with the previous one, then refits and replans.
+ * a fit round when comparable with the previous one, then refits and drops the old plan, so that
+ * planning is due.
  *
  * @param state - Session.
  * @param kind - How it was measured.
@@ -43,5 +44,9 @@ export function recordMeasurement(
 		placed: state.placed.map((piece) => ({ ...piece, pending: false })),
 		measurements: [...state.measurements, measurement]
 	});
-	return { state: replan(refitted.state), notices: [...notices, ...refitted.notices] };
+	// The old plan was for the old heights.
+	return {
+		state: { ...refitted.state, planned: [], planSummary: null },
+		notices: [...notices, ...refitted.notices]
+	};
 }

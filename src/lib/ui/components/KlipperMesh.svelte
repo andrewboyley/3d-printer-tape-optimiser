@@ -55,7 +55,9 @@
 		if (switchLosesData(app.session, false) && !confirm(exampleSwitchQuestion(app.session, false)))
 			return;
 		const saved = mesh.loaded ? undefined : mesh.saved;
-		outcome = await app.record((context) => importKlipperMesh(context, temperature!, saved));
+		outcome = await app.record((context) => importKlipperMesh(context, temperature!, saved), {
+			doing: 'Reading the mesh from the printer…'
+		});
 		if (!outcome.failed) typedTemperature = undefined;
 	}
 </script>

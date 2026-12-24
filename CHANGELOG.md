@@ -72,7 +72,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Bigger controls on touch screens, and the phone step tracker names the current step.
 - On phones the map's view choice is below the map.
 - "Tape saving" is a choice of Flattest, Balanced, Less tape and Least tape instead of a number.
-- Changing a setting plans again while no tape is stuck on; later the plan says it is out of date.
+- The app plans by itself whenever the plan could differ, also with tape placed, and says when the
+  strips still to place have changed. The "Re-plan" button is gone.
+- Planning runs in the background, so the page stays responsive, and the app says what it is busy with.
+- "Tape only" is now "With placed tape": the bed as it should be with the tape already on, showing only
+  the next strip to place. "Measured now" shows the heights as measured, without that tape.
+- A new plan switches the map to the prediction with all its tape.
 - Impossible settings are refused, with the allowed range shown under the field.
 
 ### Fixed

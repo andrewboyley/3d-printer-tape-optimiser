@@ -78,10 +78,15 @@
 		const chosen = file.files?.[0];
 		file.value = '';
 		if (!chosen) return;
-		const content = await chosen.text();
-		changed();
-		text = content;
-		fileName = chosen.name;
+		await app.run(
+			async () => {
+				const content = await chosen.text();
+				changed();
+				text = content;
+				fileName = chosen.name;
+			},
+			{ doing: 'Reading the file…' }
+		);
 	}
 
 	function tryExample() {
