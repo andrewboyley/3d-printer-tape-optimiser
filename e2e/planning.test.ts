@@ -75,7 +75,6 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 	await page.getByRole('radio', { name: /^Least tape/ }).check();
 	await expect(busy(page)).toHaveText('Planning the tape…');
 	await expect(page.locator('#stripPanel')).toContainText('Old plan');
-	await expect(page.locator('#mapHint')).toHaveText('Grey strips are the old plan.');
 	await page.locator('#bNext').click();
 	await expect(page.locator('#bSelPlaced')).toBeDisabled();
 	await view(page, 'With placed tape').check();
@@ -83,7 +82,7 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 
 	await release(page);
 	await expect(page.locator('#stripPanel')).toContainText('have changed');
-	await expect(page.locator('#mapHint')).toBeEmpty();
+	await expect(page.locator('#stripPanel')).not.toContainText('Old plan');
 	await expect(view(page, 'With all tape')).toBeChecked();
 });
 

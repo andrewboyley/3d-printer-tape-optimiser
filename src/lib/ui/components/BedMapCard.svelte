@@ -94,9 +94,7 @@
 	<div id="mapHint" class="next">
 		{screws.adding
 			? 'Click the map to add a screw. Press "Add on map" again or Esc to finish.'
-			: app.outdated
-				? 'Grey strips are the old plan.'
-				: ''}
+			: ''}
 	</div>
 	<Stepper />
 	<StripPanel />
