@@ -1,5 +1,6 @@
 /** @module The screw editor's rows: typed text, which becomes screws once every row is usable. */
 import { isNumberText, screwNameError, type Screw } from '../../domain/screws.ts';
+import { screwPlan, type SessionState } from '../../domain/session/state.ts';
 import type { Point, Rect } from '../../domain/types.ts';
 
 /** A screw as typed. */
@@ -11,6 +12,15 @@ export interface ScrewRow {
 }
 
 const EDGE_OF_REACH = 5;
+
+/**
+ * @returns The row of the screw to leave alone, or -1 while none is chosen or the typed rows no
+ * longer line up with the saved screws it was chosen from.
+ */
+export function referenceRow(session: SessionState, rows: readonly ScrewRow[]): number {
+	const index = screwPlan(session)?.findIndex((screw) => screw.reference) ?? -1;
+	return rows[index]?.name.trim() === session.settings.screws[index]?.name.trim() ? index : -1;
+}
 
 /** @returns Editable rows for saved screws. */
 export const toRows = (screws: readonly Screw[]): ScrewRow[] =>

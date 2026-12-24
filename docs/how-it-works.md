@@ -212,10 +212,12 @@ Measurements are only compared if they have the same points and exactly the same
 ## 8. Screws
 
 Unless you turn off **Let screws remove tilt**, the plan leaves tilt to the screws. Turn them before
-taping, then measure again. If at least three screws are known, the fitted plane is turned into screw adjustments. The first screw is the reference
-and is never turned; the others are brought level with it. Turns are the wanted rise divided by the
-thread pitch (M3: 0.5 mm), and the direction is as seen from above, clockwise raising unless you set
-otherwise.
+taping, then measure again. If at least three screws are known, the fitted plane is turned into
+screw adjustments. One screw, the reference (★), is left alone and the others are brought level with
+it. The app chooses the one that needs the least turning of the others in total; a tie goes to the
+smallest single turn, then to the screw listed first. Any choice removes the same tilt, but changes
+how high the bed ends up. Turns are the wanted rise divided by the thread pitch (M3: 0.5 mm), and
+the direction is as seen from above, clockwise raising unless you set otherwise.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/screws-dark.svg">

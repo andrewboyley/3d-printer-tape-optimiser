@@ -1,6 +1,6 @@
 /** @module Levelling screws: their positions, thread pitches and how far to turn each one. */
 
-/** A levelling screw in bed mm. The first screw of a list is the reference and is never turned. */
+/** A levelling screw in bed mm. */
 export interface Screw {
 	name: string;
 	x: number;
@@ -17,6 +17,9 @@ export const THREAD_PITCHES: Readonly<Record<string, number>> = {
 	M6: 1.0
 };
 
+/** Fewer screws than this do not fix a plane, so there is no tilt to turn out. */
+export const MIN_SCREWS_FOR_TILT = 3;
+
 /** How one screw has to be turned. */
 export interface ScrewAdjustment {
 	name: string;
@@ -27,14 +30,17 @@ export interface ScrewAdjustment {
 	direction: 'clockwise' | 'anticlockwise';
 	/** Size of the turn. */
 	degrees: number;
+	/** The one screw to leave alone; the others are turned to it. */
+	reference: boolean;
 }
 
 /**
- * @param screws - Screws, reference first.
+ * @param screws - Screws.
  * @param surfaceHeight - Fitted plane of the bed.
  * @param pitch - Millimetres per turn.
  * @param clockwiseRaises - Whether turning clockwise (from above) raises the bed.
- * @returns One adjustment per screw, the reference screw's being zero.
+ * @returns One adjustment per screw, the reference screw's being zero; none with fewer than
+ * {@link MIN_SCREWS_FOR_TILT}.
  */
 export function screwAdjustments(
 	screws: readonly Screw[],
@@ -42,19 +48,34 @@ export function screwAdjustments(
 	pitch: number,
 	clockwiseRaises: boolean
 ): ScrewAdjustment[] {
-	if (!screws.length) return [];
-	const reference = surfaceHeight(screws[0].x, screws[0].y);
-	return screws.map(({ name, x, y }) => {
-		const rise = -(surfaceHeight(x, y) - reference);
+	if (screws.length < MIN_SCREWS_FOR_TILT) return [];
+	const heights = screws.map(({ x, y }) => surfaceHeight(x, y));
+	const chosen = referenceIndex(heights);
+	return screws.map(({ name }, i) => {
+		const rise = heights[chosen] - heights[i];
 		const turns = rise / pitch;
 		return {
 			name,
 			rise,
 			turns,
 			direction: rise > 0 === clockwiseRaises ? 'clockwise' : 'anticlockwise',
-			degrees: Math.round(Math.abs(turns) * 360)
+			degrees: Math.round(Math.abs(turns) * 360),
+			reference: i === chosen
 		};
 	});
+}
+
+/** Heights closer than this, in mm, are the same: rounding noise, far below what a screw can do. */
+const TIE = 1e-9;
+const compare = (a: number, b: number) => (Math.abs(a - b) < TIE ? 0 : a - b);
+
+/** The screw from which the others need the least turning: in total, then at worst, then listed first. */
+function referenceIndex(heights: readonly number[]): number {
+	const costs = heights.map((from, index) => {
+		const moves = heights.map((h) => Math.abs(h - from));
+		return { index, total: moves.reduce((a, b) => a + b, 0), worst: Math.max(...moves) };
+	});
+	return costs.sort((a, b) => compare(a.total, b.total) || compare(a.worst, b.worst))[0].index;
 }
 
 /**

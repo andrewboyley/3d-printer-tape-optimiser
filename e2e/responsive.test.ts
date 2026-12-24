@@ -149,21 +149,21 @@ test.describe('once @app', () => {
 			await openAll(page);
 			expect(await faults(page)).toEqual([]);
 			await page.getByRole('radio', { name: '3D', exact: true }).check();
-			const buttons = page.locator('#screwTable tbody button');
-			const boxes = await Promise.all((await buttons.all()).map((button) => button.boundingBox()));
-			expect(new Set(boxes.map((box) => box!.y)).size).toBe(1);
-			expect(Math.min(...boxes.map((box) => box!.width))).toBeGreaterThanOrEqual(44);
-			await resize(page, 390, 844);
+			const remove = page.getByRole('button', { name: 'Delete screw 1' });
+			expect((await remove.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 			// On the same line as the fields, not under them; read together, as the map above still resizes.
 			const row = page.locator('#screwTable tbody tr').first();
-			await expect
-				.poll(() =>
-					row.evaluate((tr) => {
-						const field = tr.querySelector('input[data-f="name"]')!.getBoundingClientRect();
-						return tr.querySelector('button')!.getBoundingClientRect().top < field.bottom;
-					})
-				)
-				.toBe(true);
+			for (const width of [320, 390]) {
+				await resize(page, width, 844);
+				await expect
+					.poll(() =>
+						row.evaluate((tr) => {
+							const field = tr.querySelector('input[data-f="name"]')!.getBoundingClientRect();
+							return tr.querySelector('button')!.getBoundingClientRect().top < field.bottom;
+						})
+					)
+					.toBe(true);
+			}
 			const turn = page.getByRole('button', { name: 'Turn left' });
 			expect((await turn.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 			await page.goto('/help');
