@@ -305,6 +305,13 @@ export interface PlanRequest {
 }
 
 /**
+ * @param request - From {@link planRequest}.
+ * @returns What `planStrips` makes of it.
+ */
+export const planOf = ({ points, heights, existing, options }: PlanRequest): Plan =>
+	planStrips(points, heights, existing, options);
+
+/**
  * @param state - Session.
  * @returns What to plan from, or `null` without a measurement.
  */
@@ -337,16 +344,6 @@ export function planRequest(state: SessionState): PlanRequest | null {
 	};
 }
 
-/** The latest heights as they are now, plane removed. */
-const flatnessNow = (state: SessionState) =>
-	flatness(
-		planeResidual(
-			state.measurements.at(-1)!.points,
-			effectiveHeights(state)!,
-			planeFreedomOf(state.settings)
-		)
-	);
-
 /**
  * @param state - Session that {@link planRequest} was made from.
  * @param plan - What `planStrips` made of the request.
@@ -378,16 +375,15 @@ export function applyPlan(state: SessionState, plan: Plan): SessionState {
  */
 export function summarisePlan(state: SessionState): SessionState {
 	const { points } = state.measurements.at(-1)!;
+	const heights = effectiveHeights(state)!;
 	const model = tapeModelOf(state);
-	const residual = planeResidual(
-		points,
-		effectiveHeights(state)!.map(
-			(height, i) => height + predictedRise(state.planned, points[i], model)
-		),
-		planeFreedomOf(state.settings)
+	const residualOf = (some: number[]) =>
+		planeResidual(points, some, planeFreedomOf(state.settings));
+	const residual = residualOf(
+		heights.map((height, i) => height + predictedRise(state.planned, points[i], model))
 	);
 	const planSummary: PlanSummary = {
-		before: flatnessNow(state),
+		before: flatness(residualOf(heights)),
 		after: flatness(residual),
 		residual: Array.from(residual),
 		candidateCount: 0,
@@ -405,9 +401,7 @@ export function summarisePlan(state: SessionState): SessionState {
  */
 export function replan(state: SessionState): SessionState {
 	const request = planRequest(state);
-	if (!request) return state;
-	const { points, heights, existing, options } = request;
-	return applyPlan(state, planStrips(points, heights, existing, options));
+	return request ? applyPlan(state, planOf(request)) : state;
 }
 
 /**

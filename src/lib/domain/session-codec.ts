@@ -132,7 +132,7 @@ function completePlan(state: SessionState): SessionState {
 		return planSummary.basis
 			? state
 			: { ...state, planSummary: { ...planSummary, basis: planBasis(state) } };
-	return !planned.length || !measurements.length ? state : summarisePlan(state);
+	return planned.length && measurements.length ? summarisePlan(state) : state;
 }
 
 type Measurement = SessionState['measurements'][number];
