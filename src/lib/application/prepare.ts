@@ -114,10 +114,15 @@ function levelling({ printer }: AppContext, restart: boolean): string {
 }
 
 /**
+ * @param done - What the command has done so far, for the message.
  * @returns What has to be done now.
  * @throws {@link NotReadyError} If that is more than the user was told.
  */
-function confirmedPreparation(context: AppContext, confirmed: Steps): Preparation {
+function confirmedPreparation(
+	context: AppContext,
+	confirmed: Steps,
+	done = 'Nothing was done'
+): Preparation {
 	const needed = preparation(context);
 	const extra = [
 		needed.restart && !confirmed.restart && 'restart the firmware',
@@ -127,7 +132,7 @@ function confirmedPreparation(context: AppContext, confirmed: Steps): Preparatio
 	].filter(Boolean);
 	if (extra.length)
 		throw new NotReadyError(
-			`The printer now also needs to ${extra.join(' and ')}. Nothing was done: press the button again.`
+			`${done}. The printer now also needs to ${extra.join(' and ')}: press the button again.`
 		);
 	return needed;
 }
@@ -319,7 +324,7 @@ export async function measurePrepared<Plan, Result>(
 		let needed = confirmedPreparation(context, confirmed);
 		if (needed.restart) {
 			await restart(context, sequence);
-			needed = confirmedPreparation(context, confirmed);
+			needed = confirmedPreparation(context, confirmed, 'The firmware was restarted');
 		}
 		// Throws for a point out of reach, before anything is heated or moved.
 		const plan = measurement.plan(context.store.state.settings);

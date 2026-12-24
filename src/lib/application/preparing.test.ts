@@ -114,6 +114,15 @@ describe('preparing a measurement', () => {
 		expect(printer.sentScripts).toEqual([]);
 	});
 
+	it('owns up to the restart when more turns out to be needed after it', async () => {
+		const { context, printer, control } = setup({ klippyState: 'shutdown', gantry: null }, 0);
+		printer.restarting = () => printer.update({ gantry: QUAD });
+		await expect(measureGrid(context, control())).rejects.toThrow(
+			/^The firmware was restarted.*level the gantry.*press the button again/
+		);
+		expect(printer.sentScripts).toEqual([]);
+	});
+
 	it.each(['printing', 'paused'])('does nothing while a print is %s', async (printState) => {
 		const { context, printer, control } = setup({ klippyState: 'shutdown', printState });
 		await expect(measureGrid(context, control())).rejects.toThrow('A print is active');
