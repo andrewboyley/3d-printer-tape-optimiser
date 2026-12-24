@@ -6,7 +6,7 @@ terms are those of the [glossary](../GLOSSARY.md). The app has the same explanat
 [help page](https://bed-tape-planner.netlify.app/help); change both together.
 
 Every figure is drawn by `pnpm figures` from the code in `src/lib/domain`, on the same warped bed as
-the demo video (a tilt, a drooping left edge, one dip and 0.003 mm of probe noise). The bed is
+the screenshots (a tilt, a drooping left edge, one dip and 0.003 mm of probe noise). The bed is
 simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. The app does not know it.
 
 ```mermaid

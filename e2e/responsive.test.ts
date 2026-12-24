@@ -151,16 +151,18 @@ test.describe('once @app', () => {
 			await page.getByRole('radio', { name: '3D', exact: true }).check();
 			const remove = page.getByRole('button', { name: 'Delete screw 1' });
 			expect((await remove.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-			// On the same line as the fields, not under them, on the narrowest phone too.
+			// On the same line as the fields, not under them; read together, as the map above still resizes.
+			const row = page.locator('#screwTable tbody tr').first();
 			for (const width of [320, 390]) {
-				await page.setViewportSize({ width, height: 844 });
-				// Both boxes in one go: the map above is still resizing and moves the table.
-				const below = await remove.evaluate(
-					(button) =>
-						button.getBoundingClientRect().top -
-						button.closest('tr')!.querySelector('input')!.getBoundingClientRect().bottom
-				);
-				expect(below).toBeLessThan(0);
+				await resize(page, width, 844);
+				await expect
+					.poll(() =>
+						row.evaluate((tr) => {
+							const field = tr.querySelector('input[data-f="name"]')!.getBoundingClientRect();
+							return tr.querySelector('button')!.getBoundingClientRect().top < field.bottom;
+						})
+					)
+					.toBe(true);
 			}
 			const turn = page.getByRole('button', { name: 'Turn left' });
 			expect((await turn.boundingBox())!.width).toBeGreaterThanOrEqual(44);

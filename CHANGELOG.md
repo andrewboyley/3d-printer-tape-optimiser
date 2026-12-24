@@ -37,6 +37,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The demo at the top of the README is a motion graphic of a warped bed being measured, taped and
+  measured again, instead of a screen recording.
 - Planning is several times faster, with the same plans.
 - The app chooses the levelling screw to leave alone from your measurement, so that turning the others
   takes the least work, and marks it ★. The screws can be listed in any order.
