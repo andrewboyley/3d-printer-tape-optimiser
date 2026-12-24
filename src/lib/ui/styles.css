@@ -311,6 +311,20 @@ summary {
 	font-weight: bold;
 	font-size: 0.9375rem;
 }
+.card > details > summary h2 {
+	display: inline;
+}
+.card:has(> .cardInfo) {
+	position: relative;
+}
+.card:has(> .cardInfo) > details > summary {
+	margin-right: 44px;
+}
+.cardInfo {
+	position: absolute;
+	top: 10px;
+	right: 8px;
+}
 .sum {
 	font-weight: normal;
 	font-size: 0.75rem;
@@ -426,8 +440,7 @@ details.i > summary.term {
 	position: relative;
 	width: 100%;
 }
-#bed,
-#line {
+#bed {
 	display: block;
 	margin: 0 auto;
 }
@@ -484,48 +497,38 @@ details.i > summary.term {
 	padding: 2px 7px;
 	margin: 0;
 }
-#screwTable label {
-	margin-right: 0;
-}
-/* In a narrow card the row's buttons stack, so that they are not scrolled out of sight. */
+/* Where one line cannot hold a screw, its buttons go on a second line, still side by side. */
 .scroll:has(> #screwTable) {
 	container-type: inline-size;
 }
-@container (max-width: 26rem) {
-	/* Room for two buttons side by side. */
-	#screwTable .nowrap {
-		white-space: normal;
-		min-width: 6.5rem;
-		width: 6.5rem;
+@container (max-width: 21rem) {
+	#screwTable,
+	#screwTable thead,
+	#screwTable tbody {
+		display: block;
 	}
-	/* The name gives up width before the table has to scroll. */
-	#screwTable input[data-f='name'] {
-		min-width: 3rem;
-	}
-	#screwTable input[data-f='x'],
-	#screwTable input[data-f='y'] {
-		width: 3.4em;
+	#screwTable tr {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr) 3.75rem 3.75rem;
+		border-bottom: 1px solid #ddd;
 	}
 	#screwTable td,
 	#screwTable th {
-		padding-inline: 1px;
+		border: 0;
 	}
-}
-/* Narrower still: one button under the other, and shorter number fields. */
-@container (max-width: 20rem) {
-	#screwTable .nowrap {
-		width: 2.75rem;
-		min-width: 2.75rem;
+	#screwTable input[data-f='name'] {
+		min-width: 0;
 	}
-}
-/* Fingers need wider buttons, so they stack sooner. */
-@media (pointer: coarse) {
-	@container (max-width: 28rem) {
-		#screwTable .nowrap {
-			white-space: normal;
-			width: 2.75rem;
-			min-width: 2.75rem;
-		}
+	#screwTable input[data-f='x'],
+	#screwTable input[data-f='y'] {
+		width: 100%;
+	}
+	#screwTable th:last-child {
+		display: none;
+	}
+	#screwTable td:last-child {
+		grid-column: 1 / -1;
+		justify-self: end;
 	}
 }
 

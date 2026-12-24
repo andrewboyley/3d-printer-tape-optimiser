@@ -39,7 +39,7 @@
 		['model', 'The tape model'],
 		['candidates', 'Candidates and layer limit'],
 		['planner', 'The planner'],
-		['calibrate', 'Calibration'],
+		['calibrate', 'Fitting'],
 		['verify', 'Verification'],
 		['screws', 'Screws'],
 		['limits', 'Limits and tips'],
@@ -173,15 +173,17 @@
 				it without being compared with it.
 			</p>
 			<p>
-				Marked strips by mistake? <b>Unmark all</b> puts those not yet measured back into the plan.
-				New bed, or tape peeled off? <b>Start over</b> by the bed map deletes measurements and strips
-				and keeps your settings.
+				A strip can be taken back once nothing lies on top of it. Marked several by mistake? <b>
+					Unmark all
+				</b>
+				puts those not yet measured back into the plan. New bed, or tape peeled off?
+				<b>Start over</b> by the bed map deletes measurements and strips and keeps your settings.
 			</p>
 			<p class="tip">
 				<b>Online or local?</b> The
 				<a href="https://bed-tape-planner.netlify.app/" rel="external">online copy</a>
-				cannot reach a printer: it plans from a pasted mesh. Probing, homing, line-scan calibration and
-				reading screws from Klipper need the app
+				cannot reach a printer: it plans from a pasted mesh. Probing, homing and reading screws from Klipper
+				need the app
 				<a href="https://github.com/andrewboyley/3d-printer-tape-optimiser#readme">run locally</a>.
 			</p>
 			{@render figure(
@@ -225,8 +227,10 @@
 			</p>
 			{@render formula(eq.residual, 'Residual = measured height minus the best-fit plane.')}
 			<p>
-				By default only the average height (the offset) is removed. If you allow the plan to assume
-				the screws will be turned, the tilt goes too.
+				By default both the average height (the offset) and the tilt are removed, because levelling
+				the bed with its screws fixes tilt without tape. If your bed has no screws, turn off <b>
+					Let screws remove tilt
+				</b> in step 2: then only the offset is removed and tape corrects the tilt too.
 			</p>
 			<p>
 				The bed map's <b>3D</b> switch shows these heights drawn many times taller; the factor is written
@@ -363,7 +367,7 @@
 			{@render formula(eq.stop, 'Otherwise stop. A plan also never has more than 25 strips.')}
 			{@render figure(
 				'plan-steps',
-				'The residual after 0, 1, 2, 3, 5 and 8 strips',
+				'The residual after 0, 1, 2, 3, 5 and 13 strips',
 				'The residual shrinking as strips are added.',
 				760,
 				580
@@ -385,11 +389,11 @@
 		</section>
 
 		<section id="calibrate">
-			<h2>Calibration</h2>
+			<h2>Fitting h and ℓ</h2>
 			<p>
-				The first plan uses guesses ({@html m.guess}). To learn the real values, the app probes a
-				line across the first strip, you stick it on, and it probes the same line again: a point
-				every 5 mm, reaching up to 70 mm past both sides. The difference is what the tape did.
+				The first plan uses guesses ({@html m.guess}). The real values are learned by comparing
+				measurements taken before and after sticking tape. Normally that is the whole bed, measured
+				again after the first four strips.
 			</p>
 			<p>
 				For every {@html m.l} from 5 to 100 mm in steps of 2.5, least squares finds {@html m.h} and, for
@@ -401,16 +405,16 @@
 				'Measured rise δ should equal h times the model’s prediction T, plus a plane per comparison.'
 			)}
 			<p>
-				The {@html m.l} with the smallest error wins. All comparisons are fitted together. A height outside
-				0.005 to 1 mm is implausible, and the previous model is kept.
+				All comparisons are fitted together, and a measurement is not believed blindly. The fit is
+				pulled towards your starting guesses: the noisier the measurements, the stronger the pull. A
+				comparison that on its own puts {@html m.h} outside 0.5 to 1.6 times your figure, or
+				{@html m.l} outside 0.5 to 2 times, is not used, and the app asks you to measure the whole bed
+				once more before adding tape. If your tape really is that different, change the starting guesses.
 			</p>
-			{@render figure(
-				'calibrate',
-				'Measured rise along the line scan, the fitted model and the first guess',
-				'The plane is removed, as the app does. One short line gives a rough answer: h = 0.087 mm, ℓ = 40 mm.',
-				760,
-				370
-			)}
+			<p class="tip">
+				A bed that changes shape between two measurements (temperature, a sheet not seated) can
+				still pass these checks, so measure the same way every time.
+			</p>
 		</section>
 
 		<section id="verify">
@@ -434,8 +438,8 @@
 				320
 			)}
 			<p>
-				On the simulated bed the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted
-				over 167 points, the model is h = 0.069 mm and ℓ = 35 mm, close to the truth, and the new
+				On the simulated bed the prediction was RMS 0.032 mm and the measurement 0.032 mm. Refitted
+				over 288 points, the model is h = 0.069 mm and ℓ = 35 mm, close to the truth, and the new
 				plan has no more strips.
 			</p>
 			<p class="tip">
@@ -447,9 +451,10 @@
 		<section id="screws">
 			<h2>Screws</h2>
 			<p>
-				If you allow tilt and at least three screws are known, the fitted plane <i>p</i> is turned into
-				screw adjustments. The first screw is the reference and is never turned; the others are brought
-				level with it.
+				Unless you turn off <b>Let screws remove tilt</b>, the plan leaves tilt to the screws. Turn
+				them before taping, then measure again. If at least three screws are known, the fitted plane
+				<i>p</i> is turned into screw adjustments. The first screw is the reference and is never turned;
+				the others are brought level with it.
 			</p>
 			{@render formula(
 				eq.screws,
@@ -515,8 +520,6 @@
 				<dd>Heights the printer probed itself, read from it or pasted.</dd>
 				<dt>Round</dt>
 				<dd>One before/after comparison and the pieces added in between.</dd>
-				<dt>Line scan</dt>
-				<dd>Points every 5 mm across one strip, before and after sticking it.</dd>
 				<dt>Reach</dt>
 				<dd>The box the probe can touch.</dd>
 				<dt>Effective height h</dt>

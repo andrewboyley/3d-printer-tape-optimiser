@@ -84,7 +84,7 @@ test('predicted heights already include the planned strips, which then lie flat'
 	const factor = (await surface.getAttribute('data-factor'))!;
 	await expect(surface).toHaveAttribute('data-levels', /^1:1,/);
 	await option(page, 'Predicted after planned tape').check();
-	await expect(surface).toHaveAttribute('data-levels', /^1:0,2:0(\+0)*,/);
+	await expect(surface).toHaveAttribute('data-levels', /^(\d+( ×\d+)?:0(\+0)*(,|$))+$/);
 	await expect(surface).toHaveAttribute('data-factor', factor);
 });
 

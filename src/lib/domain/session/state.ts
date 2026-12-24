@@ -29,21 +29,11 @@ export interface PlacedPiece extends Piece {
 
 /** A before/after comparison usable for fitting. */
 export interface Round {
+	/** `'line'`: a single probed line, only in sessions of older versions. */
 	kind: MeasurementKind | 'line';
 	points: Point[];
 	rise: number[];
 	addedIds: number[];
-}
-
-/** The calibration line across one strip. */
-export interface LineScan {
-	points: Point[];
-	before: number[];
-	/** Pieces already on the bed when "before" was measured. */
-	placedIdsBefore: number[];
-	pieceId?: number;
-	after: number[] | null;
-	addedIds?: number[];
 }
 
 /** Predicted effect of the current plan. */
@@ -64,7 +54,6 @@ export interface SessionState {
 	planned: Piece[];
 	rounds: Round[];
 	fitted: FittedModel | null;
-	lineScan: LineScan | null;
 	planSummary: PlanSummary | null;
 	nextId: number;
 }
@@ -83,7 +72,6 @@ export const createSession = (): SessionState => ({
 	planned: [],
 	rounds: [],
 	fitted: null,
-	lineScan: null,
 	planSummary: null,
 	nextId: 1
 });
@@ -120,36 +108,6 @@ export const switchLosesData = (state: SessionState, example: boolean): boolean 
  * @returns Whether the bed has been measured.
  */
 export const hasMeasurement = ({ measurements }: SessionState): boolean => measurements.length > 0;
-
-/**
- * @param state - Session.
- * @returns Whether the tape model comes from measurements of tape.
- */
-export const isCalibrated = ({ fitted, lineScan }: SessionState): boolean =>
-	!!(fitted || lineScan?.after);
-
-/**
- * @param state - Session.
- * @returns Whether a line scan has its "before" half only.
- */
-export const lineScanOpen = ({ lineScan }: SessionState): boolean => !!lineScan && !lineScan.after;
-
-/**
- * @param state - Session.
- * @returns The pieces stuck since the "before" line scan; none without a scan.
- */
-export const piecesSinceLineScan = ({ lineScan, placed }: SessionState): PlacedPiece[] =>
-	lineScan ? placed.filter((piece) => !lineScan.placedIdsBefore.includes(piece.id)) : [];
-
-/**
- * @param state - Session.
- * @returns The number of the strip the line scan is about: the one an open scan was started on, else
- * the next one to place.
- */
-export function lineStripNumber({ lineScan, placed, planned }: SessionState): number | undefined {
-	const id = lineScan && !lineScan.after ? lineScan.pieceId : undefined;
-	return ([...placed, ...planned].find((piece) => piece.id === id) ?? planned[0])?.number;
-}
 
 /**
  * @param state - Session.

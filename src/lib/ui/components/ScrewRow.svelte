@@ -25,19 +25,14 @@
 </script>
 
 <tr>
-	<td>
-		<label>
-			<input
-				type="radio"
-				name="ref"
-				aria-label="Screw {index + 1} is the reference"
-				title="Make this the reference screw, which is never turned"
-				checked={!index}
-				onchange={() => screws.move(index, 0)}
-			/>
-		</label>
+	<td class="nowrap" title="Number of the screw on the map">
+		{index + 1}
+		{#if !index}
+			<span role="img" aria-label="reference" title="The reference screw, which is never turned">
+				★
+			</span>
+		{/if}
 	</td>
-	<td title="Number of the screw on the map">{index + 1}</td>
 	{#each FIELDS as [field, label, hint] (field)}
 		<td>
 			<input
@@ -69,8 +64,10 @@
 	<td class="nowrap">
 		<button
 			aria-label="Move up screw {index + 1}"
-			title="Move up in the list"
-			disabled={index < 2}
+			title={index === 1
+				? 'Move to the top: makes this the reference screw'
+				: 'Move up in the list'}
+			disabled={index === 0}
 			onclick={() => screws.move(index, index - 1)}
 		>
 			▲
@@ -78,7 +75,7 @@
 		<button
 			aria-label="Move down screw {index + 1}"
 			title="Move down in the list"
-			disabled={index === 0 || index === screws.rows.length - 1}
+			disabled={index === screws.rows.length - 1}
 			onclick={() => screws.move(index, index + 1)}
 		>
 			▼

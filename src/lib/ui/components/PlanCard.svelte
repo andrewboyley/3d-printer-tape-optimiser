@@ -5,9 +5,14 @@
 	import { planTape } from '../../application/pieces.ts';
 	import { updateSettings } from '../../application/session-files.ts';
 	import { formatHeight } from '../../domain/format.ts';
-	import { planStale, replanDue } from '../../domain/session/fitting.ts';
+	import {
+		planStale,
+		rejectionOf,
+		replanDue,
+		thicknessHint
+	} from '../../domain/session/fitting.ts';
 	import { tapeModelOf } from '../../domain/session/state.ts';
-	import { screwTweaks, tapeMetres } from '../view-model/reports.ts';
+	import { screwTweaks, tapeMetres, tiltLeftOut } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
 	import { useUi } from '../state/ui.ts';
 	import { TERMS } from '../hints.ts';
@@ -25,10 +30,13 @@
 	const session = $derived(app.session);
 	const model = $derived(tapeModelOf(session));
 	const tweaks = $derived(screwTweaks(session));
+	const leftOut = $derived(tiltLeftOut(session));
 	const metres = $derived(tapeMetres(session));
 	// A plan about to be redone unasked needs no message.
 	const stale = $derived(planStale(session) && !replanDue(session));
 	const tilt = $derived(session.planSummary?.inputs?.allowTilt ?? session.settings.allowTilt);
+	const rejection = $derived(rejectionOf(session));
+	const hint = $derived(thicknessHint(session));
 	const summary = $derived(session.measurements.length ? session.planSummary : null);
 </script>
 
@@ -56,11 +64,16 @@
 			</span>
 		{:else}
 			<span class="muted" title="Not yet fitted from your measurements">
-				(starting guesses: {printerControl
-					? 'calibrate in step 3'
-					: 'refined by a mesh taken after taping'})
+				(starting guesses: refined by measuring again after taping)
 			</span>
 		{/if}
+	</div>
+	<div id="fitRejected" role="status">
+		{#if rejection}
+			<div class="warn">{rejection.action}</div>
+			<div>{rejection.reason}</div>
+		{/if}
+		{#if hint}<div>{hint}</div>{/if}
 	</div>
 	<CommandGroup>
 		<CommandButton
@@ -114,21 +127,22 @@
 				Advanced: starting guesses
 			</summary>
 			<div class="muted">
-				Used until measurements replace them. Thickness: one layer of tape. Bridging ℓ: how far the
-				plate spreads a step.
+				Used until measurements replace them, and measurements far from them are not believed.
+				Thickness: how much one layer raises the bed, usually about the tape's own thickness.
+				Bridging ℓ: how far the plate spreads a step.
 			</div>
 			<NumberSetting
 				id="s_h"
 				setting="tapeHeight"
 				label="Tape thickness (mm)"
-				hint="Thickness of one layer in mm, used until a fit replaces it"
+				hint="Thickness of one layer in mm; measurements far from it are not believed"
 				step={0.005}
 			/><br />
 			<NumberSetting
 				id="s_l"
 				setting="bridgingLength"
 				label="Sheet bridging ℓ (mm)"
-				hint="How far the plate spreads a step in mm, used until a fit replaces it"
+				hint="How far the plate spreads a step in mm; measurements far from it are not believed"
 				step={1}
 			/>
 		</details>
@@ -178,6 +192,13 @@
 					{tweak}
 				</div>
 			{/each}
+		{:else if leftOut}
+			<p id="tiltLeftOut">
+				<b>This plan leaves {leftOut} mm of tilt to your bed screws.</b> Level the bed before
+				taping, then {printerControl ? 're-measure' : 'paste a new mesh'}. Add three or more screws
+				under Printer &amp; bed to see how far to turn each. No screws? Turn off “Let screws remove
+				tilt” in Tape settings.
+			</p>
 		{/if}
 	</div>
 </StepCard>

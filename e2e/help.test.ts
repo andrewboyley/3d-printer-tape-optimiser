@@ -26,7 +26,7 @@ test('maths, fonts and figures load under the policy', async ({ page }) => {
 	await page.goto('/help');
 	await expect(page.locator('.katex').first()).toBeVisible();
 	const images = page.locator('main img');
-	await expect(images).toHaveCount(9);
+	await expect(images).toHaveCount(8);
 	for (const image of await images.all()) {
 		await image.scrollIntoViewIfNeeded();
 		await expect(image).toHaveJSProperty('complete', true);

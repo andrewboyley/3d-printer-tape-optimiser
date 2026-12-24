@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { OutOfReachError } from '../domain/errors.ts';
-import { measureLineAfter, measureLineBefore } from './calibrate-line.ts';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { importKlipperMesh } from './import-klipper-mesh.ts';
-import { measureGrid, plannedGrid } from './measure-grid.ts';
-import { placeStrip, planTape, removeStrip, unplaceStrip } from './pieces.ts';
+import { measureGrid } from './measure-grid.ts';
+import { placeStrip, planTape, unplaceStrip } from './pieces.ts';
 import { probePoints } from './probe-points.ts';
 import { updateSettings } from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
@@ -45,7 +44,7 @@ describe('guards', () => {
 		const running = measureGrid(context);
 		await expect(measureGrid(context)).rejects.toThrow('Busy');
 		expect(() => placeStrip(context, 1)).toThrow(NotReadyError);
-		expect(() => removeStrip(context, 1)).toThrow(NotReadyError);
+		expect(() => unplaceStrip(context, 1)).toThrow(NotReadyError);
 		expect(() => planTape(context)).toThrow(NotReadyError);
 		await running;
 		expect(context.activity.isBusy).toBe(false);
@@ -237,35 +236,5 @@ describe('unplaceStrip', () => {
 		const state = context.store.state;
 		unplaceStrip(context, id);
 		expect(context.store.state).toEqual(state);
-	});
-});
-
-describe('line calibration', () => {
-	it('needs a plan, then a placed piece, before it moves', async () => {
-		const { context, printer } = createHarness();
-		await expect(measureLineBefore(context)).rejects.toThrow('measure the grid first');
-		await measureGrid(context);
-		await measureLineBefore(context);
-		const sent = printer.sentScripts.length;
-		await expect(measureLineAfter(context)).rejects.toThrow('placed first');
-		expect(printer.sentScripts).toHaveLength(sent);
-		placeStrip(context, context.store.state.planned[0].id);
-		await measureLineAfter(context);
-		expect(context.store.state.rounds).toMatchObject([{ kind: 'line', addedIds: [1] }]);
-		expect(context.store.state.fitted!.height).toBeCloseTo(0.07, 2);
-	});
-
-	it('removing the piece drops the round that measured it', async () => {
-		const { context } = createHarness();
-		await measureGrid(context);
-		await measureLineBefore(context);
-		const { id } = context.store.state.planned[0];
-		placeStrip(context, id);
-		await measureLineAfter(context);
-		removeStrip(context, id);
-		expect(context.store.state.rounds).toEqual([]);
-		expect(context.store.state.lineScan).toBeNull();
-		expect(context.store.state.fitted).toBeNull();
-		expect(plannedGrid(context).points).toHaveLength(144);
 	});
 });

@@ -1,5 +1,5 @@
 <!--
-	@component The five steps with their state; a step button scrolls to its card. Narrow screens show
+	@component The four steps with their state; a step button opens its card and scrolls to it. Narrow screens show
 	numbers only. No props.
 -->
 <script lang="ts">
@@ -24,8 +24,11 @@
 					aria-current={step.state === 'current' ? 'step' : undefined}
 					aria-label="{step.number} {step.name}{step.done ? ', done' : ''}"
 					title="Go to step {step.number}, {step.name} ({STATES[step.state]})"
-					onclick={() =>
-						document.getElementById(`step${step.number}`)?.scrollIntoView({ behavior: 'smooth' })}
+					onclick={() => {
+						const card = document.getElementById(`step${step.number}`)!;
+						card.querySelector('details')!.open = true;
+						card.scrollIntoView({ behavior: 'smooth' });
+					}}
 				>
 					{step.done ? '✓ ' : ''}{step.number}<span class="name">&nbsp;{step.name}</span>
 				</button>

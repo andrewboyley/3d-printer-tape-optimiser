@@ -1,14 +1,6 @@
 /** @module Both pages at many sizes, on both builds: nothing sticks out, is cut off or is covered. */
 import type { Page } from '@playwright/test';
-import {
-	bedCard,
-	connect,
-	hoverMap,
-	importText,
-	measureGrid,
-	openDetails,
-	sessionCard
-} from './support/app.ts';
+import { bedCard, connect, hoverMap, importText, openDetails, sessionCard } from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
@@ -157,6 +149,10 @@ test.describe('once @app', () => {
 			await openAll(page);
 			expect(await faults(page)).toEqual([]);
 			await page.getByRole('radio', { name: '3D', exact: true }).check();
+			const buttons = page.locator('#screwTable tbody button');
+			const boxes = await Promise.all((await buttons.all()).map((button) => button.boundingBox()));
+			expect(new Set(boxes.map((box) => box!.y)).size).toBe(1);
+			expect(Math.min(...boxes.map((box) => box!.width))).toBeGreaterThanOrEqual(44);
 			const turn = page.getByRole('button', { name: 'Turn left' });
 			expect((await turn.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 			await page.goto('/help');
@@ -293,22 +289,5 @@ test.describe('once @app', () => {
 		printer.update({ webhooks: { state: 'error', state_message: 'Error_'.repeat(60) } });
 		await expect(page.locator('#step1 .why, #status').first()).toContainText('Error_');
 		await atEverySize(page);
-	});
-
-	test('the line plot is explained in text that wraps', async ({ page, printer }) => {
-		await page.goto('/');
-		test.skip(!(await page.locator('#host').count()), 'no printer in this build');
-		await connect(page, printer);
-		await page.locator('#bHome').click();
-		await measureGrid(page);
-		await page.locator('#bLineBefore').click();
-		await expect(page.locator('#runBar')).toBeHidden();
-		await page.locator('#bSelStart').click();
-		await page.locator('#bSelPlaced').click();
-		printer.surface = () => 0.1;
-		await page.locator('#bLineAfter').click();
-		await expect(page.locator('#lineText')).toContainText('Blue = measured rise');
-		await resize(page, 320, 700);
-		expect(await faults(page)).toEqual([]);
 	});
 });

@@ -1,3 +1,5 @@
+import { predictedRise } from '../src/lib/domain/tape-model.ts';
+import type { Rect } from '../src/lib/domain/types.ts';
 import {
 	bedCard,
 	connect,
@@ -6,7 +8,8 @@ import {
 	hoverMap,
 	importText,
 	measureGrid,
-	openDetails
+	openDetails,
+	placeNext
 } from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
@@ -16,14 +19,10 @@ test('measuring the grid probes every point and plans', async ({ page, printer }
 	await expect(page.locator('#gridInfo')).toContainText('144 points');
 	await measureGrid(page);
 	expect(printer.probeCount).toBe(144);
-	await expect(page.locator('#steps li.current')).toHaveText('3 Calibrate');
+	await expect(page.locator('#steps li.current')).toHaveText('3 Place');
+	await expect(page.locator('#steps li')).toHaveCount(4);
 	await expect(page.locator('#bPlan')).toBeEnabled();
 	await expect(page.locator('#planStats')).toContainText('predicted');
-	await expect(page.locator('[data-why="bLineBefore bLineAfter"]')).toContainText(
-		"measure 'before' first"
-	);
-	await expect(page.locator('#bLineBefore')).toBeEnabled();
-	await expect(page.locator('#bLineAfter')).toBeDisabled();
 	await hoverMap(page, 120, 120);
 	await expect(page.locator('#readout')).toContainText(/height [+-]?\d/);
 
@@ -36,7 +35,7 @@ test('a tape saving choice plans again and says what changed', async ({ page, pr
 	await connectAndHome(page, printer);
 	await measureGrid(page);
 	const metres = async () => parseFloat(await page.locator('#tapeLength').innerText());
-	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await openDetails(page.locator('details.sub:has(#s_tapeCost)'));
 	await expect(page.getByRole('radio', { name: /^Balanced/ })).toBeChecked();
 	const before = await metres();
 
@@ -52,7 +51,7 @@ test('a saved tape saving without a name is shown as it is', async ({ page }) =>
 		page,
 		JSON.stringify({ ...JSON.parse(OVERLAPPING), settings: { tapeCost: 25 } })
 	);
-	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await openDetails(page.locator('details.sub:has(#s_tapeCost)'));
 	await expect(page.getByRole('radio', { name: /^Custom \(25\)/ })).toBeChecked();
 	expect((await exportSession(page)).settings.tapeCost).toBe(25);
 });
@@ -63,9 +62,9 @@ test('with tape placed a changed setting waits for Re-plan, also after a reload'
 }) => {
 	await connectAndHome(page, printer);
 	await measureGrid(page);
-	await page.locator('#plannedList .piece button:has-text("Placed")').first().click();
+	await placeNext(page);
 	const length = await page.locator('#tapeLength').innerText();
-	await openDetails(page.locator('details:has(#s_tapeCost)'));
+	await openDetails(page.locator('details.sub:has(#s_tapeCost)'));
 	await page.getByRole('radio', { name: /^Least tape/ }).check();
 	const note = page.locator('#planStale');
 	await expect(note).toHaveText('Settings changed: re-plan to use them.');
@@ -80,7 +79,7 @@ test('with tape placed a changed setting waits for Re-plan, also after a reload'
 
 test('an impossible value stays in the field with the reason under it', async ({ page }) => {
 	await page.goto('/');
-	await openDetails(page.locator('details:has(#s_maxLayers)'));
+	await openDetails(page.locator('details.sub:has(#s_maxLayers)'));
 	const field = page.locator('#s_maxLayers');
 	await field.fill('2.5');
 	await field.press('Tab');
@@ -158,31 +157,51 @@ test('a missing mesh is reported', async ({ page, printer, dialogs }) => {
 	await expect(page.locator('#gridHist tbody tr')).toHaveCount(0);
 });
 
-test('calibrate, place the rest and verify', async ({ page, printer }) => {
+/** What layers of tape do to the surface; the entered height is close enough to be believed. */
+const taped =
+	(flat: (x: number, y: number) => number, strips: Rect[], height = 0.05) =>
+	(x: number, y: number) =>
+		flat(x, y) + predictedRise(strips, [x, y], { height, bridgingLength: 30 });
+
+test('place a strip, verify, place more and verify again', async ({ page, printer }) => {
 	await connectAndHome(page, printer);
 	await measureGrid(page);
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(0);
 
-	await page.locator('#bLineBefore').click();
-	await expect(page.locator('#lineInfo')).toHaveText('"Before" line measured.');
-	await expect(page.locator('#bLineAfter')).toBeDisabled();
-	await page
-		.locator('#plannedList')
-		.getByRole('button', { name: /^Mark .*placed$/ })
-		.first()
-		.click();
-	const flat = printer.surface;
-	printer.surface = (x, y) => flat(x, y) + 0.03;
-	await page.locator('#bLineAfter').click();
-	await expect(page.locator('#lineInfo')).toContainText('Calibrated');
+	await placeNext(page);
+	printer.surface = taped(printer.surface, (await exportSession(page)).placed);
+	await measureGrid(page);
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(1);
+	await expect(page.locator('#fitRejected')).toBeEmpty();
 
-	await page
-		.locator('#plannedList')
-		.getByRole('button', { name: /^Mark .*placed$/ })
-		.first()
-		.click();
-	await expect(page.locator('#placedList .piece')).toHaveCount(2);
+	await placeNext(page);
+	await expect.poll(async () => (await exportSession(page)).placed.length).toBeGreaterThan(1);
 	await measureGrid(page);
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(2);
+});
+
+test('a result far from the tape figures asks for one new measurement', async ({
+	page,
+	printer
+}) => {
+	await connectAndHome(page, printer);
+	await measureGrid(page);
+	await placeNext(page);
+	const { placed } = await exportSession(page);
+	printer.surface = taped(printer.surface, placed, 0.095);
+	await measureGrid(page);
+	await expect(page.locator('#fitRejected')).toContainText('measure again before adding tape');
+	await expect(page.locator('#fitRejected')).toContainText('0.025 to 0.080 mm was expected');
+	await expect(page.locator('#fitInfo tbody tr')).toContainText('(not used)');
+	await expect(page.locator('#steps li.current')).toHaveText('4 Verify');
+	await expect(page.locator('#stripPanel .next')).toContainText('measure again');
+	await expect(page.locator('#bSelStart')).not.toHaveClass(/primary/);
+
+	const flat = printer.surface;
+	printer.surface = (x, y) => flat(x, y) + 0.001;
+	await measureGrid(page);
+	await expect(page.locator('#fitRejected')).toBeEmpty();
+	await expect(page.locator('#steps li.current')).toHaveText('3 Place');
+	await expect(page.locator('#bSelStart')).toHaveClass(/primary/);
+	await expect(page.locator('#fitInfo tbody tr')).toContainText('(not used)');
 });

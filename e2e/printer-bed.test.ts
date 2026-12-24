@@ -59,8 +59,16 @@ test('screw table: validate, reorder, choose the reference, delete', async ({ pa
 
 	await page.getByRole('button', { name: 'Move up screw 3' }).click();
 	await expectNames(page, ['front left', 'back right', 'front right']);
-	await page.getByRole('radio', { name: 'Screw 3 is the reference' }).click();
+	const starred = rows(page).filter({ has: page.getByRole('img', { name: 'reference' }) });
+	await page.getByRole('button', { name: 'Move up screw 3' }).click();
+	await page.getByRole('button', { name: 'Move up screw 2' }).click();
 	await expectNames(page, ['front right', 'front left', 'back right']);
+	await expect(starred).toHaveCount(1);
+	await expect(starred.locator('[data-f="name"]')).toHaveValue('front right');
+	await page.getByRole('button', { name: 'Move down screw 1' }).click();
+	await expect(starred.locator('[data-f="name"]')).toHaveValue('front left');
+	await page.getByRole('button', { name: 'Move up screw 2' }).click();
+	await expect(page.getByRole('button', { name: 'Move up screw 1' })).toBeDisabled();
 	await page.getByRole('button', { name: 'Delete screw 3' }).click();
 	await expectNames(page, ['front right', 'front left']);
 });
@@ -143,7 +151,8 @@ test('screw turns follow the clockwise setting', async ({ page, printer }) => {
 	await addScrews(page, THREE);
 	await measureGrid(page);
 	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
-	await page.locator('#s_tilt').check();
+	await expect(page.locator('#s_tilt')).toBeChecked();
+	await expect(page.locator('#tiltLeftOut')).toHaveCount(0);
 	await page.locator('#bPlan').click();
 
 	const turns = page.locator('#screws div');

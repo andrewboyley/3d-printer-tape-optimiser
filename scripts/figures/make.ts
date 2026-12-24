@@ -6,20 +6,17 @@ import { writeFile } from 'node:fs/promises';
 import { probeReach } from '../../src/lib/domain/geometry.ts';
 import { flatness, fitPlane, planeResidual } from '../../src/lib/domain/plane.ts';
 import { planStrips, type PlanOptions } from '../../src/lib/domain/planner.ts';
-import { lineScanPoints, measurementGrid } from '../../src/lib/domain/sampling.ts';
+import { measurementGrid } from '../../src/lib/domain/sampling.ts';
 import { screwAdjustments } from '../../src/lib/domain/screws.ts';
-import {
-	finishLineScan,
-	recordMeasurement,
-	startLineScan
-} from '../../src/lib/domain/session/measurements.ts';
+import { recordMeasurement } from '../../src/lib/domain/session/measurements.ts';
 import { placePiece } from '../../src/lib/domain/session/pieces.ts';
-import { createSession, tapeModelOf } from '../../src/lib/domain/session/state.ts';
+import { createSession } from '../../src/lib/domain/session/state.ts';
 import { DEFAULT_SETTINGS as settings } from '../../src/lib/domain/settings.ts';
 import { buildStripCandidates } from '../../src/lib/domain/strip-candidates.ts';
 import { predictedRise } from '../../src/lib/domain/tape-model.ts';
 import { TRUE_MODEL } from '../../src/lib/domain/testing/synthetic-bed.ts';
 import type { Point, Rect } from '../../src/lib/domain/types.ts';
+import { STRIPS_BEFORE_REMEASURE } from '../../src/lib/ui/view-model/steps.ts';
 import { createBed } from '../demo/bed.ts';
 import {
 	BLUE,
@@ -62,17 +59,18 @@ const measure = (heightsNow: number[]) => ({
 });
 const measured = recordMeasurement(createSession(), 'grid', measure(heights)).state;
 
-// Line scan across the first planned strip.
-const first = measured.planned[0];
-const scanPoints = lineScanPoints(first, reach);
-let state = startLineScan(measured, scanPoints, probeAll(scanPoints), first.id);
-state = placePiece(state, first.id);
-const scanBefore = state.lineScan!.before;
-const scanAfter = probeAll(scanPoints, state.placed);
-state = finishLineScan(state, scanAfter).state;
-const calibrated = state;
+// The first strips go on, the whole bed is measured again and the model is fitted.
+let state = measured;
+for (const { id, number } of measured.planned)
+	if (number <= STRIPS_BEFORE_REMEASURE) state = placePiece(state, id);
+const calibrated = recordMeasurement(
+	state,
+	'grid',
+	measure(probeAll(grid.points, state.placed))
+).state;
 
 // Place the rest of the new plan and measure again.
+state = calibrated;
 const predicted = calibrated.planSummary!.residual;
 for (const { id } of calibrated.planned) state = placePiece(state, id);
 const verifiedHeights = probeAll(grid.points, state.placed);
@@ -88,7 +86,7 @@ const options: PlanOptions = {
 	bedWidth: bed.width,
 	bedDepth: bed.depth,
 	maxLayers: settings.maxLayers,
-	freedom: 'offset',
+	freedom: 'offset-and-tilt',
 	step: settings.placementStep,
 	maxStrips: 25,
 	noise: settings.probeNoise,
@@ -151,8 +149,8 @@ function measureFigure(theme: Theme): string {
 function planeFigure(theme: Theme): string {
 	const panels = [
 		['As probed', heights],
-		['Offset removed (default)', flat],
-		['Offset and tilt removed', untilted]
+		['Offset removed', flat],
+		['Offset and tilt (default)', untilted]
 	] as const;
 	const limit = Math.max(...panels.map(([, v]) => Math.max(...Array.from(v, Math.abs))));
 	return document(
@@ -303,7 +301,7 @@ function candidatesFigure(theme: Theme): string {
 function stepsFigure(theme: Theme): string {
 	const shown = [...new Set([0, 1, 2, 3, 5, 7, stopsAt].filter((k) => k <= stopsAt))];
 	const panels = shown.length > 6 ? [...shown.slice(0, 5), stopsAt] : shown;
-	const limit = Math.max(...Array.from(flat, Math.abs));
+	const limit = Math.max(...Array.from(untilted, Math.abs));
 	return document(
 		theme,
 		760,
@@ -410,60 +408,9 @@ function convergenceFigure(theme: Theme): string {
 	);
 }
 
-function calibrateFigure(theme: Theme): string {
-	// As the app's line plot: the mean difference (homing) is removed for display.
-	const along = scanPoints.map(([x, y]) => (scanPoints[0][1] === y ? x : y));
-	const rise = scanAfter.map((v, i) => v - scanBefore[i]);
-	const model = tapeModelOf(calibrated);
-	const guess = { height: settings.tapeHeight, bridgingLength: settings.bridgingLength };
-	const piece = calibrated.placed;
-	const fit = scanPoints.map((p) => predictedRise(piece, p, model));
-	const offset = rise.reduce((s, v, i) => s + v - fit[i], 0) / rise.length;
-	const plot = chart(
-		theme,
-		{ left: 70, top: 70, width: 660, height: 220 },
-		{
-			min: 0,
-			max: Math.ceil(along.at(-1)! / 20) * 20,
-			ticks: range(0, along.at(-1)!, 20).filter((t) => t <= along.at(-1)!),
-			label: 'mm from the left edge'
-		},
-		{ min: -0.02, max: 0.08, ticks: range(0, 0.08, 0.02), label: 'measured rise, mm' }
-	);
-	return document(
-		theme,
-		760,
-		370,
-		'Line scan across the first strip and the fitted model',
-		text(30, 28, 'Line scan across the first strip', theme.ink, { bold: true }) +
-			plot.axes +
-			polyline(
-				scanPoints.map((p, i) => plot.at(along[i], predictedRise(piece, p, guess))),
-				theme.muted,
-				'stroke-width="2" stroke-dasharray="6 5"'
-			) +
-			polyline(
-				fit.map((v, i) => plot.at(along[i], v)),
-				ORANGE
-			) +
-			rise.map((v, i) => dot(plot.at(along[i], v - offset), BLUE, 4)).join('') +
-			text(470, 92, '● measured (after − before)', BLUE, { size: 13 }) +
-			text(470, 112, `━ fitted: h = ${mm(model.height)}, ℓ = ${model.bridgingLength} mm`, ORANGE, {
-				size: 13
-			}) +
-			text(
-				470,
-				132,
-				`┅ first guess: h = ${mm(guess.height)}, ℓ = ${guess.bridgingLength} mm`,
-				theme.muted,
-				{ size: 13 }
-			)
-	);
-}
-
 function verifyFigure(theme: Theme): string {
-	const after = planeResidual(grid.points, verifiedHeights, 'offset');
-	const limit = Math.max(...Array.from(flat, Math.abs));
+	const after = planeResidual(grid.points, verifiedHeights, 'offset-and-tilt');
+	const limit = Math.max(...Array.from(untilted, Math.abs));
 	const views = [
 		['Predicted', predicted],
 		['Measured after taping', after]
@@ -559,7 +506,6 @@ const figures = {
 	candidates: candidatesFigure,
 	'plan-steps': stepsFigure,
 	convergence: convergenceFigure,
-	calibrate: calibrateFigure,
 	verify: verifyFigure,
 	screws: screwsFigure
 };
@@ -575,11 +521,10 @@ console.log({
 	candidates: candidates.length,
 	stopsAt,
 	plan: [plan.before.rms, plan.after.rms, plan.before.pv, plan.after.pv],
-	scanPoints: scanPoints.length,
 	fitted: calibrated.fitted,
 	verified: [
 		flatness(predicted).rms,
-		flatness(planeResidual(grid.points, verifiedHeights, 'offset')).rms
+		flatness(planeResidual(grid.points, verifiedHeights, 'offset-and-tilt')).rms
 	],
 	replanned: verified.planned.length,
 	refitted: verified.fitted,

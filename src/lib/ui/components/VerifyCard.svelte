@@ -1,5 +1,5 @@
 <!--
-	@component Step 5: measured against modelled rise per fit round. No props.
+	@component Step 4: measured against modelled rise per fit round. No props.
 -->
 <script lang="ts">
 	import { fitRows } from '../view-model/reports.ts';
@@ -12,22 +12,28 @@
 	const rows = $derived(fitRows(app.session));
 </script>
 
-<StepCard step={5} title="Verify" infoLabel="About verifying">
+<StepCard step={4} title="Verify" infoLabel="About verifying">
 	{#snippet info()}
 		{printerControl
 			? 'Re-measure the same grid (step 1).'
 			: 'Probe a mesh with the same settings and paste it (step 1).'}
 		The difference from the previous grid is used to fit the tape model, then the plan is recomputed from
-		the new measurement. Do this after the first {STRIPS_BEFORE_REMEASURE} strips too: a wrong first guess
-		is corrected before you use more tape.
+		the new measurement. A result too far from your tape figures is not used. Do this after the first
+		{STRIPS_BEFORE_REMEASURE} strips too: a wrong first guess is corrected before you use more tape.
 	{/snippet}
 	<div id="fitInfo" class="scroll">
 		{#if rows.length}
 			<table>
 				<thead>
 					<tr>
-						<th title="One before/after comparison and the pieces added in between">round</th>
-						<th title="Whether the round compared whole grids or a line scan">kind</th>
+						<th
+							title="One before/after comparison; “not used” rounds did not change the tape model"
+						>
+							round
+						</th>
+						<th title="What was compared: grids, meshes, or one line probed by an older version">
+							kind
+						</th>
 						<th title="Ids of the pieces added in this round">pieces</th>
 						<th title="Largest height difference the tape caused, as measured (plane removed), mm">
 							measured max rise mm
@@ -40,7 +46,9 @@
 				<tbody>
 					{#each rows as row, i (i)}
 						<tr>
-							<td>{i + 1}</td><td>{row.kind}</td><td>{row.pieces}</td><td>
+							<td>{i + 1}{row.used ? '' : ' (not used)'}</td><td>{row.kind}</td><td>
+								{row.pieces}
+							</td><td>
 								{row.measuredRise}
 							</td><td>{row.modelRise}</td>
 						</tr>

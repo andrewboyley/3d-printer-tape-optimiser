@@ -7,7 +7,6 @@
 	import AppHeader from '#lib/ui/components/AppHeader.svelte';
 	import BedMapCard from '#lib/ui/components/BedMapCard.svelte';
 	import BedSettingsCard from '#lib/ui/components/BedSettingsCard.svelte';
-	import CalibrateCard from '#lib/ui/components/CalibrateCard.svelte';
 	import Footer from '#lib/ui/components/Footer.svelte';
 	import LogCard from '#lib/ui/components/LogCard.svelte';
 	import MeasureCard from '#lib/ui/components/MeasureCard.svelte';
@@ -50,12 +49,11 @@
 			<BedSettingsCard />
 			<MeasureCard />
 			<PlanCard />
-			<CalibrateCard />
 			<PlaceCard />
 			<VerifyCard />
 			<SessionCard />
 			<LogCard />
 		</div>
 	</main>
-	<Footer helpInNewTab={!!ui.app.progress} />
+	<Footer />
 </div>

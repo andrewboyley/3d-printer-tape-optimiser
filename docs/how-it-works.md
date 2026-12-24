@@ -13,8 +13,7 @@ simulated, so the true tape behaviour is known: h = 0.070 mm and ℓ = 35 mm. Th
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Calibrate: line scan across the next strip]
-  C --> T[Place the tape]
+  P --> T[Place the tape]
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, re-plan| D
 ```
@@ -52,8 +51,9 @@ left, the **residual**, is taped.
   <img alt="The height map as probed, with the offset removed, and with offset and tilt removed" src="assets/figures/plane-light.svg" width="760">
 </picture>
 
-By default only the average height (the offset) is removed. If you allow the plan to assume the screws
-will be turned, the tilt goes too.
+By default both the average height (the offset) and the tilt are removed, because levelling the bed with
+its screws fixes tilt without tape. If your bed has no screws, turn off **Let screws remove tilt** in
+step 2: then only the offset is removed and tape corrects the tilt too.
 
 Flatness is given as two numbers over the $N$ residuals $r_i$:
 
@@ -120,7 +120,7 @@ which is cheap enough to evaluate for all candidates at every step.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/figures/plan-steps-dark.svg">
-  <img alt="The residual after 0, 1, 2, 3, 5 and 8 strips" src="assets/figures/plan-steps-light.svg" width="760">
+  <img alt="The residual after 0, 1, 2, 3, 5 and 13 strips" src="assets/figures/plan-steps-light.svg" width="760">
 </picture>
 
 Greedy choices can turn out badly once later strips exist, so a **swap refinement** follows: take each
@@ -137,7 +137,7 @@ with $N$ probed points, probe noise $\sigma$ = 0.003 mm and $c$ set by the **Tap
 beds 10 saved up to 17% of the tape and cost less than 0.002 mm of RMS; from about 50 the bed ends up
 clearly less flat.
 
-Changing a setting the plan uses plans again at once while no tape is stuck on and no line scan is open.
+Changing a setting the plan uses plans again at once while no tape is stuck on.
 After that the plan stays as it is and says that the settings changed, until you press **Re-plan** or
 measure again.
 
@@ -157,23 +157,30 @@ them in.
 Tape can only add height, so low spots are raised towards the rest ([wejn/prusa-mbl](https://github.com/wejn/prusa-mbl) shims
 the same way).
 
-## 6. Calibrate
+## 6. Fit h and ℓ
 
-The first plan uses guesses (h = 0.050 mm, ℓ = 30 mm). To learn the real values, the app probes a line
-across the first strip, you stick it on, and it probes the same line again. The difference is what the
-tape did. A shift of the whole line comes from homing, not tape, so the figure (like the app) removes it.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/figures/calibrate-dark.svg">
-  <img alt="Measured rise along the line scan, the fitted model and the first guess" src="assets/figures/calibrate-light.svg" width="760">
-</picture>
+The first plan uses guesses (h = 0.050 mm, ℓ = 30 mm). The real values are learned by comparing
+measurements taken before and after sticking tape: the difference is what the tape did. Normally that
+is the whole bed, measured again after the first four strips.
 
 For every $\ell$ from 5 to 100 mm in steps of 2.5, least squares finds $h$ and, for each before/after
-round, a plane $a + bx + cy$ that absorbs homing differences and bed movement. The $\ell$ with the
-smallest error wins. All rounds are fitted together.
+round, a plane $a + bx + cy$ that absorbs homing differences and bed movement. All rounds are fitted
+together.
 
-One short line gives a rough answer: here h = 0.087 mm, ℓ = 40 mm, with 0.002 mm left unexplained over
-23 points.
+A measurement is not believed blindly:
+
+- The fit is pulled towards your starting guesses. The noisier the measurements, the stronger the pull;
+  clean ones decide on their own.
+- A round that, on its own, puts $h$ outside 0.5 to 1.6 times your figure, or $\ell$ outside 0.5 to 2
+  times, is not used. The app says what it found and asks you to measure the whole bed once more before adding tape. Change the starting guesses if your
+  tape really is that different, and the round is used after all.
+
+A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass
+these checks and mislead the fit, so measure the same way every time.
+[How the numbers were chosen](research/fit-limits.md).
+
+On the simulated bed, the measurement after the first four strips gives h = 0.070 mm and ℓ = 35 mm,
+close to the truth.
 
 ## 7. Verify
 
@@ -181,7 +188,7 @@ Until the tape figures have been fitted, don't stick a long plan in one go. Stic
 sheet back, measure again and follow the new plan. In simulation this avoided wasted strips when the
 guesses were wrong (a deeper bowl, tape 40% higher and spread 50% shorter than assumed: RMS 0.008 mm
 with 22 strips against 0.022 mm with 38) and cost at most 0.002 mm when they were right. It has not been
-tried on a real printer. If a fit is refused as implausible, the app stops asking.
+tried on a real printer. If a result is not used, the app stops asking.
 
 Stick the rest on and measure the same grid again. The app compares, refits and plans whatever is
 still worth adding.
@@ -191,14 +198,15 @@ still worth adding.
   <img alt="Predicted and measured residual maps, and measured against predicted for every point" src="assets/figures/verify-light.svg" width="760">
 </picture>
 
-Here the prediction was RMS 0.057 mm and the measurement 0.058 mm. Refitted over 167 points the model
+Here the prediction was RMS 0.032 mm and the measurement 0.032 mm. Refitted over 288 points the model
 is h = 0.069 mm, ℓ = 35 mm, close to the simulated truth, and the new plan has no more strips.
 
 Measurements are only compared if they have the same points and exactly the same bed temperature.
 
 ## 8. Screws
 
-With tilt allowed, the fitted plane is turned into screw adjustments. The first screw is the reference
+Unless you turn off **Let screws remove tilt**, the plan leaves tilt to the screws. Turn them before
+taping, then measure again. If at least three screws are known, the fitted plane is turned into screw adjustments. The first screw is the reference
 and is never turned; the others are brought level with it. Turns are the wanted rise divided by the
 thread pitch (M3: 0.5 mm), and the direction is as seen from above, clockwise raising unless you set
 otherwise.

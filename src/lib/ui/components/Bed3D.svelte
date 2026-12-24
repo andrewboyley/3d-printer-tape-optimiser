@@ -424,8 +424,10 @@
 	canvas {
 		display: block;
 	}
+	/* Its own layer: the raised labels in it stay below the message and the tooltip. */
 	.over {
 		position: absolute;
+		z-index: 0;
 		inset: 0;
 		pointer-events: none;
 	}

@@ -42,13 +42,13 @@ describe('a changed setting', () => {
 		expect(planStale(context.store.state)).toBe(true);
 	});
 
-	it('ignores the starting guesses once the model is fitted', async () => {
+	it('plans again with other starting guesses, which fits are judged by', async () => {
 		const { context } = await measured();
 		context.store.replace({
 			...context.store.state,
 			fitted: { height: 0.05, bridgingLength: 30, rms: 0, sampleCount: 1 }
 		});
 		updateSettings(context, { tapeHeight: 0.1, bridgingLength: 40 });
-		expect(planStale(context.store.state)).toBe(false);
+		expect(planStale(context.store.state)).toBe(true);
 	});
 });

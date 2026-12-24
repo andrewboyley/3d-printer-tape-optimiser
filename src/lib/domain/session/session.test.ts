@@ -2,21 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { measurementGrid } from '../sampling.ts';
 import { changeSettings } from '../settings.ts';
+import { decodeSessionFile, encodeSession } from '../session-codec.ts';
 import { tapedHeights, TRUE_MODEL } from '../testing/synthetic-bed.ts';
-import { finishLineScan, recordMeasurement, startLineScan } from './measurements.ts';
+import { recordMeasurement } from './measurements.ts';
 import type { MeasurementKind } from './state.ts';
-import {
-	createSession,
-	screwPlan,
-	type SessionState,
-	type Transition,
-	hasMeasurement,
-	isCalibrated,
-	lineScanOpen,
-	piecesSinceLineScan
-} from './state.ts';
+import { createSession, screwPlan, type SessionState, type Transition } from './state.ts';
 import { movePieceSide, placePiece, removePiece } from './pieces.ts';
-import { replan } from './fitting.ts';
+import { owedMeasurement, refit, rejectionOf, replan, thicknessHint } from './fitting.ts';
 
 const reach = { x0: 10, x1: 225, y0: 10, y1: 225 };
 
@@ -99,56 +91,167 @@ describe('removing a piece', () => {
 		expect(removePiece(verified, firstId).state).toBe(verified);
 	});
 
-	it('drops the rounds and line scan that included it', () => {
+	it('drops the rounds that included it', () => {
 		const fresh = replan(verified);
-		const grid = measurementGrid(fresh.settings, reach);
-		const before = startLineScan(
-			fresh,
-			grid.points,
-			tapedHeights(grid.points, fresh.placed),
-			fresh.planned[0].id
-		);
-		expect(() => finishLineScan(before, [])).toThrow('placed first');
-		const secondId = before.planned[0].id;
-		const taped = placePiece(before, secondId);
-		const scanned = finishLineScan(taped, tapedHeights(grid.points, taped.placed)).state;
-		expect(scanned.rounds).toHaveLength(verified.rounds.length + 1);
+		const secondId = fresh.planned[0].id;
+		const taped = placePiece(fresh, secondId);
+		const round = { kind: 'line' as const, points: [], rise: [], addedIds: [secondId] };
 		const { state, notices } = removePiece(
-			{
-				...scanned,
-				placed: scanned.placed.map((p) => (p.id === secondId ? { ...p, pending: true } : p))
-			},
+			{ ...taped, rounds: [...taped.rounds, round] },
 			secondId
 		);
-		expect(state.rounds).toHaveLength(verified.rounds.length);
-		expect(state.lineScan).toBeNull();
-		expect(state.rounds.every((round) => !round.addedIds.includes(secondId))).toBe(true);
+		expect(state.rounds).toEqual(verified.rounds);
 		expect(notices[0]).toContain('dropped 1 fit round');
 	});
 });
 
-describe('session predicates', () => {
-	const piece = { id: 1, number: 1, x0: 0, x1: 100, y0: 0, y1: 48 };
-	const scan = { points: [], before: [], after: null, placedIdsBefore: [] };
+describe('a measurement far from the entered tape figures', () => {
+	/** The next strip goes on while the bed bows by 0.1 mm, which looks like very thick tape. */
+	function bowed(state: SessionState): Transition {
+		const taped = placePiece(state, state.planned[0].id);
+		const grid = measurementGrid(taped.settings, reach);
+		const heights = tapedHeights(grid.points, taped.placed).map((z, i) => {
+			const [x, y] = grid.points[i];
+			return z - 0.1 * (((x - 117) / 117) ** 2 + ((y - 117) / 117) ** 2);
+		});
+		return recordMeasurement(taped, 'grid', {
+			...grid,
+			takenAt: 0,
+			heights,
+			bedTemperature: 0
+		});
+	}
 
-	it('tells an open line scan from a finished one', () => {
-		const state = createSession();
-		expect([hasMeasurement(state), lineScanOpen(state), isCalibrated(state)]).toEqual([
-			false,
-			false,
-			false
-		]);
-		const open = { ...state, lineScan: scan };
-		expect([lineScanOpen(open), isCalibrated(open)]).toEqual([true, false]);
-		const closed = { ...state, lineScan: { ...scan, after: [] } };
-		expect([lineScanOpen(closed), isCalibrated(closed)]).toEqual([false, true]);
+	it('keeps the previous model and says why', () => {
+		const { state, notices } = bowed(verified);
+		expect(state.rounds).toHaveLength(2);
+		expect(state.fitted).toEqual(verified.fitted);
+		expect(notices.join()).toMatch(/not used.*per layer; 0\.025 to 0\.080 mm was expected/);
 	});
 
-	it('lists the pieces stuck since the "before" scan', () => {
-		const state = { ...createSession(), placed: [{ ...piece, pending: true }] };
-		expect(piecesSinceLineScan(state)).toEqual([]);
-		expect(piecesSinceLineScan({ ...state, lineScan: scan })).toEqual(state.placed);
-		const under = { ...scan, placedIdsBefore: [1] };
-		expect(piecesSinceLineScan({ ...state, lineScan: under })).toEqual([]);
+	it('leaves the guesses when there is nothing else', () => {
+		expect(bowed(planned).state.fitted).toBeNull();
+	});
+
+	it('is used once the entered figures allow it', () => {
+		const rounds = [{ ...verified.rounds[0], rise: verified.rounds[0].rise.map((z) => 2 * z) }];
+		const thick = refit({ ...verified, rounds, fitted: null });
+		expect(thick.state.fitted).toBeNull();
+		const settings = changeSettings(thick.state.settings, { tapeHeight: 0.14 });
+		const { fitted } = refit({ ...thick.state, settings }).state;
+		expect(fitted!.height).toBeCloseTo(0.14, 2);
+	});
+
+	it('asks for nothing after an unbelieved line of an older version', () => {
+		const taped = placePiece(planned, firstId);
+		const points = planned.measurements[0].points;
+		const rise = tapedHeights(points, taped.placed).map(
+			(z, i) => 3 * (z - tapedHeights(points, [])[i])
+		);
+		const round = { kind: 'line' as const, points, rise, addedIds: [firstId] };
+		const { state, notices } = refit({ ...taped, rounds: [round] });
+		expect(state.fitted).toBeNull();
+		expect(owedMeasurement(state)).toBeNull();
+		expect(notices).toEqual([]);
+	});
+
+	it('does not spoil a later good round', () => {
+		const spoiled = bowed(verified).state;
+		const taped = placePiece(spoiled, spoiled.planned[0].id);
+		const before = taped.measurements.at(-1)!;
+		const added = taped.placed.filter((piece) => piece.pending);
+		const heights = tapedHeights(before.points, added).map(
+			(z, i) => before.heights[i] + z - tapedHeights(before.points, [])[i]
+		);
+		const { state } = recordMeasurement(taped, 'grid', { ...before, heights });
+		expect(state.rounds).toHaveLength(3);
+		expect(Math.abs(state.fitted!.height - TRUE_MODEL.height)).toBeLessThan(0.002);
+	});
+
+	it('drops a model an older version believed, on loading', () => {
+		const spoiled = bowed(planned).state;
+		const old = { ...spoiled, fitted: { height: 0.4, bridgingLength: 30, rms: 0, sampleCount: 9 } };
+		expect(decodeSessionFile(encodeSession(old)).state.fitted).toBeNull();
+		expect(decodeSessionFile(encodeSession(verified)).state.fitted).toEqual(verified.fitted);
+	});
+
+	it('does not fail on a round without points', () => {
+		const rounds = [{ kind: 'grid' as const, points: [], rise: [], addedIds: [] }];
+		expect(refit({ ...planned, rounds }).state.fitted).toBeNull();
+	});
+
+	/** A measurement with no tape added, a hair different from the last as probing always is. */
+	function again(state: SessionState, shift = 0.001, temperature = 0): Transition {
+		const last = state.measurements.at(-1)!;
+		return recordMeasurement(state, 'grid', {
+			...last,
+			heights: last.heights.map((height) => height + shift),
+			bedTemperature: temperature
+		});
+	}
+
+	it.each([
+		['the same conditions', 0.001, 0],
+		['another temperature', 0.001, 60]
+	])('asks for one measurement, answered by one at %s', (_, shift, temperature) => {
+		const rejected = bowed(verified).state;
+		expect(owedMeasurement(rejected)).not.toBeNull();
+		const { state, notices } = again(rejected, shift, temperature);
+		expect(owedMeasurement(state)).toBeNull();
+		expect(rejectionOf(state)).toBeNull();
+		expect(notices.join()).not.toContain('not used:');
+		expect(state.rounds).toHaveLength(2);
+	});
+
+	it('does not take the same mesh again as a new measurement', () => {
+		const { state } = again(bowed(verified).state, 0);
+		expect(rejectionOf(state)!.action).toContain('same mesh as before');
+		expect(rejectionOf(state)!.reason).not.toContain('mm');
+		expect(owedMeasurement(again(state).state)).toBeNull();
+	});
+
+	it('is derived from a saved session', () => {
+		const rejected = bowed(verified).state;
+		const reload = (state: SessionState) => decodeSessionFile(encodeSession(state)).state;
+		expect(owedMeasurement(reload(rejected))).not.toBeNull();
+		expect(owedMeasurement(reload(again(rejected).state))).toBeNull();
+	});
+
+	/** The next strip goes on and raises the bed `factor` times as much as the tests' tape. */
+	function thick(state: SessionState, factor: number): SessionState {
+		const taped = placePiece(state, state.planned[0].id);
+		const last = taped.measurements.at(-1)!;
+		const strip = taped.placed.filter((piece) => piece.pending);
+		const bare = tapedHeights(last.points, []);
+		const heights = tapedHeights(last.points, strip).map(
+			(z, i) => last.heights[i] + factor * (z - bare[i])
+		);
+		return recordMeasurement(taped, 'grid', { ...last, heights }).state;
+	}
+
+	it('names the thickness the tape seems to have after two alike rejections', () => {
+		const once = thick(planned, 2);
+		expect(thicknessHint(once)).toBe('');
+		const twice = thick(again(once).state, 2);
+		expect(thicknessHint(twice)).toMatch(
+			/about 0\.1[34]\d mm per layer.*Advanced: starting guesses/
+		);
+		expect(twice.settings.tapeHeight).toBe(0.05);
+		expect(thicknessHint(again(twice).state)).not.toBe('');
+		const changed = { ...twice, settings: changeSettings(twice.settings, { tapeHeight: 0.14 }) };
+		expect(thicknessHint(changed)).toBe('');
+	});
+
+	it('gives no thickness for two rejections that disagree', () => {
+		expect(thicknessHint(thick(again(thick(planned, 2)).state, 5))).toBe('');
+	});
+
+	it('names the spread only when that was the reason', () => {
+		expect(rejectionOf(bowed(verified).state)!.reason).toContain('per layer');
+		const settings = changeSettings(verified.settings, { bridgingLength: 200 });
+		const spread = { ...bowed(verified).state, settings: { ...settings, tapeHeight: 0.07 } };
+		const flat = { ...spread, rounds: [verified.rounds[0]] };
+		const last = flat.measurements.slice(0, 2);
+		expect(rejectionOf({ ...flat, measurements: last })!.reason).toContain('spread (ℓ)');
 	});
 });

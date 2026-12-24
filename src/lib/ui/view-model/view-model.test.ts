@@ -1,6 +1,5 @@
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
-import { measureLineAfter, measureLineBefore } from '../../application/calibrate-line.ts';
 import { measureGrid } from '../../application/measure-grid.ts';
 import { placeStrip } from '../../application/pieces.ts';
 import { createHarness } from '../../application/testing/harness.ts';
@@ -10,7 +9,6 @@ import { printerReadiness } from '../../application/guards.ts';
 import { MemoryStorage } from '../../infrastructure/memory-storage.ts';
 import { commandBlockers, unavailableText } from './blockers.ts';
 import { heatColour, heightMapOf, heightUnder, interpolate } from './height-map.ts';
-import { linePlot } from './line-plot.ts';
 import {
 	mapLayout,
 	rulerStep,
@@ -22,7 +20,7 @@ import {
 	placeGuideLabel
 } from './map-geometry.ts';
 import { printerSummary } from './printer-summary.ts';
-import { fitRows, measurementRows, screwTweaks } from './reports.ts';
+import { fitRows, measurementRows, screwTweaks, tiltLeftOut } from './reports.ts';
 import { needsRulerCheck, toRows, toScrews, withNewRow } from './screw-rows.ts';
 import { progressOf } from './steps.ts';
 import {
@@ -32,6 +30,7 @@ import {
 	steppedKey,
 	stepperText,
 	undoIds,
+	peelable,
 	stripAt,
 	paintOrder,
 	stripUnder,
@@ -39,6 +38,7 @@ import {
 	type Note
 } from './strips.ts';
 import { stripTooltip } from './tooltip.ts';
+import { unplaceAll, unplacePiece } from '../../domain/session/pieces.ts';
 
 const piece = (id: number, x0: number, y0: number, width = 48, length = 100, number = id) => ({
 	id,
@@ -126,6 +126,20 @@ describe('strips', () => {
 			undoIds(session(placed, [{ kind: 'line', points: [], rise: [], addedIds: [1] }]))
 		).toEqual([]);
 		expect(undoIds(session([{ ...piece(1, 0, 0), pending: false }]))).toEqual([]);
+	});
+
+	it('takes strips off from the top down', () => {
+		const on = (id: number, x0: number) => ({ ...piece(id, x0, 0), pending: true });
+		const state = session([on(1, 0), on(2, 50), on(3, 150)]);
+		const [one, two] = groupStrips(state.placed, []).placed;
+		expect(peelable(state, one)).toEqual([]);
+		expect(undoIds(state, one)).toEqual([]);
+		expect(() => unplacePiece(state, 1)).toThrow('Peel off ✓2 first');
+		expect(peelable(state, two)).toEqual([state.placed[1]]);
+		expect(undoIds(state, two)).toEqual([2]);
+		expect(unplaceAll(state).state.placed).toEqual([]);
+		const scanned = { kind: 'line' as const, points: [], rise: [], addedIds: [2] };
+		expect(unplaceAll({ ...state, rounds: [scanned] }).state.placed).toHaveLength(2);
 	});
 
 	it('keeps numbers and colours as strips are placed, and steps through placed ones in order', () => {
@@ -244,7 +258,6 @@ describe('session figures', () => {
 	it('has nothing to show for an empty session', () => {
 		const empty = createSession();
 		expect(heightMapOf(empty, 'measured')).toBeNull();
-		expect(linePlot(empty)).toBeNull();
 		expect(measurementRows(empty)).toEqual([]);
 		expect(screwTweaks(empty)).toEqual([]);
 	});
@@ -257,12 +270,27 @@ describe('session figures', () => {
 		expect(heightMapOf(state, 'measured')?.what).toBe('height');
 	});
 
+	it('says how much tilt is left to screws it does not know', async () => {
+		const state = await measured();
+		const latest = state.measurements.at(-1)!;
+		const tilted = {
+			...state,
+			measurements: [{ ...latest, heights: latest.points.map(([x]) => x / 1000) }]
+		};
+		const screws = ['a', 'b', 'c'].map((name, i) => ({ name, x: 50 * i, y: i === 1 ? 90 : 10 }));
+		const settings = { ...state.settings, screws };
+		expect(Number(tiltLeftOut(tilted))).toBeGreaterThan(0.1);
+		expect(tiltLeftOut({ ...tilted, settings })).toBe('');
+		expect(screwTweaks({ ...tilted, settings })).toHaveLength(2);
+		const inputs = { ...state.planSummary!.inputs, allowTilt: false };
+		expect(tiltLeftOut({ ...tilted, planSummary: { ...state.planSummary!, inputs } })).toBe('');
+	});
+
 	it('walks the step tracker', async () => {
 		const empty = progressOf(createSession(), { connected: false, homed: false });
 		expect(empty.next).toBe('connect to the printer (top bar).');
 		expect(empty.steps.map((step) => step.state)).toEqual([
 			'current',
-			'locked',
 			'locked',
 			'locked',
 			'locked'
@@ -271,7 +299,7 @@ describe('session figures', () => {
 		expect(done.steps[0].done).toBe(true);
 	});
 
-	it('asks for a pasted mesh and skips calibration without a printer', async () => {
+	it('asks for a pasted mesh without a printer', async () => {
 		const offline = { connected: false, homed: false, offline: true };
 		expect(progressOf(createSession(), offline).next).toBe('paste your bed mesh in step 1.');
 		const planned: SessionState = {
@@ -280,33 +308,11 @@ describe('session figures', () => {
 			planned: [piece(1, 0, 0)],
 			planSummary: (await measured()).planSummary
 		};
-		const scan = { points: [], before: [], after: null, placedIdsBefore: [], addedIds: [] };
-		for (const lineScan of [null, scan]) {
-			const { current, steps } = progressOf({ ...planned, lineScan }, offline);
-			expect(current).toBe(4);
-			expect(steps[2].state).toBe('locked');
-		}
+		expect(progressOf(planned, offline).current).toBe(3);
 		const taped = { ...planned, planned: [], placed: [{ ...piece(1, 0, 0), pending: true }] };
 		expect(progressOf(taped, offline).next).toBe(
 			'put the sheet back, probe a new mesh and paste it in step 1.'
 		);
-	});
-
-	it('plots the line scan with the mean offset removed', () => {
-		const state: SessionState = {
-			...createSession(),
-			lineScan: {
-				points: [
-					[5, 0],
-					[5, 5]
-				],
-				before: [0, 0],
-				after: [1, 1],
-				placedIdsBefore: [],
-				addedIds: []
-			}
-		};
-		expect(linePlot(state)).toMatchObject({ axis: 'Y', positions: [0, 5], measured: [0, 0] });
 	});
 });
 
@@ -316,28 +322,8 @@ describe('printer texts', () => {
 		expect(commandBlockers(context).grid).toBe('');
 		expect(commandBlockers(context).plan).toBe('measure the bed first');
 		await measureGrid(context);
-		expect(commandBlockers(context).lineAfter).toBe("measure 'before' first");
 		printer.disconnect();
 		expect(commandBlockers(context).readScrews).toBe('not connected');
-	});
-
-	it('says what the line scan waits for', async () => {
-		const { context } = createHarness();
-		const line = () => {
-			const { lineBefore, lineAfter } = commandBlockers(context);
-			return [lineBefore, lineAfter];
-		};
-		expect(line()).toEqual(['measure the bed first', 'measure the bed first']);
-		await measureGrid(context);
-		expect(line()).toEqual(['', "measure 'before' first"]);
-		await measureLineBefore(context);
-		expect(line()).toEqual(['', 'mark strip 1 placed first']);
-		placeStrip(context, context.store.state.planned[0].id);
-		expect(line()[1]).toBe('');
-		await measureLineAfter(context);
-		expect(line()[1]).toBe('already calibrated');
-		context.store.replace({ ...context.store.state, planned: [] });
-		expect(line()[0]).toBe('nothing planned');
 	});
 
 	it('blocks every printer command in a copy that cannot reach a printer', async () => {
@@ -349,8 +335,6 @@ describe('printer texts', () => {
 			'idleEnd',
 			'grid',
 			'mesh',
-			'lineBefore',
-			'lineAfter',
 			'edgeGo',
 			'readScrews'
 		] as const;

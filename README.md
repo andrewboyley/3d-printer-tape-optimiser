@@ -35,13 +35,13 @@ Prusa or RepRapFirmware printers, paste the mesh they probed.
 
 ## Two ways to use it
 
-|                            | [Online](https://bed-tape-planner.netlify.app) | On your own computer         |
-| -------------------------- | ---------------------------------------------- | ---------------------------- |
-| Bed data                   | You paste your printer's mesh                  | Probed, imported or pasted   |
-| Planning                   | Yes                                            | Yes                          |
-| Screw turns                | Screws entered by hand                         | Read from Klipper or by hand |
-| Probing, calibration scans | No                                             | Yes                          |
-| Install                    | None                                           | pnpm or Docker               |
+|             | [Online](https://bed-tape-planner.netlify.app) | On your own computer         |
+| ----------- | ---------------------------------------------- | ---------------------------- |
+| Bed data    | You paste your printer's mesh                  | Probed, imported or pasted   |
+| Planning    | Yes                                            | Yes                          |
+| Screw turns | Screws entered by hand                         | Read from Klipper or by hand |
+| Probing     | No                                             | Yes                          |
+| Install     | None                                           | pnpm or Docker               |
 
 The online copy cannot reach your printer: browsers block an HTTPS page from talking to it over plain
 HTTP, and Moonraker only accepts origins it trusts.
@@ -80,7 +80,7 @@ not been tried on a real printer. Plans of four strips or fewer can be stuck in 
 | **Measure**        | Probe a grid with heating and soaking, or paste your printer's bed mesh               |
 | **Plan**           | Real strips of your roll, full or half width, within a layer limit                    |
 | **Place**          | Step through strips one at a time, with ruler distances from the left and front edges |
-| **Calibrate**      | Fits how much your tape and plate really rise from before/after measurements          |
+| **Fit**            | Fits how much your tape and plate really rise from before/after measurements          |
 | **See in 3D**      | Turn the bed around, heights exaggerated, to see which corner is low                  |
 | **Screws**         | Turns in degrees for each levelling screw                                             |
 | **Keep**           | Saved in the browser; export and import as a file                                     |
@@ -151,8 +151,7 @@ own network: a page opened over HTTPS may not connect to `ws://`.
 flowchart LR
   M[Measure the grid] --> D[Remove the reference plane]
   D --> P[Plan strips]
-  P --> C[Calibrate: line scan across strip 1]
-  C --> T[Place the tape]
+  P --> T[Place the tape]
   T --> V[Verify: measure again]
   V -->|fit h and ℓ, re-plan| D
 ```
@@ -213,14 +212,10 @@ It stops when another strip would only be chasing probe noise.
   <img alt="Flatness against the number of strips" src="docs/assets/figures/convergence-light.svg" width="760">
 </picture>
 
-### Calibrate
+### Fit h and ℓ
 
-Probe a line, stick the first strip, probe it again, and fit the model to the difference.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/calibrate-dark.svg">
-  <img alt="Line scan and fitted model" src="docs/assets/figures/calibrate-light.svg" width="760">
-</picture>
+Measuring again after sticking tape shows what it really did, and the model is fitted to that. Results
+far from your tape figures are not used.
 
 ### Verify
 
@@ -233,7 +228,8 @@ Measure again, compare with the prediction, and re-plan.
 
 ### Screws
 
-If you let it assume the screws will be turned, it says how far.
+The plan leaves tilt to the bed screws and says how far to turn them. No screws? Turn that off in the
+tape settings.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/screws-dark.svg">
@@ -302,9 +298,6 @@ the Session card deletes the settings too.
 base the sheet sits on; otherwise tape under the plate.
 
 **It says it cannot connect.** Check `cors_domains` above, and that you opened the app over `http://`.
-
-**Do I need to calibrate?** No. The plan then rests on guesses, and measuring again after the first four
-strips corrects them.
 
 **Is my data sent anywhere?** No. A copy you run talks only to the printer address you type. The online copy reads your mesh in
 the browser and does not upload it anywhere.

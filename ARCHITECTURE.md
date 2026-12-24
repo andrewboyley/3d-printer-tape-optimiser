@@ -46,14 +46,14 @@ the one view module that may import infrastructure. Tests and
 | `planner`              | Greedy matching pursuit with swap refinement              |
 | `fit`                  | Closed-loop fit of h and ℓ                                |
 | `geometry`             | Bed, probe and nozzle frames; screw and limit conversions |
-| `sampling`             | Grid and line-scan points                                 |
+| `sampling`             | Grid points                                               |
 | `mesh-text`            | Read a mesh of any supported firmware from text           |
 | `example-mesh`         | A made-up mesh for trying the app                         |
 | `screws`               | Thread pitches, turns, entry validation                   |
 | `settings`             | Settings, defaults, rules for changing them               |
 | `session/state`        | Session state and derived values                          |
 | `session/fitting`      | Refit, replan, dropping stale rounds                      |
-| `session/measurements` | Recording grids, meshes and line scans                    |
+| `session/measurements` | Recording grids and meshes                                |
 | `session/pieces`       | Place, remove, correct                                    |
 | `session/numbering`    | The strip numbers the user sees                           |
 | `session-codec`        | Session file, compatible with the original planner        |
@@ -62,29 +62,28 @@ the one view module that may import infrastructure. Tests and
 
 ### application
 
-| Module                | Responsibility                                                                                      |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| `ports/*`             | `PrinterPort`, `StoragePort`, `ClockPort`, `NoticePort`                                             |
-| `context`             | `createAppContext`: builds what every use case receives                                             |
-| `capabilities`        | What this build can do: whether a printer can be reached                                            |
-| `session-store`       | The live session; saves and notifies on every change                                                |
-| `printer-activity`    | Busy flag                                                                                           |
-| `guards`              | Ready, homed, busy, measured                                                                        |
-| `errors`              | `NotReadyError`, `MeasurementError`                                                                 |
-| `gcode`               | Send G-code and capture its output                                                                  |
-| `bed-reach`           | Travel limits and probe reach                                                                       |
-| `probe-points`        | Probing with heat, soak, progress, abort                                                            |
-| `record-whole-bed`    | The single path for grid and mesh results                                                           |
-| `measure-grid`        | Use case `measureGrid`                                                                              |
-| `record-mesh`         | Validation and recording shared by both mesh imports                                                |
-| `import-klipper-mesh` | Use case `importKlipperMesh`                                                                        |
-| `import-mesh-text`    | Use cases `previewMesh`, `importMesh`, no printer needed                                            |
-| `calibrate-line`      | Use cases `measureLineBefore`, `measureLineAfter`                                                   |
-| `pieces`              | `placeStrip`, `unplaceStrip`, `unplaceAllStrips`, `removeStrip`, `correctStripPosition`, `planTape` |
-| `connect-printer`     | Use case `connectPrinter`                                                                           |
-| `read-printer-config` | Probe offset, limits, screws, thread                                                                |
-| `machine-actions`     | Home, park, idle timer, edge check, emergency stop                                                  |
-| `session-files`       | Settings changes, export, import, start over, reset                                                 |
+| Module                | Responsibility                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `ports/*`             | `PrinterPort`, `StoragePort`, `ClockPort`, `NoticePort`                              |
+| `context`             | `createAppContext`: builds what every use case receives                              |
+| `capabilities`        | What this build can do: whether a printer can be reached                             |
+| `session-store`       | The live session; saves and notifies on every change                                 |
+| `printer-activity`    | Busy flag                                                                            |
+| `guards`              | Ready, homed, busy, measured                                                         |
+| `errors`              | `NotReadyError`, `MeasurementError`                                                  |
+| `gcode`               | Send G-code and capture its output                                                   |
+| `bed-reach`           | Travel limits and probe reach                                                        |
+| `probe-points`        | Probing with heat, soak, progress, abort                                             |
+| `record-whole-bed`    | The single path for grid and mesh results                                            |
+| `measure-grid`        | Use case `measureGrid`                                                               |
+| `record-mesh`         | Validation and recording shared by both mesh imports                                 |
+| `import-klipper-mesh` | Use case `importKlipperMesh`                                                         |
+| `import-mesh-text`    | Use cases `previewMesh`, `importMesh`, no printer needed                             |
+| `pieces`              | `placeStrip`, `unplaceStrip`, `unplaceAllStrips`, `correctStripPosition`, `planTape` |
+| `connect-printer`     | Use case `connectPrinter`                                                            |
+| `read-printer-config` | Probe offset, limits, screws, thread                                                 |
+| `machine-actions`     | Home, park, idle timer, edge check, emergency stop                                   |
+| `session-files`       | Settings changes, export, import, start over, reset                                  |
 
 ### infrastructure
 
@@ -106,7 +105,7 @@ the one view module that may import infrastructure. Tests and
 | `hints`        | Explanations of terms that several components show                    |
 | `view-model/*` | Pure functions from session and printer status to what is shown       |
 | `state/*`      | Reactive mirror of the application and of what the user is looking at |
-| `canvas/*`     | Painting the bed map and line plot; `bed-scene` draws 3D with three   |
+| `canvas/*`     | Painting the bed map; `bed-scene` draws 3D with three                 |
 | `components/*` | Svelte components                                                     |
 
 View logic lives in `ui/view-model`, not in `domain` or `application`: it decides labels, colours,

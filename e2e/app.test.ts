@@ -15,10 +15,7 @@ test('keeps the planner tags and leaves the explanation to the help page', async
 	await expect(page.locator('meta[property="og:url"]')).toHaveCount(1);
 	await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
 	await expect(page.getByText('How it works and sources')).toHaveCount(0);
-	await expect(page.locator('footer').getByRole('link', { name: 'How it works' })).toHaveAttribute(
-		'href',
-		'/help'
-	);
+	await expect(page.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '/help');
 });
 
 test('links to the source code and the author', async ({ page }) => {

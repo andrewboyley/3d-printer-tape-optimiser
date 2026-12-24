@@ -6,7 +6,6 @@
 		['Measure', 'probe a grid, or paste a mesh'],
 		['Remove the reference plane', 'keep only what tape must fix'],
 		['Plan strips', 'best strip first, then swap'],
-		['Calibrate', 'line scan across one strip'],
 		['Place the tape', 'largest strip first'],
 		['Verify', 'measure the same points again']
 	];
@@ -14,9 +13,9 @@
 
 <figure>
 	<svg
-		viewBox="0 0 340 410"
+		viewBox="0 0 340 340"
 		role="img"
-		aria-label="Loop: measure, remove the reference plane, plan strips, calibrate, place the tape, verify; then fit h and ℓ and plan again"
+		aria-label="Loop: measure, remove the reference plane, plan strips, place the tape, verify; then fit h and ℓ and plan again"
 	>
 		<defs>
 			<marker
@@ -42,18 +41,18 @@
 			{/if}
 		{/each}
 		<path
-			d="M268 380H300V100H270"
+			d="M268 310H300V100H270"
 			fill="none"
 			stroke="#555"
 			stroke-width="1.5"
 			stroke-dasharray="5 4"
 			marker-end="url(#head)"
 		/>
-		<text transform="translate(318 240) rotate(-90)" text-anchor="middle" font-size="12">
+		<text transform="translate(318 205) rotate(-90)" text-anchor="middle" font-size="12">
 			fit h and ℓ, plan again
 		</text>
 	</svg>
-	<figcaption>The loop. Calibrating needs a connected printer; a pasted mesh skips it.</figcaption>
+	<figcaption>The loop. Verifying fits the model.</figcaption>
 </figure>
 
 <style>
