@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planDue, planStale } from '../domain/session/fitting.ts';
+import { rectKey } from '../domain/session/numbering.ts';
 import type { Plan } from '../domain/planner.ts';
 import { createAppContext } from './context.ts';
 import { measureGrid } from './measure-grid.ts';
@@ -178,17 +179,20 @@ describe('planning by itself', () => {
 	});
 
 	it('drops a result for a session that has changed, and plans that one', async () => {
+		// What the plan should be: the same steps with nothing held up.
+		const calm = (await measured()).context;
+		placeStrip(calm, first(calm).id);
+		updateSettings(calm, { tapeCost: 100 });
+		await settle(calm);
+
 		const { context, release } = await held();
 		updateSettings(context, { tapeCost: 100 });
-		const { id } = first(context);
-		placeStrip(context, id);
-		updateSettings(context, { maxLayers: 1 });
+		// Stuck on while the plan for the bare bed is still being worked out.
+		placeStrip(context, first(context).id);
 		await release();
-		const { placed, planSummary, settings } = context.store.state;
-		expect(placed.map((piece) => piece.id)).toEqual([id]);
-		expect(settings.maxLayers).toBe(1);
-		expect(planSummary!.inputs).toMatchObject({ maxLayers: 1, tapeCost: 100 });
-		expect(planSummary!.stuck).toEqual([id]);
+		const rects = ({ store }: Context) => store.state.planned.map(rectKey);
+		expect(rects(context)).toEqual(rects(calm));
+		expect(context.store.state.placed).toEqual(calm.store.state.placed);
 	});
 
 	it('applies nothing to a session that was started over meanwhile', async () => {
