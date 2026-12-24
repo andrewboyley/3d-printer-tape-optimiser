@@ -54,15 +54,16 @@ export class AppState {
 	private tasks = $state.raw<readonly string[]>([]);
 	/** What the run bar says, `''` when nothing is going on. */
 	activity = $derived(
-		(this.stopping ? 'Stopping after the current point…' : this.progress) ||
-			(this.tasks.at(-1) ??
-				(this.connection === 'connecting'
-					? 'Connecting to the printer…'
-					: this.planning
-						? 'Planning the tape…'
-						: this.busy
-							? 'Waiting for the printer…'
-							: ''))
+		// What the user has just asked for comes before the progress of a measurement.
+		this.tasks.at(-1) ||
+			(this.stopping ? 'Stopping after the current point…' : this.progress) ||
+			(this.connection === 'connecting'
+				? 'Connecting to the printer…'
+				: this.planning
+					? 'Planning the tape…'
+					: this.busy
+						? 'Waiting for the printer…'
+						: '')
 	);
 	/** Present while a measurement can be stopped. */
 	private stopper = $state.raw<AbortController | null>(null);

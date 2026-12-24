@@ -166,9 +166,11 @@
 						Uses about <b id="tapeLength">{metres.toFixed(1)} m</b> of tape.
 					</span>
 				{/if}
-				<span class="muted" title="Strip sizes and positions the planner compared">
-					{summary.candidateCount} candidate strips checked.
-				</span>
+				{#if summary.candidateCount}
+					<span class="muted" title="Strip sizes and positions the planner compared">
+						{summary.candidateCount} candidate strips checked.
+					</span>
+				{/if}
 				{#if !session.planned.length}
 					<span
 						class="ok"

@@ -267,6 +267,7 @@ export function thicknessHint(state: SessionState): string {
  * @param state - Session.
  * @returns The session with the new model.
  */
+// shortcut: runs on the page; about 0.6 s for a 50×50 grid with four rounds, so move it to the planner's worker if such grids are used.
 export function refit(state: SessionState): Transition {
 	if (!state.rounds.length) return { state, notices: [] };
 	const judged = judgeRounds(state);
