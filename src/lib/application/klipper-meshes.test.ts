@@ -162,7 +162,7 @@ describe('the same mesh again', () => {
 		placeStrip(context, context.store.state.planned[0].id);
 		clock.advance(60_000);
 
-		await expect(importKlipperMesh(context, 60)).rejects.toThrow(/already recorded.*Run a new one/);
+		await expect(importKlipperMesh(context, 60)).rejects.toThrow(/already recorded.*Run a new one/i);
 		expect(context.store.state.measurements).toHaveLength(1);
 		expect(context.store.state.placed[0].pending).toBe(true);
 	});
