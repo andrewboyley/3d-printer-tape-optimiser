@@ -114,7 +114,7 @@ describe('the example mesh', () => {
 		const harness = createHarness();
 		await read(harness, real(harness));
 		placeFirst(harness, 1);
-		await read(harness, real(harness));
+		await read(harness, real(harness).replace('0.123456', '0.173456'));
 		expect(harness.context.store.state.rounds).toHaveLength(1);
 	});
 });

@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Measure grid** restarts the firmware, heats and soaks, homes and levels the gantry as needed,
+  after one confirmation that lists what will happen.
+- **Restart firmware** on the Printer card when Klipper is shut down or in error, with its message.
+- **Probe Klipper's bed mesh** runs `BED_MESH_CALIBRATE` and records the result.
+- The bed stays hot after a measurement; **Bed off** switches it off. A bed that has been at the set
+  temperature, however it was heated, is soaked only for what is left of the soak.
+- **Park for taping** and the edge check home first when needed, after asking.
+- **Stop** also works while heating, soaking, homing and levelling.
+- Klipper's loaded mesh or a saved profile, also when none is loaded, is described and then loaded
+  into the paste box, to be checked and recorded with **Read mesh**. Every import is confirmed beside
+  it.
+- A mesh identical to the latest measurement is no longer recorded again.
 - "Fewest pieces" under "Tape saving": fewer pieces to cut and stick, a bit less flat.
 - "Allow cutting the roll lengthwise" in the tape settings; turn it off to plan full-width strips only.
 - A 3D view of the bed beside the 2D map, with heights drawn many times taller, the strips on top

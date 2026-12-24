@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { describeStrip, numberText, placeButtonText, undoIds } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
+	import BedHotNote from './BedHotNote.svelte';
 	import StripFigures from './StripFigures.svelte';
 	import StripNote from './StripNote.svelte';
 	import UnmarkAllButton from './UnmarkAllButton.svelte';
@@ -64,6 +65,7 @@
 			{/if}
 			<UnmarkAllButton id="bSelUnmarkAll" />
 		</div>
+		<BedHotNote id="bBedOffStrips" />
 		{#if app.outdated}
 			<div class="next now">
 				{app.planFailure

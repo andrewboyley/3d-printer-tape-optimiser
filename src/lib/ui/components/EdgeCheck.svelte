@@ -16,6 +16,8 @@
 	let left = $state<number | null>(null);
 	let front = $state<number | null>(null);
 	const why = $derived(app.busy ? 'busy' : left && front ? '' : 'enter both distances');
+	const go = () =>
+		app.move(moveToEdgeCheck, 'move the nozzle to bed (60, 60)', 'Moving the nozzle…');
 	const apply = () => app.run((context) => applyEdgeCheck(context, left ?? 0, front ?? 0));
 </script>
 
@@ -29,8 +31,8 @@
 		<CommandButton
 			id="bEdgeGo"
 			why={app.blockers.edgeGo}
-			hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges"
-			onclick={() => app.run(moveToEdgeCheck, { doing: 'Moving the nozzle…' })}
+			hint="Moves the nozzle just above bed point (60, 60) so you can measure to the edges, homing first if needed"
+			onclick={go}
 			caption="Move nozzle to bed (60, 60)"
 		/><br />
 	{:else}

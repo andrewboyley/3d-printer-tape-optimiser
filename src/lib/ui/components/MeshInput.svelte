@@ -3,6 +3,7 @@
 	whatever the text does not say (area, row order) before recording it. No props.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import {
 		importMesh,
 		missingAnswers,
@@ -13,12 +14,16 @@
 	import { exampleMeshText, isExampleMesh } from '../../domain/example-mesh.ts';
 	import { switchLosesData } from '../../domain/session/state.ts';
 	import { exampleSwitchQuestion } from '../view-model/summaries.ts';
+	import type { Outcome } from '../state/app-state.svelte.ts';
 	import { useUi } from '../state/ui.ts';
 	import CommandButton from './CommandButton.svelte';
 	import InfoTip from './InfoTip.svelte';
 	import ProbedTemperature from './ProbedTemperature.svelte';
 
 	const { app } = useUi();
+	let box: HTMLDivElement;
+	/** Set while the box holds a mesh just read from the printer, unedited. */
+	let fromKlipper = $state(false);
 	const FIELDS = ['Min X', 'Min Y', 'Max X', 'Max Y'];
 
 	let text = $state('');
@@ -28,6 +33,7 @@
 	/** `undefined` while untouched, so that the suggestion shows. */
 	let typedTemperature = $state<number | null>();
 	let file: HTMLInputElement;
+	let outcome = $state.raw<Outcome>();
 
 	const read = $derived.by((): { preview?: MeshPreview; error?: string } => {
 		if (!text.trim()) return {};
@@ -45,7 +51,8 @@
 	const area = $derived(FIELDS.map((_, i) => (i in typed ? typed[i] : defaults[i])));
 	const temperature = $derived(
 		typedTemperature === undefined
-			? read.preview?.defaultBedTemperature
+			? (read.preview?.defaultBedTemperature ??
+					(fromKlipper ? app.status.bedTarget || undefined : undefined))
 			: (typedTemperature ?? undefined)
 	);
 	const answers = $derived.by((): MeshAnswers => {
@@ -69,6 +76,20 @@
 		frontRowFirst = undefined;
 		typed = {};
 		typedTemperature = undefined;
+		outcome = undefined;
+		fromKlipper = false;
+	}
+
+	/** Puts Klipper's mesh into the box and shows what there is left to do. */
+	export async function load(mesh: string) {
+		changed();
+		text = mesh;
+		fromKlipper = true;
+		await tick();
+		box.scrollIntoView();
+		const ask = box.querySelector<HTMLInputElement>('#meshTemp');
+		const next = ask && !ask.value ? ask : box.querySelector<HTMLButtonElement>('#bMeshRead');
+		next?.focus({ preventScroll: true });
 	}
 
 	async function openFile() {
@@ -91,22 +112,23 @@
 		text = exampleMeshText(app.session.settings);
 	}
 
-	function record() {
+	async function record() {
 		const example = isExampleMesh(read.preview!.mesh.matrix.flat());
 		if (
 			switchLosesData(app.session, example) &&
 			!confirm(exampleSwitchQuestion(app.session, example))
 		)
 			return;
-		return app.run((context) => {
-			importMesh(context, read.preview!, answers);
+		const result = await app.record((context) => importMesh(context, read.preview!, answers));
+		if (!result.failed) {
 			text = '';
 			changed();
-		});
+		}
+		outcome = result;
 	}
 </script>
 
-<div class="meshInput">
+<div class="meshInput" bind:this={box}>
 	<label for="meshText">Paste your bed mesh</label>
 	<InfoTip label="About bed meshes">
 		No connection needed. Probe with nothing on the bed, then copy the whole answer:
@@ -202,6 +224,7 @@
 	>
 		try an example
 	</button>
+	<div id="meshOutcome" class={outcome?.failed ? 'warn' : 'ok'} role="status">{outcome?.text}</div>
 	<input
 		type="file"
 		id="fMeshFile"
@@ -215,6 +238,7 @@
 <style>
 	.meshInput {
 		margin: 8px 0;
+		scroll-margin-top: var(--bar, 56px);
 	}
 	label[for='meshText'] {
 		font-weight: bold;

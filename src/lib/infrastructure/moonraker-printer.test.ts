@@ -166,3 +166,143 @@ describe('MoonrakerPrinter', () => {
 		await vi.waitFor(() => expect(printer.status().klippyState).toBe('shutdown'));
 	});
 });
+
+describe('firmware restart', () => {
+	let klippy: { state: string; state_message: string };
+	const announce = (method: string) => {
+		for (const socket of server.clients) notify(socket, method);
+	};
+
+	beforeEach(async () => {
+		klippy = { state: 'shutdown', state_message: 'Shutdown due to M112 command' };
+		replies['server.info'] = () => ({ klippy_state: klippy.state });
+		replies['printer.info'] = () => klippy;
+		replies['printer.firmware_restart'] = () => 'ok';
+		printer = new MoonrakerPrinter(
+			{ notify: (line) => log.push(line) },
+			{ requestMs: 2000, pollMs: 10, restartMs: 500 }
+		);
+		await printer.connect(host);
+	});
+
+	/** Klipper goes away after the reply, then comes back as `after`. */
+	const comesBack = (after: typeof klippy, ...notifications: string[]) => {
+		replies['printer.firmware_restart'] = () => {
+			setTimeout(() => {
+				klippy = after;
+				announce('notify_klippy_disconnected');
+				setTimeout(() => notifications.forEach(announce), 20);
+			}, 30);
+			return 'ok';
+		};
+	};
+
+	it('waits until Klipper has gone and is ready again, then has a fresh status', async () => {
+		comesBack({ state: 'ready', state_message: 'Printer is ready' }, 'notify_klippy_ready');
+		await printer.restartFirmware();
+		expect(printer.status()).toMatchObject({ klippyState: 'ready', homedAxes: 'xyz' });
+		expect(log).toContain('notify_klippy_disconnected');
+		await vi.waitFor(() => expect(log).toContain('notify_klippy_ready'));
+	});
+
+	it('gives Klipper’s message when it comes back in error, which is not announced', async () => {
+		comesBack({ state: 'error', state_message: "mcu 'mcu': Unable to connect" });
+		await expect(printer.restartFirmware()).rejects.toThrow('Unable to connect');
+		expect(printer.status().klippyMessage).toContain('Unable to connect');
+		expect(calls.filter((call) => call.method === 'printer.firmware_restart')).toHaveLength(1);
+	});
+
+	it('gives up after the timeout', async () => {
+		comesBack({ state: 'startup', state_message: '' });
+		await expect(printer.restartFirmware()).rejects.toThrow('not ready again');
+	});
+
+	it('stops waiting when told to', async () => {
+		const stop = new AbortController();
+		const waiting = printer.restartFirmware(stop.signal);
+		stop.abort();
+		await expect(waiting).rejects.toThrow('abort');
+	});
+});
+
+describe('what the printer has', () => {
+	/** As Klipper answers: the fields of an object it has not loaded are `null`. */
+	const reported = async (objects: Record<string, object>) => {
+		replies['printer.objects.subscribe'] = () => ({ status: { ...STATUS, ...objects } });
+		await printer.connect(host);
+		return printer.status();
+	};
+	const none = {
+		quad_gantry_level: { applied: null },
+		z_tilt: { applied: null },
+		bed_mesh: { profile_name: null }
+	};
+
+	it('has no levelling and no bed mesh without their config sections', async () => {
+		const status = await reported(none);
+		expect(status.gantry).toBeNull();
+		expect(status.bedMesh).toBeUndefined();
+	});
+
+	it.each([
+		['quad_gantry_level', 'QUAD_GANTRY_LEVEL'],
+		['z_tilt', 'Z_TILT_ADJUST']
+	])('levels a [%s] printer with %s', async (section, command) => {
+		const status = await reported({ ...none, [section]: { applied: false } });
+		expect(status.gantry).toEqual({ command, applied: false });
+	});
+
+	it('has a bed mesh once [bed_mesh] is configured, even with no mesh loaded', async () => {
+		const status = await reported({ ...none, bed_mesh: { profile_name: '' } });
+		expect(status.bedMesh).toBeDefined();
+	});
+
+	it('gives Klipper’s message when it is already shut down on connect', async () => {
+		replies['server.info'] = () => ({ klippy_state: 'shutdown' });
+		replies['printer.objects.subscribe'] = () => new Error('Klippy Disconnected');
+		replies['printer.info'] = () => ({ state: 'shutdown', state_message: 'MCU shutdown' });
+		await printer.connect(host);
+		expect(printer.status()).toMatchObject({
+			klippyState: 'shutdown',
+			klippyMessage: 'MCU shutdown'
+		});
+	});
+});
+
+describe('the bed’s temperature history', () => {
+	const history = async (store: unknown) => {
+		replies['server.temperature_store'] = () => store;
+		await printer.connect(host);
+		return printer.bedHistory();
+	};
+
+	it('is read from Moonraker’s temperature store, without any G-code', async () => {
+		// docs/external_api/server.md, "Request Cached Temperature Data"
+		const samples = await history({
+			heater_bed: { temperatures: [21.05, 59.9], targets: [0, 60], powers: [0, 1] }
+		});
+		expect(samples).toEqual([
+			{ temperature: 21.05, target: 0 },
+			{ temperature: 59.9, target: 60 }
+		]);
+		expect(calls.at(-1)).toEqual({
+			method: 'server.temperature_store',
+			params: { include_monitors: false }
+		});
+		expect(calls.some((call) => call.method === 'printer.gcode.script')).toBe(false);
+	});
+
+	it.each([
+		['no bed sensor', { extruder: { temperatures: [1], targets: [0] } }],
+		['no targets', { heater_bed: { temperatures: [60] } }],
+		['lists of different lengths', { heater_bed: { temperatures: [60, 60], targets: [60] } }],
+		['nonsense', { heater_bed: { temperatures: 'hot', targets: 'on' } }]
+	])('is empty with %s', async (_, store) => {
+		expect(await history(store)).toEqual([]);
+	});
+
+	it('marks a missing reading as none at all', async () => {
+		const [sample] = await history({ heater_bed: { temperatures: [null], targets: [60] } });
+		expect(sample.temperature).toBeNaN();
+	});
+});

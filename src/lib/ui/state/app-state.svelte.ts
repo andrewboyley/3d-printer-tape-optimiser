@@ -4,13 +4,21 @@ import type { Capabilities } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
 import { plannedGrid } from '../../application/measure-grid.ts';
 import { printerReadiness } from '../../application/guards.ts';
-import type { MeasurementControl } from '../../application/probe-points.ts';
+import { preparation, type CommandControl } from '../../application/prepare.ts';
 import { planDue } from '../../domain/session/fitting.ts';
 import { greyPlanned } from '../view-model/shown-strips.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
-import { progressOf, type Progress } from '../view-model/steps.ts';
+import { recordedText } from '../view-model/klipper-mesh.ts';
+import { preparationQuestion } from '../view-model/confirmations.ts';
+import { progressOf, stoppingText, type Progress } from '../view-model/steps.ts';
 import type { LogBook } from './log-book.svelte.ts';
+
+/** What became of an import, to be shown beside its button. */
+export interface Outcome {
+	text: string;
+	failed: boolean;
+}
 
 /** What the views read. Every property is reactive. */
 export class AppState {
@@ -19,6 +27,8 @@ export class AppState {
 	status = $state.raw() as ReturnType<AppContext['printer']['status']>;
 	busy = $state(false);
 	blockers = $state.raw() as ReturnType<typeof commandBlockers>;
+	/** What a measurement would have to do first. */
+	preparation = $state.raw() as ReturnType<typeof preparation>;
 	/** The five steps and what to do next. */
 	tracker = $state.raw() as Progress;
 	readonly capabilities: Capabilities;
@@ -38,7 +48,7 @@ export class AppState {
 	progress = $state('');
 	/** Whether a plan is being worked out. */
 	planning = $state(false);
-	/** Set from "Stop" until the measurement has ended. */
+	/** Set from "Stop" until the command has ended. */
 	private stopping = $state(false);
 	/** Why planning failed, `''` if it did not. */
 	planFailure = $state('');
@@ -48,16 +58,16 @@ export class AppState {
 	private tasks = $state.raw<readonly string[]>([]);
 	/** What the run bar says, `''` when nothing is going on. */
 	activity = $derived.by(() => {
-		// What the user has just asked for comes before the progress of a measurement.
+		// What the user has just asked for comes before the progress of a command.
 		const asked = this.tasks.at(-1);
 		if (asked) return asked;
-		if (this.stopping) return 'Stopping after the current point…';
+		if (this.stopping) return stoppingText(this.progress);
 		if (this.progress) return this.progress;
 		if (this.connection === 'connecting') return 'Connecting to the printer…';
 		if (this.planning) return 'Planning the tape…';
 		return this.busy ? 'Waiting for the printer…' : '';
 	});
-	/** Present while a measurement can be stopped. */
+	/** Present while a command can be stopped. */
 	private stopper = $state.raw<AbortController | null>(null);
 
 	/**
@@ -75,6 +85,7 @@ export class AppState {
 		context.printer.onStatusChange(refresh);
 		context.activity.onChange(refresh);
 		context.planning.onChange(refresh);
+		context.soak.onChange(refresh);
 	}
 
 	get measuring(): boolean {
@@ -106,6 +117,30 @@ export class AppState {
 	}
 
 	/**
+	 * {@link run} for a command that records a measurement, saying what became of it.
+	 *
+	 * @param command - An importing use case call.
+	 * @param options - As for {@link run}.
+	 * @returns What was recorded, or why nothing was.
+	 */
+	async record(
+		command: (context: AppContext) => unknown,
+		options: { doing?: string } = {}
+	): Promise<Outcome> {
+		let outcome: Outcome = { text: '', failed: false };
+		await this.run(async (context) => {
+			try {
+				await command(context);
+				outcome = { text: recordedText(this.session.measurements.at(-1)!), failed: false };
+			} catch (error) {
+				outcome = { text: (error as Error).message, failed: true };
+				throw error;
+			}
+		}, options);
+		return outcome;
+	}
+
+	/**
 	 * Runs a use case at once, for a caller that needs its result or handles its error itself.
 	 *
 	 * @param command - A use case call.
@@ -121,12 +156,12 @@ export class AppState {
 	}
 
 	/**
-	 * Runs a measurement that shows progress and can be stopped.
+	 * Runs a command that shows progress and can be stopped.
 	 *
-	 * @param measurement - A measuring use case call.
+	 * @param measurement - A measuring or preparing use case call.
 	 */
 	async measure(
-		measurement: (context: AppContext, control: MeasurementControl) => Promise<void>
+		measurement: (context: AppContext, control: CommandControl) => Promise<void>
 	): Promise<void> {
 		const stopper = new AbortController();
 		await this.run(async (context) => {
@@ -144,11 +179,30 @@ export class AppState {
 		});
 	}
 
-	/** Ends the running measurement after the current point. */
+	/**
+	 * Runs a move, after asking to home first if the printer needs that.
+	 *
+	 * @param command - A use case that homes when told to.
+	 * @param action - What the question says happens after homing.
+	 * @param doing - What the run bar says while a homed printer moves.
+	 */
+	move(
+		command: (context: AppContext, control?: CommandControl) => Promise<void>,
+		action: string,
+		doing: string
+	): void {
+		if (!this.preparation.home) return void this.run(command, { doing });
+		const confirmed = { ...this.preparation, restart: false, heat: 'off' as const, level: '' };
+		if (confirm(preparationQuestion(confirmed, action)))
+			void this.measure((context, control) => command(context, { ...control, confirmed }));
+	}
+
+	/** Ends the running command once what the printer is doing now has finished. */
 	stopMeasuring(): void {
-		this.stopper?.abort();
+		if (!this.stopper) return;
+		this.stopper.abort();
 		this.stopping = true;
-		this.log.notify('will stop after the current point');
+		this.log.notify('will stop after the running command');
 	}
 
 	private refresh(): void {
@@ -158,6 +212,7 @@ export class AppState {
 		this.status = printer.status();
 		this.busy = activity.isBusy;
 		this.blockers = commandBlockers(this.context);
+		this.preparation = preparation(this.context);
 		this.gridPoints = plannedGrid(this.context).points.length;
 		this.tracker = progressOf(this.session, printerReadiness(this.context));
 		const reach = currentReach(this.context);

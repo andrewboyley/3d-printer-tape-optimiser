@@ -9,7 +9,8 @@ async function openAll(page: Page) {
 	await openDetails(sessionCard(page));
 	for (const id of [
 		'#logBox',
-		'#step1 details.sub',
+		'#ownMesh',
+		'#step1 details.sub:has(#s_nx)',
 		'#step2 details.sub:has(#s_W)',
 		'#step2 details.sub details.sub'
 	])

@@ -1,5 +1,6 @@
 /** @module Scriptable in-memory {@link PrinterPort}. */
 import type {
+	BedSample,
 	ConnectionState,
 	PrinterPort,
 	PrinterStatus,
@@ -26,6 +27,9 @@ export class FakePrinter implements PrinterPort {
 	/** Output lines a script produces; throw to make the script fail. */
 	respond: (script: string) => string[] | Promise<string[]> = () => [];
 	emergencyStops = 0;
+	restarts = 0;
+	/** What a firmware restart does; throw to make it fail. */
+	restarting: (signal?: AbortSignal) => void | Promise<void> = () => {};
 	private readonly statusListeners = new Set<() => void>();
 	private readonly outputListeners = new Set<(line: string) => void>();
 
@@ -50,6 +54,11 @@ export class FakePrinter implements PrinterPort {
 		this.sentScripts.push(script);
 		for (const line of await this.respond(script))
 			for (const listener of this.outputListeners) listener(line);
+		const bed = script.match(/^M(?:140|190) S(\d+)/);
+		if (bed) {
+			const bedTarget = Number(bed[1]);
+			this.update({ bedTarget, ...(bedTarget && { bedTemperature: bedTarget }) });
+		}
 	}
 
 	onGcodeOutput(listener: (line: string) => void): Unsubscribe {
@@ -59,6 +68,33 @@ export class FakePrinter implements PrinterPort {
 
 	async queryObjects(objects: Record<string, string[]>): Promise<Record<string, unknown>> {
 		return Object.fromEntries(Object.keys(objects).map((name) => [name, this.objects[name]]));
+	}
+
+	async restartFirmware(signal?: AbortSignal): Promise<void> {
+		this.restarts++;
+		await this.restarting(signal);
+		this.update({
+			klippyState: 'ready',
+			klippyMessage: '',
+			homedAxes: '',
+			bedTarget: 0,
+			...(this.currentStatus.gantry && {
+				gantry: { ...this.currentStatus.gantry, applied: false }
+			})
+		});
+	}
+
+	/** Changes the status and tells the listeners. */
+	update(change: PrinterStatus): void {
+		Object.assign(this.currentStatus, change);
+		for (const listener of this.statusListeners) listener();
+	}
+
+	/** What {@link bedHistory} answers. */
+	history: BedSample[] = [];
+
+	async bedHistory(): Promise<BedSample[]> {
+		return this.history;
 	}
 
 	async emergencyStop(): Promise<void> {

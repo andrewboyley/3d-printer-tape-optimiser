@@ -2,6 +2,8 @@
 import { isExampleMesh } from '../domain/example-mesh.ts';
 import { toBedPoint } from '../domain/geometry.ts';
 import { latticeGrid } from '../domain/sampling.ts';
+import { clockTime } from '../domain/format.ts';
+import { haveSamePoints } from '../domain/session/measurements.ts';
 import type { SessionState } from '../domain/session/state.ts';
 import { LIMITS, limitMessage } from '../domain/settings.ts';
 import type { Point } from '../domain/types.ts';
@@ -10,6 +12,8 @@ import { MeasurementError } from './errors.ts';
 import { recordWholeBed } from './record-whole-bed.ts';
 
 const MIN_MESH_SIZE = 3;
+/** Finer than any probe; only rounding differs below it. */
+const SAME_HEIGHT = 1e-6;
 
 /** A probed mesh, front row first: positions in printer coordinates. */
 export interface MeshReading {
@@ -54,24 +58,56 @@ export function suggestedBedTemperature({ measurements }: SessionState): number 
  * @throws {@link MeasurementError} Without a mesh of at least 3×3 finite values.
  */
 export function recordMesh(context: AppContext, reading: MeshReading): void {
-	const matrix = usableMatrix(reading.matrix);
-	const { settings } = context.store.state;
-	const [x0, y0] = toBedPoint(settings, reading.meshMin);
-	const [x1, y1] = toBedPoint(settings, reading.meshMax);
-	const rows = matrix.length;
-	const columns = matrix[0].length;
+	const { grid, heights } = toGrid(context, reading);
 	context.notices.notify(
-		`imported mesh "${reading.profile}": ${columns}×${rows} points, bed X ${x0}..${x1}, Y ${y0}..${y1}`
+		`imported mesh "${reading.profile}": ${grid.columns}×${grid.rows} points, bed X ${grid.x0}..${grid.x1}, Y ${grid.y0}..${grid.y1}`
 	);
 	recordWholeBed(context, 'mesh', {
-		grid: latticeGrid({ x0, x1, y0, y1 }, columns, rows),
-		heights: matrix.flat(),
+		grid,
+		heights,
 		bedTemperature: reading.bedTemperature,
 		source: reading.source
 	});
 }
 
-function usableMatrix(matrix: number[][] | undefined): number[][] {
+/**
+ * For meshes that were not probed just now. Recording the same one again would count as tape that
+ * raised nothing.
+ *
+ * @param context - Dependencies.
+ * @param reading - The mesh about to be recorded.
+ * @throws {@link MeasurementError} If the latest measurement has the same points, heights and
+ * temperature.
+ */
+export function requireNewMesh(context: AppContext, reading: MeshReading): void {
+	const last = context.store.state.measurements.at(-1);
+	const { grid, heights } = toGrid(context, reading);
+	const same =
+		last?.bedTemperature === reading.bedTemperature &&
+		haveSamePoints(last.points, grid.points) &&
+		heights.every((height, i) => Math.abs(height - last.heights[i]) < SAME_HEIGHT);
+	if (!same) return;
+	throw new MeasurementError(
+		`Already recorded: this is the mesh measured at ${clockTime(last.takenAt)} (${grid.columns}×${grid.rows}). Run a new one to update it.`
+	);
+}
+
+function toGrid(context: AppContext, reading: MeshReading) {
+	const matrix = usableMatrix(reading.matrix);
+	const { settings } = context.store.state;
+	const [x0, y0] = toBedPoint(settings, reading.meshMin);
+	const [x1, y1] = toBedPoint(settings, reading.meshMax);
+	return {
+		grid: latticeGrid({ x0, x1, y0, y1 }, matrix[0].length, matrix.length),
+		heights: matrix.flat()
+	};
+}
+
+/**
+ * @returns The matrix, if it is at least 3×3 finite numbers.
+ * @throws {@link MeasurementError} Otherwise.
+ */
+export function usableMatrix(matrix: number[][] | undefined): number[][] {
 	if (!matrix?.length || !matrix[0].length)
 		throw new MeasurementError('No bed mesh loaded in Klipper');
 	const columns = matrix[0].length;
