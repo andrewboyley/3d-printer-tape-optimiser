@@ -28,7 +28,7 @@ const SAME_POSITION_TOLERANCE = 1e-6;
  * @param step - Position increment.
  * @returns Ascending start positions.
  */
-export function startPositions(length: number, axisLength: number, step: number): number[] {
+function startPositions(length: number, axisLength: number, step: number): number[] {
 	const starts: number[] = [];
 	for (let start = 0; start + length <= axisLength + FIT_TOLERANCE; start += step)
 		starts.push(start);
