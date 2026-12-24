@@ -5,7 +5,7 @@ import { travelLimits } from './bed-reach.ts';
 import type { AppContext } from './context.ts';
 import { NotReadyError } from './errors.ts';
 import { runGcode } from './gcode.ts';
-import { requireIdle, requirePrinterReady } from './guards.ts';
+import { refuse, requireIdle, requirePrinterReady } from './guards.ts';
 import {
 	catchUp,
 	home,
@@ -33,8 +33,7 @@ export async function restartFirmware(
 	context: AppContext,
 	control: CommandControl = {}
 ): Promise<void> {
-	const why = preparationBlocker(context);
-	if (why) throw new NotReadyError(why);
+	refuse(preparationBlocker(context));
 	if (!needsRestart(context.printer.status().klippyState))
 		throw new NotReadyError('Klipper is not shut down');
 	await runSequence(context, control, async (sequence) => {

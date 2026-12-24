@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { probeKlipperMesh } from './import-klipper-mesh.ts';
-import { emergencyStop, parkForTaping, restartFirmware } from './machine-actions.ts';
+import {
+	bedOff,
+	emergencyStop,
+	endTapingSession,
+	homeAll,
+	parkForTaping,
+	restartFirmware
+} from './machine-actions.ts';
 import { measureGrid } from './measure-grid.ts';
 import type { PrinterStatus } from './ports/printer-port.ts';
 import { preparation, type CommandControl } from './prepare.ts';
@@ -110,7 +117,7 @@ describe('preparing a measurement', () => {
 	it.each(['printing', 'paused'])('does nothing while a print is %s', async (printState) => {
 		const { context, printer, control } = setup({ klippyState: 'shutdown', printState });
 		await expect(measureGrid(context, control())).rejects.toThrow('A print is active');
-		await expect(restartFirmware(context)).rejects.toThrow('a print is active');
+		await expect(restartFirmware(context)).rejects.toThrow('A print is active');
 		expect(printer.restarts).toBe(0);
 		expect(printer.sentScripts).toEqual([]);
 	});
@@ -266,6 +273,17 @@ describe('preparing a measurement', () => {
 			parkForTaping(context, control({ signal: stop.signal, onProgress }))
 		).rejects.toThrow('Stopped by user');
 		expect(printer.sentScripts.filter((script) => script.includes('G1'))).toEqual([]);
+	});
+
+	it.each([
+		['Home all', homeAll],
+		['Park', parkForTaping],
+		['End session', endTapingSession],
+		['Bed off', bedOff]
+	])('sends nothing for %s during a print', async (_, command) => {
+		const { context, printer } = setup({ printState: 'printing' });
+		await expect(command(context)).rejects.toThrow('A print is active');
+		expect(printer.sentScripts).toEqual([]);
 	});
 
 	it('homes before parking, only when confirmed', async () => {
