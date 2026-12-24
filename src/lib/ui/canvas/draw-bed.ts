@@ -6,6 +6,7 @@ import {
 	MAP_MARGIN,
 	placeGuideLabel,
 	rulerGuides,
+	rulerStep,
 	toCanvas,
 	type Box,
 	type MapLayout
@@ -109,7 +110,7 @@ function drawFrontRuler(context: CanvasRenderingContext2D, layout: MapLayout): v
 	for (let x = 0; x <= layout.bedWidth; x += 10) {
 		const [px, py] = toCanvas(layout, [x, 0]);
 		context.fillRect(px, py, 1, tickLength(x));
-		if (x % 50 === 0) context.fillText(String(x), px - 6, py + 18);
+		if (x % rulerStep(layout) === 0) context.fillText(String(x), px - 6, py + 18);
 	}
 }
 
@@ -117,17 +118,15 @@ function drawLeftRuler(context: CanvasRenderingContext2D, layout: MapLayout): vo
 	for (let y = 0; y <= layout.bedDepth; y += 10) {
 		const [px, py] = toCanvas(layout, [0, y]);
 		context.fillRect(px - tickLength(y), py, tickLength(y), 1);
-		if (y % 50 === 0) context.fillText(String(y), 4, py + 4);
+		if (y % rulerStep(layout) === 0) context.fillText(String(y), 4, py + 4);
 	}
 }
 
 function drawCaption(context: CanvasRenderingContext2D, { width, height }: MapLayout): void {
 	context.textAlign = 'center';
-	context.fillText(
-		'FRONT (you) · mm from the LEFT and FRONT edges',
-		Math.max(width / 2, MAP_MARGIN),
-		height - 3
-	);
+	const long = 'FRONT (you) · mm from the LEFT and FRONT edges';
+	const text = context.measureText(long).width > width ? 'FRONT (you)' : long;
+	context.fillText(text, Math.max(width / 2, MAP_MARGIN), height - 3);
 	context.textAlign = 'left';
 }
 function drawStrips(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels['strips'] {

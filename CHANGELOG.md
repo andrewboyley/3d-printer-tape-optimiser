@@ -67,6 +67,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - In the 3D view the edge labels no longer cover the message on an empty map.
 - The hosted copy no longer logs an error about Netlify's badge.
+- Both pages fit every screen size, zoom level and text size: nothing runs off the side, explanations
+  stay on screen, the map stays inside its card for any bed size and is repainted when the screen's
+  density changes, and text follows the browser's text size.
 - A strip keeps its number when it or another strip is placed, instead of the rest renumbering and
   placed ones showing internal ids.
 

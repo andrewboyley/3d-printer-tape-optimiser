@@ -170,9 +170,9 @@ export function createBedScene(
 			// Only now: freeing the last user of a shader first would compile it again.
 			release(old);
 		},
-		resize(width: number, height: number): void {
+		resize(width: number, height: number, pixelRatio = 1): void {
 			size.set(width, height);
-			renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+			renderer.setPixelRatio(Math.min(pixelRatio, MAX_PIXEL_RATIO));
 			renderer.setSize(width, height);
 			camera.aspect = width / height;
 			camera.updateProjectionMatrix();
