@@ -52,16 +52,20 @@
 		{#if printerControl}
 			Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot
 			reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are
-			not measured or planned. Set “Heat bed to” and “Soak” to your printing temperature and use
-			them every time: heights taken hot and cold cannot be compared. The app restarts, heats, homes
-			and levels as needed, after asking. The bed stays hot after measuring, so that the next
-			measurement can skip the soak; the lifted sheet cools meanwhile, so put it back a few minutes
-			before measuring.
+			not measured. Tape may run past the measured area to the plate’s edges: it is planned from the
+			nearest points, and how flat that border ends up cannot be predicted or checked, so measure as
+			close to the edges as the probe reaches. Set “Heat bed to” and “Soak” to your printing
+			temperature and use them every time: heights taken hot and cold cannot be compared. The app
+			restarts, heats, homes and levels as needed, after asking. The bed stays hot after measuring,
+			so that the next measurement can skip the soak; the lifted sheet cools meanwhile, so put it
+			back a few minutes before measuring.
 		{:else}
 			With the build plate on and nothing on the bed, probe a mesh over the full bed with your
 			printer. Check the values under Printer &amp; bed first: the mesh is in printer coordinates.
-			Areas outside the mesh are not planned. Heights taken hot and cold cannot be compared, so say
-			how hot the bed was.
+			Tape may run past the mesh to the plate’s edges: it is planned from the nearest points, and
+			how flat that border ends up cannot be predicted or checked, so probe as close to the edges as
+			your printer reaches. Heights taken hot and cold cannot be compared, so say how hot the bed
+			was.
 		{/if}
 	{/snippet}
 	<div class="muted">

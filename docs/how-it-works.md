@@ -35,7 +35,8 @@ Three coordinate frames are involved:
 
 To touch bed point $(x, y)$ the nozzle goes to $(x + \text{originX} - \text{offsetX},\ y + \text{originY} - \text{offsetY})$.
 The **probe reach** is the travel range shifted by the offset, kept 3 mm inside the bed. Outside it
-nothing is measured. You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing, under
+nothing is measured. Tape may run past the measured area to the plate’s edges: it is planned from the nearest points, and how flat that border ends up cannot be predicted or checked, so measure as close to the edges as the probe reaches.
+You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing, under
 **Use a mesh you already have**. That offers the loaded mesh and every saved profile, since Klipper
 loads none after a restart; saved ones are marked, because they may be old and Klipper stores no date.
 A mesh covering less than 60 % of what the probe reaches is flagged as probably adaptive. An imported

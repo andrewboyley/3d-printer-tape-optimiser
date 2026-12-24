@@ -223,7 +223,9 @@
 			)}
 			<p>
 				The <b>probe reach</b> is the travel range shifted by the offset, kept 3 mm inside the bed. Outside
-				it nothing is measured.
+				it nothing is measured. Tape may run past the measured area to the plate’s edges: it is planned
+				from the nearest points, and how flat that border ends up cannot be predicted or checked, so measure
+				as close to the edges as the probe reaches.
 			</p>
 		</section>
 
@@ -513,7 +515,10 @@
 					fitted from measurements rather than computed from the material.
 				</li>
 				<li>Tape only raises. A single high spot is fixed by raising everything around it.</li>
-				<li>Edges the probe cannot reach are not measured, so they are not planned for.</li>
+				<li>
+					Edges the probe cannot reach are not measured. Tape may still run there, but the app
+					cannot predict or check how flat they end up.
+				</li>
 			</ul>
 		</section>
 

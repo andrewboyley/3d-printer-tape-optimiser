@@ -30,7 +30,7 @@ export function coverageWarning({ area: mesh }: Described, reach: Rect): string 
 		overlap(Math.max(mesh.y0, reach.y0), Math.min(mesh.y1, reach.y1));
 	const whole = overlap(reach.x0, reach.x1) * overlap(reach.y0, reach.y1);
 	return covered < WHOLE_BED_SHARE * whole
-		? 'It covers only part of what the probe can reach, like an adaptive mesh made for a print. Tape is planned only where it was probed.'
+		? 'It covers only part of what the probe can reach, like an adaptive mesh made for a print. Elsewhere the app cannot predict or check how flat the bed ends up.'
 		: '';
 }
 
