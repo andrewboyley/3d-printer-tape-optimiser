@@ -5,12 +5,12 @@ import type { AppContext } from '../../application/context.ts';
 import { plannedGrid } from '../../application/measure-grid.ts';
 import { printerReadiness } from '../../application/guards.ts';
 import { preparation, type CommandControl } from '../../application/prepare.ts';
-import { planDue } from '../../domain/session/fitting.ts';
 import { greyPlanned } from '../view-model/shown-strips.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
 import { recordedText } from '../view-model/klipper-mesh.ts';
 import { preparationQuestion } from '../view-model/confirmations.ts';
+import { planStatusOf, type PlanStatus } from '../view-model/plan-status.ts';
 import { progressOf, stoppingText, type Progress } from '../view-model/steps.ts';
 import type { LogBook } from './log-book.svelte.ts';
 
@@ -29,31 +29,27 @@ export class AppState {
 	blockers = $state.raw() as ReturnType<typeof commandBlockers>;
 	/** What a measurement would have to do first. */
 	preparation = $state.raw() as ReturnType<typeof preparation>;
-	/** The five steps and what to do next. */
+	/** The four steps and what to do next. */
 	tracker = $state.raw() as Progress;
 	readonly capabilities: Capabilities;
 	/** What the probe can reach; only replaced when it changes. */
 	reach = $state.raw() as ReturnType<typeof currentReach>;
 	/** How many points a grid measurement would probe. */
 	gridPoints = $state(0);
-	/** Set while the planned strips shown are those of a plan that is about to be replaced. */
-	outdated = $derived(this.session.planned.length > 0 && planDue(this.session));
+	/** The state of the plan on screen. */
+	plan = $state.raw() as PlanStatus;
 	groups = $derived.by(() => {
 		const groups = groupStrips(this.session.placed, this.session.planned);
-		return this.outdated ? greyPlanned(groups) : groups;
+		return this.plan.outdated ? greyPlanned(groups) : groups;
 	});
 	/** Counts fresh starts, so that half-filled inputs are thrown away. */
 	restarts = $state(0);
 	/** Status line of a running measurement, `''` when there is none. */
 	progress = $state('');
-	/** Whether a plan is being worked out. */
-	planning = $state(false);
+	/** Whether the planner is at work, for the run bar. */
+	private planning = $state(false);
 	/** Set from "Stop" until the command has ended. */
 	private stopping = $state(false);
-	/** Why planning failed, `''` if it did not. */
-	planFailure = $state('');
-	/** Set while the plan on screen replaced strips the user may have cut, until more tape goes on. */
-	stripsChanged = $state(false);
 	/** What the commands in progress are doing. */
 	private tasks = $state.raw<readonly string[]>([]);
 	/** What the run bar says, `''` when nothing is going on. */
@@ -214,12 +210,10 @@ export class AppState {
 		this.blockers = commandBlockers(this.context);
 		this.preparation = preparation(this.context);
 		this.gridPoints = plannedGrid(this.context).points.length;
-		this.tracker = progressOf(this.session, printerReadiness(this.context));
+		this.planning = this.context.planning.planning;
+		this.plan = planStatusOf(this.session, this.context.planning);
+		this.tracker = progressOf(this.session, printerReadiness(this.context), this.plan);
 		const reach = currentReach(this.context);
 		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
-		const { planning, failure, stripsChanged } = this.context.planning;
-		this.planning = planning;
-		this.planFailure = failure;
-		this.stripsChanged = stripsChanged;
 	}
 }

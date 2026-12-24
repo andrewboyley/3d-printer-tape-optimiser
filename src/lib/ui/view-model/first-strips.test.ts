@@ -37,7 +37,8 @@ function placing(on: number, total: number, change: Partial<SessionState> = {}):
 			before: { rms: 0, pv: 0 },
 			after: { rms: 0, pv: 0 },
 			residual: [],
-			candidateCount: 0
+			candidateCount: 0,
+			inputs: createSession().settings
 		},
 		placed: numbers(1, on).map((n) => ({ ...piece(n), pending: true })),
 		planned: numbers(on + 1, total).map(piece),
@@ -100,6 +101,12 @@ describe('measuring again after the first strips', () => {
 		expect(progressOf({ ...state, placed: measured }, printer).next).toBe(
 			'stick 4 more, mark them placed, then measure again.'
 		);
+	});
+
+	it('asks to connect first where Measure grid is disabled without a connection', () => {
+		const away = { connected: false, homed: false };
+		for (const state of [placing(4, 10), placing(4, 4)])
+			expect(progressOf(state, away).next).toContain('connect to the printer (top bar), ');
 	});
 
 	it('counts strips, not layers', () => {

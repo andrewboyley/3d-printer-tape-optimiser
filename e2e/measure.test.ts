@@ -52,6 +52,7 @@ test('fewest pieces and no lengthwise cuts plan again', async ({ page, printer }
 	const pieces = async () =>
 		Number(/After the (\d+) planned/.exec(await page.locator('#planStats').innerText())![1]);
 	await openDetails(page.locator('details.sub:has(#s_tapeCost)'));
+	await expect(page.locator('#planStats')).toContainText('planned piece');
 	const before = await pieces();
 
 	await page.getByRole('radio', { name: /^Fewest pieces/ }).check();

@@ -64,6 +64,7 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 	await page.getByRole('radio', { name: /^Least tape/ }).check();
 	await expect(busy(page)).toHaveText('Planning the tape…');
 	await expect(page.locator('#stripPanel')).toContainText('Old plan');
+	await expect(page.locator('#step2 .next')).toHaveText('Next: wait for the new plan.');
 	await page.locator('#bNext').click();
 	await expect(page.locator('#bSelPlaced')).toBeDisabled();
 	// Grey, so that it is not taken for the new plan.
@@ -199,6 +200,7 @@ test('when planning fails it says why and offers to try again', async ({ page })
 	await page.goto('/');
 	await readMesh(page);
 	await expect(page.locator('#planStatus')).toContainText('Planning failed: out of memory');
+	await expect(page.locator('#step2 .next')).toHaveText('Next: press “Try again” in step 2.');
 	await expect(busy(page)).toBeHidden();
 	await page.evaluate(() => (window as never as { recover(): void }).recover());
 	await page.getByRole('button', { name: 'Try again' }).click();

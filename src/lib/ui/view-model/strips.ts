@@ -57,6 +57,10 @@ function stack<T extends Piece>(pieces: readonly T[]): Map<string, T[]> {
 const numbersOf = (pieces: readonly Piece[]): number[] =>
 	[...new Set(pieces.map((piece) => piece.number))].sort((a, b) => a - b);
 
+/** @returns How many strips the pieces make: layers of one share its number. */
+export const stripCount = (pieces: readonly { number: number }[]): number =>
+	new Set(pieces.map((piece) => piece.number)).size;
+
 /** @returns `3`, or `1,5` for layers from different plans. */
 export const numberText = (pieces: readonly Piece[]): string => numbersOf(pieces).join(',');
 

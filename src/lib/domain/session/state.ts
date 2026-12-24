@@ -42,9 +42,9 @@ export interface PlanSummary {
 	after: Pick<Flatness, 'rms' | 'pv'>;
 	residual: number[];
 	candidateCount: number;
-	/** The plan settings it was made with; not in files of the original planner. */
-	inputs?: Partial<Settings>;
-	/** The tape model and strips it was made with, see `planBasis`; likewise not in those files. */
+	/** The plan settings it was made with; taken from the settings on loading if a file lacks them. */
+	inputs: Partial<Settings>;
+	/** The tape model and strips it was made with, see `planBasis`; not in files of the original planner. */
 	basis?: string;
 	/** Ids of the pieces that were on the bed when it was made; likewise. */
 	stuck?: number[];

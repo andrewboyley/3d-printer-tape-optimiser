@@ -86,14 +86,11 @@ describe('planning by itself', () => {
 		async (patch) => {
 			const { context } = await measured();
 			placeStrip(context, first(context).id);
-			const { planSummary } = context.store.state;
-			const inputs = { ...planSummary!.inputs };
-			delete inputs.pieceCost;
-			delete inputs.allowHalfWidth;
-			context.store.replace({
-				...context.store.state,
-				planSummary: { ...planSummary!, inputs }
-			});
+			const file = JSON.parse(exportSession(context));
+			delete file.planStats.inputs.pieceCost;
+			delete file.planStats.inputs.allowHalfWidth;
+			importSession(context, JSON.stringify(file));
+			expect(context.planning.planning).toBe(false);
 			updateSettings(context, patch);
 			expect(context.planning.planning).toBe(true);
 			await settle(context);

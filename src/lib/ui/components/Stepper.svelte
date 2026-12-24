@@ -10,7 +10,7 @@
 	const selected = $derived(map.selected);
 </script>
 
-<div id="stepper" hidden={!app.groups.all.length && !app.planning}>
+<div id="stepper" hidden={!app.groups.all.length && app.plan.state !== 'making'}>
 	<button
 		id="bPrev"
 		aria-label="Previous strip"

@@ -3,6 +3,7 @@ import { soakLeft, type Preparation } from '../../application/prepare.ts';
 import { THREAD_PITCHES } from '../../domain/screws.ts';
 import type { SessionState } from '../../domain/session/state.ts';
 import type { Settings } from '../../domain/settings.ts';
+import { stripCount } from './strips.ts';
 
 const SECONDS_PER_POINT = 3.3;
 
@@ -71,9 +72,6 @@ export function gridEstimate(
 	if (soakSeconds && held >= soakSeconds) return `${probing}, bed already soaked`;
 	return `${probing} + heating and ${soakLeft(preparation)} s soak`;
 }
-
-const stripCount = (pieces: readonly { number: number }[]): number =>
-	new Set(pieces.map((piece) => piece.number)).size;
 
 /**
  * @param unmarked - Pieces that go back into the plan.
