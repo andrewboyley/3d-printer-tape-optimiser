@@ -469,8 +469,9 @@ function screwsFigure(theme: Theme): string {
 			screws
 				.map(({ x, y }, i) => {
 					const [px, py] = view.at([x, y]);
+					const fill = turns[i].reference ? '#ffc400' : '#fff';
 					return (
-						`<circle cx="${px}" cy="${py}" r="12" fill="${i ? '#fff' : '#ffc400'}" stroke="#000" stroke-width="2"/>` +
+						`<circle cx="${px}" cy="${py}" r="12" fill="${fill}" stroke="#000" stroke-width="2"/>` +
 						text(px, py + 5, String(i + 1), '#000', { anchor: 'middle', bold: true })
 					);
 				})
@@ -489,9 +490,9 @@ function screwsFigure(theme: Theme): string {
 						text(
 							370,
 							125 + i * 44,
-							i
+							!turn.reference
 								? `${turn.rise > 0 ? 'raise' : 'lower'} ${mm(Math.abs(turn.rise))} mm: ${turn.degrees}° ${turn.direction}`
-								: 'reference, never turned',
+								: '★ leave this one alone',
 							theme.muted
 						)
 				)

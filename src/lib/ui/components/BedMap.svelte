@@ -21,7 +21,7 @@
 		snapToBed,
 		toBed
 	} from '../view-model/map-geometry.ts';
-	import { markerPoint } from '../view-model/screw-rows.ts';
+	import { markerPoint, referenceRow } from '../view-model/screw-rows.ts';
 	import { stripUnder } from '../view-model/strips.ts';
 	import { useUi } from '../state/ui.ts';
 	import MapLegend from './MapLegend.svelte';
@@ -43,6 +43,7 @@
 	);
 	const heights = $derived(map.heights);
 	const markers = $derived(screws.rows.map(markerPoint));
+	const reference = $derived(referenceRow(app.session, screws.rows));
 	const bedPoint = $derived(pointer && toBed(layout, pointer));
 	const over = $derived(bedPoint && isOnBed(layout, bedPoint) ? bedPoint : null);
 	const onMarker = $derived(!!pointer && markerAt(layout, markers, pointer) >= 0);
@@ -71,7 +72,8 @@
 			groups: map.shown,
 			selected: map.selected?.key ?? null,
 			hovered: map.hovered,
-			markers
+			markers,
+			reference
 		});
 		badges = painted.strips;
 		const labels = JSON.stringify(painted);
@@ -186,4 +188,4 @@
 <div id="readout" title="Position under the mouse in bed mm, and the map's height there">
 	{readout}
 </div>
-<MapLegend scale={map.heights?.scale ?? null} />
+<MapLegend starred={reference >= 0} scale={map.heights?.scale ?? null} />

@@ -71,10 +71,11 @@ describe('measure, place, measure again', () => {
 	it('gives a turn for every screw', () => {
 		const screws = [
 			{ name: 'a', x: 20, y: 20 },
-			{ name: 'b', x: 200, y: 20 }
+			{ name: 'b', x: 200, y: 20 },
+			{ name: 'c', x: 100, y: 200 }
 		];
 		const state = { ...verified, settings: { ...verified.settings, screws } };
-		expect(screwPlan(state)!.map((turn) => turn.name)).toEqual(['a', 'b']);
+		expect(screwPlan(state)!.map((turn) => turn.name)).toEqual(['a', 'b', 'c']);
 		expect(screwPlan(createSession())).toBeNull();
 	});
 });

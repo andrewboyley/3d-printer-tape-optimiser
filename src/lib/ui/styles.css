@@ -568,17 +568,11 @@ details.i > summary.term {
 	border-color: #c00;
 	background: #ffe3e3;
 }
-/* No word spaces between the buttons: the name field needs the room. */
-#screwTable td:last-child {
-	font-size: 0;
-}
 #screwTable button {
 	padding: 2px 7px;
-	margin: 0 0 0 2px;
 	font-size: 0.8125rem;
 }
-/* A narrow card gets narrower fields; where one line still cannot hold a screw and several buttons, the
-   buttons go on a second line, side by side. */
+/* A narrow card gets narrower fields. */
 .scroll:has(> #screwTable) {
 	container-type: inline-size;
 }
@@ -593,63 +587,6 @@ details.i > summary.term {
 	#screwTable input[data-f='x'],
 	#screwTable input[data-f='y'] {
 		width: 3.4em;
-	}
-}
-@container (max-width: 18rem) {
-	#screwTable:has(button + button),
-	#screwTable:has(button + button) thead,
-	#screwTable:has(button + button) tbody {
-		display: block;
-	}
-	#screwTable:has(button + button) tr {
-		display: grid;
-		grid-template-columns: 2em minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-		border-bottom: 1px solid #ddd;
-	}
-	#screwTable:has(button + button) td,
-	#screwTable:has(button + button) th {
-		border: 0;
-	}
-	#screwTable:has(button + button) input[data-f] {
-		width: 100%;
-		min-width: 0;
-	}
-	#screwTable:has(button + button) th:last-child {
-		display: none;
-	}
-	#screwTable:has(button + button) td:last-child {
-		grid-column: 1 / -1;
-		justify-self: end;
-	}
-}
-/* Fingers need wider buttons. */
-@media (pointer: coarse) {
-	@container (max-width: 21rem) {
-		#screwTable:has(button + button),
-		#screwTable:has(button + button) thead,
-		#screwTable:has(button + button) tbody {
-			display: block;
-		}
-		#screwTable:has(button + button) tr {
-			display: grid;
-			grid-template-columns: 2em minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-			border-bottom: 1px solid #ddd;
-		}
-		#screwTable:has(button + button) td,
-		#screwTable:has(button + button) th {
-			border: 0;
-		}
-		#screwTable:has(button + button) input[data-f] {
-			width: 100%;
-			min-width: 0;
-		}
-		#screwTable:has(button + button) th:last-child {
-			display: none;
-		}
-		#screwTable:has(button + button) td:last-child {
-			grid-column: 1 / -1;
-			justify-self: end;
-		}
 	}
 }
 

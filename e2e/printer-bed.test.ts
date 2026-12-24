@@ -38,7 +38,7 @@ const THREE: [string, number, number][] = [
 	['back right', 205, 205]
 ];
 
-test('screw table: validate, reorder, choose the reference, delete', async ({ page }) => {
+test('screw table: validate and delete', async ({ page }) => {
 	await page.goto('/');
 	await openDetails(bedCard(page));
 	for (let i = 0; i < 3; i++) await page.locator('#bScrewAdd').click();
@@ -57,20 +57,33 @@ test('screw table: validate, reorder, choose the reference, delete', async ({ pa
 	await cell(page, 1, 'x').fill('205');
 	await expect(page.locator('#screwTable .bad')).toHaveCount(0);
 
-	await page.getByRole('button', { name: 'Move up screw 3' }).click();
-	await expectNames(page, ['front left', 'back right', 'front right']);
-	const starred = rows(page).filter({ has: page.getByRole('img', { name: 'reference' }) });
-	await page.getByRole('button', { name: 'Move up screw 3' }).click();
-	await page.getByRole('button', { name: 'Move up screw 2' }).click();
-	await expectNames(page, ['front right', 'front left', 'back right']);
-	await expect(starred).toHaveCount(1);
-	await expect(starred.locator('[data-f="name"]')).toHaveValue('front right');
-	await page.getByRole('button', { name: 'Move down screw 1' }).click();
-	await expect(starred.locator('[data-f="name"]')).toHaveValue('front left');
-	await page.getByRole('button', { name: 'Move up screw 2' }).click();
-	await expect(page.getByRole('button', { name: 'Move up screw 1' })).toBeDisabled();
 	await page.getByRole('button', { name: 'Delete screw 3' }).click();
-	await expectNames(page, ['front right', 'front left']);
+	await expectNames(page, ['front left', 'front right']);
+});
+
+test('the screw to leave alone is marked once the bed is measured', async ({ page, printer }) => {
+	// A bed tilted to the right only, over screws at x = 30, 205 and 117.5 (the middle one).
+	printer.surface = (x) => x / 1000;
+	await connectAndHome(page, printer);
+	await openDetails(bedCard(page));
+	await addScrews(page, [
+		['left', 30, 30],
+		['right', 205, 30],
+		['middle', 117.5, 205]
+	]);
+	const star = page.getByRole('img', { name: 'reference' });
+	const legend = page.locator('#legend');
+	await expect(star).toHaveCount(0);
+	await expect(legend).not.toContainText('★');
+
+	await measureGrid(page);
+	const starred = rows(page).filter({ has: star });
+	await expect(starred).toHaveCount(1);
+	await expect(starred.locator('[data-f="name"]')).toHaveValue('middle');
+	await expect(legend).toContainText('★');
+	await expect(page.locator('#screws div').filter({ hasText: '★' })).toHaveText(
+		/^\s*middle ★ Leave this one: turning the others takes the least work\s*$/
+	);
 });
 
 test('screws are added and dragged on the map, then deleted', async ({ page }) => {
@@ -155,7 +168,7 @@ test('screw turns follow the clockwise setting', async ({ page, printer }) => {
 	await expect(page.locator('#tiltLeftOut')).toHaveCount(0);
 
 	const turns = page.locator('#screws div');
-	await expect(turns).toHaveCount(2);
+	await expect(turns).toHaveCount(3);
 	const before = await turns.allTextContents();
 	const flipped = before.map((line) =>
 		line.replace(/(anti)?clockwise/, (word) =>

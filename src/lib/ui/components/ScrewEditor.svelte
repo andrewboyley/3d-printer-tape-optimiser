@@ -51,9 +51,10 @@
 <h3>
 	Levelling screws
 	<InfoTip label="About screws">
-		Positions in bed mm, from the LEFT and FRONT edges. Any number of screws, anywhere. The top
-		screw (★) is the reference: it is never turned. Use ▲ to put another one there. Drag a marker on
-		the map to move a screw.
+		Positions in bed mm, from the LEFT and FRONT edges. Any number of screws, anywhere; three or
+		more are needed for turn advice. Once the bed is measured, ★ marks the screw to leave alone,
+		chosen so that turning the others takes the least work. Drag a marker on the map to move a
+		screw.
 		{#if printerControl}
 			<br />"Read from Klipper" uses <code>[screws_tilt_adjust]</code> or <code>[bed_screws]</code>.
 			<b>screws_tilt_adjust positions are where the probe can reach</b>, which may be a few mm short

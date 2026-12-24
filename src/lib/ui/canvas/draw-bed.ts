@@ -30,6 +30,8 @@ export interface BedScene {
 	hovered: string | null;
 	/** Screw positions, `null` for rows without numbers. */
 	markers: (Point | null)[];
+	/** Index of the screw to leave alone, -1 while none is chosen. */
+	reference: number;
 }
 
 const CELL = 2;
@@ -283,7 +285,10 @@ function drawGuide(
 	return box;
 }
 
-function drawMarkers(context: CanvasRenderingContext2D, { layout, markers }: BedScene): void {
+function drawMarkers(
+	context: CanvasRenderingContext2D,
+	{ layout, markers, reference }: BedScene
+): void {
 	context.font = `bold 11px ${FONT}`;
 	context.textAlign = 'center';
 	context.textBaseline = 'middle';
@@ -291,15 +296,15 @@ function drawMarkers(context: CanvasRenderingContext2D, { layout, markers }: Bed
 		if (!marker) return;
 		const [x, y] = toCanvas(layout, marker);
 		context.beginPath();
-		context.arc(x, y, i ? 9 : 11, 0, 2 * Math.PI);
-		context.fillStyle = i ? '#fff' : '#ffc400';
+		context.arc(x, y, i === reference ? 11 : 9, 0, 2 * Math.PI);
+		context.fillStyle = i === reference ? '#ffc400' : '#fff';
 		context.fill();
 		context.lineWidth = 2;
 		context.strokeStyle = '#000';
 		context.stroke();
 		context.fillStyle = '#000';
 		context.fillText(String(i + 1), x, y + 0.5);
-		if (!i) context.fillText('★', x + 12, y - 11);
+		if (i === reference) context.fillText('★', x + 12, y - 11);
 	});
 	context.textAlign = 'left';
 	context.textBaseline = 'alphabetic';

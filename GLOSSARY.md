@@ -33,7 +33,7 @@ All lengths are millimetres.
 | Half-width strip     | Cut by halving the roll lengthwise; "Allow cutting the roll lengthwise" in the UI |
 | Stale plan           | A plan made before a setting it uses changed                                      |
 | Plan basis           | The tape model and strips a plan assumed; a change of either makes planning due   |
-| Reference screw      | First screw; never turned, the others are adjusted to it                          |
+| Reference screw      | Screw left alone, chosen from the measurement so the others turn least; ★         |
 | Effective heights    | Latest measurement plus the predicted rise of pending pieces                      |
 | Capability           | What a build of the app can do; only the hosted one cannot reach a printer        |
 | Height exaggeration  | How many times taller than real the 3D view draws heights                         |
