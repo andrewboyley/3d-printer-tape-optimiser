@@ -33,6 +33,8 @@ test('the mesh is shown at once, then that it is planning, then the prediction',
 	await readMesh(page);
 	await expect(rows(page)).toHaveCount(1);
 	await expect(busy(page)).toHaveText('Planning the tape…');
+	// The bar shows only after a moment, so wait for it before looking for its button.
+	await expect(busy(page)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Stop after current point' })).toBeHidden();
 	await expect(view(page, 'Measured now')).toBeChecked();
 	await expect(page.locator('#planStatus')).toContainText('Planning…');
@@ -160,12 +162,16 @@ test('a very large bed is drawn in 3D with a bounded surface', async ({ page }) 
 	expect(vertices).toBeLessThanOrEqual(101 * 101);
 });
 
-test('a saved session without its plan plans on load', async ({ page }) => {
+test('closing the page while it plans loses nothing: it plans when opened again', async ({
+	page
+}) => {
+	const release = await holdPlanning(page);
 	await page.goto('/');
-	const file = { ...JSON.parse(OVERLAPPING), placed: [], planned: [] };
-	await importText(page, JSON.stringify(file));
-	await expect(page.locator('#tapeLength')).toBeVisible();
+	await readMesh(page);
+	await expect(busy(page)).toBeVisible();
 	await page.reload();
+	release();
+	await expect(rows(page)).toHaveCount(1);
 	await expect(page.locator('#tapeLength')).toBeVisible();
 	await expect(view(page, 'With all tape')).toBeChecked();
 });
@@ -244,4 +250,10 @@ test('a slow connection and homing say what they wait for', async ({ page, print
 	greet();
 	await expect(busy(page)).toBeHidden();
 	await connectAndHome(page, printer);
+
+	// A connection that drops is made again unasked.
+	const back = printer.drop();
+	await expect(busy(page)).toHaveText('Connecting to the printer…');
+	back();
+	await expect(busy(page)).toBeHidden();
 });
