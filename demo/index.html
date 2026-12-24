@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+			body,
+			#root {
+				width: 1920px;
+				height: 1080px;
+				overflow: hidden;
+			}
+			#root {
+				position: relative;
+				background: #f3f3f1;
+				color: #1d1f21;
+				font-family: Inter, sans-serif;
+			}
+			#stage,
+			#bed,
+			#badges {
+				position: absolute;
+				left: 0;
+				top: 0;
+				width: 1920px;
+				height: 1080px;
+			}
+			.badge {
+				position: absolute;
+				height: 82px;
+				min-width: 82px;
+				padding: 0 20px;
+				border: 6px solid #fff;
+				border-radius: 41px;
+				color: #fff;
+				font-size: 50px;
+				font-weight: 700;
+				line-height: 70px;
+				text-align: center;
+				white-space: nowrap;
+			}
+			.title {
+				position: absolute;
+				left: 80px;
+				top: 56px;
+				width: 1760px;
+				font-size: 100px;
+				font-weight: 700;
+				line-height: 1.15;
+				letter-spacing: -0.025em;
+				white-space: nowrap;
+			}
+			#end p {
+				font-size: 66px;
+				font-weight: 400;
+				letter-spacing: 0;
+			}
+			.foot {
+				position: absolute;
+				bottom: 32px;
+				font-size: 56px;
+				color: #555b61;
+				white-space: nowrap;
+			}
+			#note {
+				left: 80px;
+			}
+			#gap {
+				right: 80px;
+				text-align: right;
+				line-height: 1.1;
+			}
+			#gap b {
+				display: block;
+				color: #1d1f21;
+				font-size: 120px;
+				letter-spacing: -0.03em;
+			}
+		</style>
+	</head>
+	<body>
+		<div
+			id="root"
+			data-composition-id="demo"
+			data-start="0"
+			data-duration="27"
+			data-width="1920"
+			data-height="1080"
+			data-no-timeline
+		>
+			<!-- Outside the stage, which shrinks for the end card. -->
+			<div id="note" class="foot"></div>
+			<div id="gap" class="foot">High to low<b></b></div>
+
+			<div id="stage">
+				<canvas id="bed" width="1920" height="1080"></canvas>
+				<div id="badges" data-layout-allow-overlap></div>
+			</div>
+
+			<h1 id="hook" class="clip title" data-start="0" data-duration="2.8">
+				Your printer bed isn’t flat
+			</h1>
+			<h1 id="measure" class="clip title" data-start="2.8" data-duration="3.2">
+				Measure it with the probe
+			</h1>
+			<h1 id="plan" class="clip title" data-start="6" data-duration="2.4">
+				Get a plan of tape strips
+			</h1>
+			<h1 id="place" class="clip title" data-start="8.4" data-duration="3.2">
+				Stick them under the sheet
+			</h1>
+			<h1 id="verify" class="clip title" data-start="11.6" data-duration="3">Measure again</h1>
+			<h1 id="more" class="clip title" data-start="14.6" data-duration="4">
+				Add the strips it plans next
+			</h1>
+			<h1 id="result" class="clip title" data-start="18.6" data-duration="3.2">
+				Flatter. Not perfect.
+			</h1>
+			<div id="end" class="clip title" data-start="21.8" data-duration="3.8">
+				<h1>Bed tape planner</h1>
+				<p>Free, open source. Paste your bed mesh.</p>
+			</div>
+			<!-- The first frame again, so that the loop has no seam. -->
+			<h1 id="again" class="clip title" data-start="25.6" data-duration="1.4">
+				Your printer bed isn’t flat
+			</h1>
+		</div>
+		<script src="data.js"></script>
+		<script src="scene.min.js"></script>
+	</body>
+</html>

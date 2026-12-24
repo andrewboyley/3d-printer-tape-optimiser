@@ -1,6 +1,6 @@
 /**
- * @module The built app plus a pretend printer, both on 127.0.0.1 only: for recording the demo and for
- * taking the screenshots. No real printer is involved.
+ * @module The built app plus a pretend printer, both on 127.0.0.1 only: for `pnpm demo` and for taking the
+ * screenshots. No real printer is involved.
  */
 import { preview } from 'vite';
 import { FakeMoonraker } from '../../e2e/support/moonraker.ts';
