@@ -5,7 +5,7 @@ import { planStrips, type PlanOptions } from './planner.ts';
 import { BED_POINTS, randomNoise, surfaceHeight, TRUE_MODEL } from './testing/synthetic-bed.ts';
 import { DEFAULT_SETTINGS } from './settings.ts';
 import { predictedRise } from './tape-model.ts';
-import type { Rect } from './types.ts';
+import type { Point, Rect } from './types.ts';
 
 const OPTIONS: PlanOptions = {
 	height: 0.05,
@@ -19,6 +19,8 @@ const OPTIONS: PlanOptions = {
 	maxStrips: 25,
 	noise: 0.003,
 	tapeCost: DEFAULT_SETTINGS.tapeCost,
+	pieceCost: DEFAULT_SETTINGS.pieceCost,
+	allowHalfWidth: DEFAULT_SETTINGS.allowHalfWidth,
 	region: { x0: 10, x1: 265, y0: 10, y1: 300 }
 };
 
@@ -66,6 +68,35 @@ describe('planStrips', () => {
 			strips.reduce((sum, s) => sum + (s.x1 - s.x0) * (s.y1 - s.y0), 0);
 		expect(tape(priced.strips)).toBeLessThan(0.95 * tape(free.strips));
 		expect(priced.after.rms).toBeLessThan(free.after.rms + OPTIONS.noise);
+	});
+
+	it('plans fewer pieces for a price per piece', () => {
+		const bowl = BED_POINTS.map(
+			([x, y]) => 0.15 * (((x - 157) / 157) ** 2 + ((y - 155) / 155) ** 2)
+		);
+		const balanced = planStrips(BED_POINTS, bowl, [], OPTIONS);
+		const fewest = planStrips(BED_POINTS, bowl, [], { ...OPTIONS, pieceCost: 5 });
+		expect(fewest.strips.length).toBeLessThan(0.8 * balanced.strips.length);
+		expect(fewest.after.rms).toBeLessThan(0.5 * fewest.before.rms);
+	});
+
+	it('cuts no strip lengthwise when that is not allowed', () => {
+		const widths = (allowHalfWidth: boolean) =>
+			new Set(
+				planStrips(BED_POINTS, bare, [], { ...OPTIONS, allowHalfWidth }).strips.map(
+					(s) => s.stripWidth
+				)
+			);
+		expect(widths(true)).toContain(24);
+		expect([...widths(false)]).toEqual([48]);
+	});
+
+	it('plans from points that do not form a grid', () => {
+		// Only a hand-made session file can hold such points.
+		const scattered = BED_POINTS.map(([x, y], i): Point => [x + (i % 7), y - (i % 5)]);
+		const heights = scattered.map(([x, y]) => surfaceHeight(x, y));
+		const plan = planStrips(scattered, heights, [], OPTIONS);
+		expect(plan.after.rms).toBeLessThan(0.7 * plan.before.rms);
 	});
 
 	it('lists the largest strips first', () => {

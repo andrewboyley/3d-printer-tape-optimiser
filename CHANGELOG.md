@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- "Fewest pieces" under "Tape saving": fewer pieces to cut and stick, a bit less flat.
+- "Allow cutting the roll lengthwise" in the tape settings; turn it off to plan full-width strips only.
 - A 3D view of the bed beside the 2D map, with heights drawn many times taller, the strips on top
   and the lowest and highest spots marked. It is downloaded only when first opened.
 - `third-party-licenses.txt` in every build, with the licences of the code it ships.
@@ -35,6 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Planning is several times faster, with the same plans.
 - The top levelling screw is the reference, marked ★; ▲ and ▼ choose it instead of a radio button.
 - A fitted tape model stays close to your starting guesses when measurements are noisy, and a
   comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
