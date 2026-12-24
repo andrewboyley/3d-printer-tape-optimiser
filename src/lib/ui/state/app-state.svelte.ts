@@ -19,7 +19,7 @@ export class AppState {
 	status = $state.raw() as ReturnType<AppContext['printer']['status']>;
 	busy = $state(false);
 	blockers = $state.raw() as ReturnType<typeof commandBlockers>;
-	/** The five steps and what to do next. */
+	/** The four steps and what to do next. */
 	tracker = $state.raw() as Progress;
 	readonly capabilities: Capabilities;
 	/** What the probe can reach; only replaced when it changes. */
