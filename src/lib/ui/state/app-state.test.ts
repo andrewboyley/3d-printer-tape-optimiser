@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { measureGrid } from '../../application/measure-grid.ts';
 import { createHarness } from '../../application/testing/harness.ts';
 import { AppState } from './app-state.svelte.ts';
 import { LogBook } from './log-book.svelte.ts';
@@ -27,6 +28,24 @@ describe('AppState.run', () => {
 });
 
 describe('the map view', () => {
+	it('shows a strip that was selected already when it is picked from "Measured now"', async () => {
+		const { context } = createHarness();
+		await measureGrid(context);
+		await context.planning.settled();
+		const app = new AppState(context, new LogBook());
+		const map = new MapState(app);
+		const { key } = app.groups.planned[0];
+		map.select(key);
+		map.tape = false;
+
+		map.toggle(key);
+		expect(map.selected?.key).toBe(key);
+		expect(map.tape).toBe(true);
+
+		map.toggle(key);
+		expect(map.selected).toBeUndefined();
+	});
+
 	it('goes back to "Measured now" when the bed is cleared', () => {
 		const map = new MapState(new AppState(createHarness().context, new LogBook()));
 		map.tape = true;
