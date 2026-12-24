@@ -30,8 +30,8 @@ const resize = async (page: Page, width: number, height: number) => {
  * @returns What sticks out of the window or its card, is cut off, has text wider than itself, or
  * lies on another control. Data tables and the log may scroll inside their own box.
  */
-const faults = (page: Page) =>
-	page.evaluate(() => {
+const faults = (page: Page, scrollers = '#gridHist, #fitInfo, #log') =>
+	page.evaluate((scrollers) => {
 		const found: string[] = [];
 		const root = document.documentElement;
 		if (root.scrollWidth > root.clientWidth) found.push('the page scrolls sideways');
@@ -40,7 +40,7 @@ const faults = (page: Page) =>
 		const elements = [...document.body.querySelectorAll('*')].filter(
 			(e) =>
 				e.checkVisibility() &&
-				!e.closest('.sr-only, .katex-mathml, svg *, details.i > div, #gridHist, #fitInfo, #log') &&
+				!e.closest(`.sr-only, .katex-mathml, svg *, details.i > div, ${scrollers}`) &&
 				!e.matches('option, br')
 		);
 		for (const e of elements) {
@@ -77,7 +77,7 @@ const faults = (page: Page) =>
 					found.push(`overlap: ${name(a.e)} / ${name(b.e)}`);
 		});
 		return found;
-	});
+	}, scrollers);
 
 async function atEverySize(page: Page) {
 	for (const [width, height] of SIZES) {
@@ -153,6 +153,11 @@ test.describe('once @app', () => {
 			const boxes = await Promise.all((await buttons.all()).map((button) => button.boundingBox()));
 			expect(new Set(boxes.map((box) => box!.y)).size).toBe(1);
 			expect(Math.min(...boxes.map((box) => box!.width))).toBeGreaterThanOrEqual(44);
+			await page.setViewportSize({ width: 390, height: 844 });
+			// On the same line as the fields, not under them.
+			const field = await page.locator('input[data-f="name"]').boundingBox();
+			const remove = await page.getByRole('button', { name: 'Delete screw 1' }).boundingBox();
+			expect(remove!.y).toBeLessThan(field!.y + field!.height);
 			const turn = page.getByRole('button', { name: 'Turn left' });
 			expect((await turn.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 			await page.goto('/help');
@@ -190,6 +195,17 @@ test.describe('once @app', () => {
 		await page.addStyleTag({ content: 'html { font-size: 32px }' });
 		await expect(page.locator('body')).toHaveCSS('font-size', '28px');
 		await expect(page.locator('h2').first()).toHaveCSS('font-size', '30px');
+	});
+
+	test('doubled text still fits the narrowest phone', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 700 });
+		await page.goto('/');
+		await page.addStyleTag({ content: 'html { font-size: 32px }' });
+		await example(page);
+		await openAll(page);
+		await page.locator('#bSelStart').click();
+		// At this size the screw table is a data table like the others.
+		expect(await faults(page, '#gridHist, #fitInfo, #log, #screwTable')).toEqual([]);
 	});
 
 	test('a very wide bed stays inside the map card', async ({ page }) => {
