@@ -3,6 +3,7 @@ import { measureGrid } from '../../application/measure-grid.ts';
 import { createHarness } from '../../application/testing/harness.ts';
 import { createSession, type SessionState } from '../../domain/session/state.ts';
 import { planStatusOf } from './plan-status.ts';
+import { progressOf } from './steps.ts';
 
 const calm = { failure: '', stripsChanged: false };
 const failed = { failure: 'out of memory', stripsChanged: true };
@@ -45,5 +46,35 @@ describe('the state of the plan', () => {
 			outdated,
 			failure: state === 'failed' ? 'out of memory' : ''
 		});
+	});
+});
+
+describe('the next step while the plan is not ready', () => {
+	const printer = { connected: true, homed: true };
+	const track = (session: SessionState, planner = calm) =>
+		progressOf(session, printer, planStatusOf(session, planner));
+	const wait = 'wait while the tape is planned.';
+	const retry = 'press “Try again” in step 2.';
+
+	it.each([
+		['being made', () => unplanned, calm, wait],
+		['made again with all strips on', () => ({ ...stale, planned: [] }), calm, wait],
+		// Not "stick the first 4 strips": "Mark placed" is disabled meanwhile.
+		['outdated', () => stale, calm, 'wait for the new plan.'],
+		['failed without an earlier one', () => unplanned, failed, retry],
+		['failed with an outdated one', () => stale, failed, retry]
+	])('with a plan being %s, stays at step 2', (_, session, planner, next) => {
+		const progress = track(session(), planner);
+		expect(progress).toMatchObject({ current: 2, next });
+		expect(progress.steps.slice(1).map((step) => step.done)).toEqual([false, false, false]);
+	});
+
+	it('goes on to the tape once the plan is current', () => {
+		expect(track(planned).next).toContain('mark each placed');
+		expect(track(planned, changed).steps[1].done).toBe(true);
+	});
+
+	it('reads the session alone when nothing is known of the planner', () => {
+		expect(progressOf(stale, printer).next).toBe('wait for the new plan.');
 	});
 });

@@ -72,6 +72,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- While a plan is being replaced, the next step no longer asks to mark strips placed, which is
+  disabled then. After planning fails it points to "Try again" in step 2 instead of asking to wait.
 - In the 3D view the edge labels no longer cover the message on an empty map.
 - The hosted copy no longer logs an error about Netlify's badge.
 - Both pages fit every screen size, zoom level and text size: nothing runs off the side, explanations

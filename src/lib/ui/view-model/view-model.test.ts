@@ -373,7 +373,8 @@ describe('session figures', () => {
 			...(await measured()),
 			fitted: null,
 			planned: [piece(1, 0, 0)],
-			planSummary: (await measured()).planSummary
+			// Says nothing of strips, so that the hand-made ones do not make the plan outdated.
+			planSummary: { ...(await measured()).planSummary!, basis: undefined, stuck: [] }
 		};
 		expect(progressOf(planned, offline).current).toBe(3);
 		const taped = { ...planned, planned: [], placed: [{ ...piece(1, 0, 0), pending: true }] };

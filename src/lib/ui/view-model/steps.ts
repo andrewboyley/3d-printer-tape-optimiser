@@ -2,6 +2,7 @@
 import type { PrinterReadiness } from '../../application/guards.ts';
 import { owedMeasurement } from '../../domain/session/fitting.ts';
 import { hasMeasurement, type SessionState } from '../../domain/session/state.ts';
+import { planStatusOf, type PlanStatus } from './plan-status.ts';
 import { stripCount } from './strips.ts';
 
 /**
@@ -39,12 +40,17 @@ const NAMES = ['Measure', 'Plan', 'Place', 'Verify'];
 /**
  * @param state - Session.
  * @param printer - Connection and homing.
+ * @param plan - State of the plan; from the session alone by default.
  * @returns Every step's state and the next instruction.
  */
-export function progressOf(state: SessionState, printer: PrinterReadiness): Progress {
-	const done = stepsDone(state);
+export function progressOf(
+	state: SessionState,
+	printer: PrinterReadiness,
+	plan: PlanStatus = planStatusOf(state)
+): Progress {
+	const done = stepsDone(state, plan);
 	const locked = stepsLocked(state);
-	const [current, next] = nextAction(state, printer);
+	const [current, next] = nextAction(state, printer, plan);
 	const steps = NAMES.map((name, i): Step => {
 		const resting = done[i] ? 'done' : locked[i] ? 'locked' : 'todo';
 		return {
@@ -95,15 +101,17 @@ function measureAgain(state: SessionState, printer: PrinterReadiness): string {
 	return 'put the sheet back and press Measure grid in step 1';
 }
 
-function stepsDone(state: SessionState): boolean[] {
+function stepsDone(state: SessionState, plan: PlanStatus): boolean[] {
+	// Nothing after measuring is done while the plan may still ask for more tape.
+	const ready = plan.state === 'current' || plan.state === 'changed';
 	const measured = hasMeasurement(state);
 	const planned = state.planned.length;
 	const pending = state.placed.some((piece) => piece.pending);
 	return [
 		measured,
-		measured && !!state.planSummary,
-		!!state.planSummary && !planned && state.placed.length > 0,
-		state.rounds.length > 0 && !pending && !planned
+		ready,
+		ready && !planned && state.placed.length > 0,
+		ready && state.rounds.length > 0 && !pending && !planned
 	];
 }
 
@@ -113,7 +121,11 @@ function stepsLocked(state: SessionState): boolean[] {
 	return [false, !hasMeasurement(state), !planned && !placed, !placed];
 }
 
-function nextAction(state: SessionState, printer: PrinterReadiness): [number, string] {
+function nextAction(
+	state: SessionState,
+	printer: PrinterReadiness,
+	plan: PlanStatus
+): [number, string] {
 	const { connected, homed, offline } = printer;
 	const { planned, placed } = state;
 	if (!hasMeasurement(state)) {
@@ -121,7 +133,9 @@ function nextAction(state: SessionState, printer: PrinterReadiness): [number, st
 		if (!connected) return [1, 'connect to the printer (top bar).'];
 		return [1, homed ? 'press Measure grid.' : 'press Home all, then Measure grid.'];
 	}
-	if (!state.planSummary) return [2, 'wait while the tape is planned.'];
+	if (plan.state === 'failed') return [2, 'press “Try again” in step 2.'];
+	if (plan.state === 'making') return [2, 'wait while the tape is planned.'];
+	if (plan.state === 'outdated') return [2, 'wait for the new plan.'];
 	if (owedMeasurement(state))
 		return [
 			4,

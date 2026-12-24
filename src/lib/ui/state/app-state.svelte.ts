@@ -155,10 +155,10 @@ export class AppState {
 		this.busy = activity.isBusy;
 		this.blockers = commandBlockers(this.context);
 		this.gridPoints = plannedGrid(this.context).points.length;
-		this.tracker = progressOf(this.session, printerReadiness(this.context));
-		const reach = currentReach(this.context);
-		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
 		this.planning = this.context.planning.planning;
 		this.plan = planStatusOf(this.session, this.context.planning);
+		this.tracker = progressOf(this.session, printerReadiness(this.context), this.plan);
+		const reach = currentReach(this.context);
+		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
 	}
 }
