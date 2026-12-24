@@ -1,7 +1,7 @@
 <!--
 	@component Asks how hot the bed was when a mesh was probed, and warns before recording if it
 	cannot be compared with the last measurement.
-	Props: `id`, `label`, `value` (`undefined` while unknown) and `oninput`, given `null` for an empty field.
+	Props: `id`, `value` (`undefined` while unknown) and `oninput`, given `null` for an empty field.
 -->
 <script lang="ts">
 	import { temperatureBlocker } from '../../application/record-mesh.ts';
@@ -11,24 +11,23 @@
 
 	let {
 		id,
-		label = 'Bed temperature when this mesh was probed (°C)',
 		value,
 		oninput
 	}: {
 		id: string;
-		label?: string;
 		value: number | undefined;
 		oninput: (value: number | null) => void;
 	} = $props();
 	const { app } = useUi();
-	const HINT = 'How hot the bed was while probing, not now; 0 means cold, heater off';
+	const HINT =
+		'Only recorded with the mesh: nothing is heated. How hot the bed was while probing, 0 for cold';
 	const error = $derived(value === undefined ? '' : temperatureBlocker(value));
 	const warning = $derived(error ? '' : temperatureWarning(app.session, value));
 </script>
 
 <div class="probed">
 	<label title={HINT}>
-		{label}
+		How hot was the bed when this mesh was probed? (°C)
 		<input
 			{id}
 			type="number"
@@ -47,7 +46,7 @@
 		/>
 	</label>
 	<span id="{id}Help" class="muted">
-		{value === undefined ? 'Needed. ' : ''}0 = cold, heater off
+		{value === undefined ? 'Needed. ' : ''}0 = cold, heater off. Heats nothing.
 	</span>
 	<div class="err" role="alert">{error}</div>
 	<div id="{id}Warning" class="warn" role="status">{warning}</div>

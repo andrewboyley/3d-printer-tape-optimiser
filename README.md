@@ -77,7 +77,7 @@ not been tried on a real printer. Plans of four strips or fewer can be stuck in 
 
 |                    |                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------- |
-| **Measure**        | Probe a grid with heating and soaking, or paste your printer's bed mesh               |
+| **Measure**        | Restarts, heats, homes, levels and probes in one press, or takes your bed mesh        |
 | **Plan**           | Strips of your roll, full or half width; flattest, least tape or fewest pieces        |
 | **Place**          | Step through strips one at a time, with ruler distances from the left and front edges |
 | **Fit**            | Fits how much your tape and plate really rise from before/after measurements          |
@@ -119,8 +119,8 @@ No printer at hand? `pnpm demo` starts the app with a simulated one, on your com
 For a copy you run yourself.
 
 > [!CAUTION]
-> The app moves your printer. Keep the bed clear while measuring and stay nearby. **EMERGENCY STOP** is
-> always visible at the top of the page.
+> The app moves, heats and restarts your printer. Keep the bed clear while measuring and stay nearby.
+> **EMERGENCY STOP** is always visible at the top of the page.
 
 Enter the address you use for Mainsail or Fluidd. Moonraker only accepts origins it trusts, so add the
 address you open the app at to `moonraker.conf`, then restart Moonraker:
@@ -161,6 +161,17 @@ The figures use a simulated bed. The formulas and the fine print are in
 [help page](https://bed-tape-planner.netlify.app/help).
 
 ### Measure
+
+One press of **Measure grid** does whatever is still needed, after one confirmation that lists it:
+restart the firmware if Klipper has shut down, heat and soak, home, level the gantry
+(`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`, if configured and not yet applied), then probe. It can also
+run Klipper's `BED_MESH_CALIBRATE` and record that. **Heat bed to** and **Soak**, beside the button,
+set the heating; a mesh you probed yourself goes in under **Use a mesh you already have**. It never sends `SAVE_CONFIG`, and never moves or
+restarts anything on its own.
+
+> [!WARNING]
+> After a successful measurement **the bed stays hot**, so that the next one can skip the soak. **Bed
+> off** switches it off, and so does Klipper's idle timeout (10 minutes unless you changed it).
 
 The probe samples a grid. It cannot reach everywhere, because it sits beside the nozzle.
 

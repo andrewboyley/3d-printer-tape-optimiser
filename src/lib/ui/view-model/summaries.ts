@@ -13,12 +13,9 @@ export const threadName = (pitch: number): string | undefined =>
 export const bedSummary = (s: Settings): string =>
 	`${s.bedWidth} × ${s.bedDepth} mm · probe ${s.probeOffsetX}, ${s.probeOffsetY} · ${s.screws.length} screw(s) · ${threadName(s.threadPitch) ?? `${s.threadPitch} mm pitch`}, CW ${s.clockwiseRaises ? 'raises' : 'lowers'}`;
 
-const heating = (s: Settings): string =>
-	s.measureTemperature > 0 ? `bed ${s.measureTemperature} °C, soak ${s.soakSeconds} s` : 'bed off';
-
 /** @returns Summary of the grid settings. */
 export const gridSummary = (s: Settings): string =>
-	`${s.gridColumns}×${s.gridRows} points · ${s.probeSamples} sample(s) · ${heating(s)}`;
+	`${s.gridColumns}×${s.gridRows} points · ${s.probeSamples} sample(s)`;
 
 /** The named values of the tape saving setting, each a price of tape and a price per piece. */
 export const TAPE_SAVINGS = [

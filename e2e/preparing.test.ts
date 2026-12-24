@@ -1,0 +1,179 @@
+/** @module Measuring from whatever state the printer is in. */
+import type { Page } from '@playwright/test';
+import { connect, openDetails } from './support/app.ts';
+import type { FakeMoonraker } from './support/moonraker.ts';
+import { expect, test } from './support/test.ts';
+
+const rows = (page: Page) => page.locator('#gridHist tbody tr');
+const RESTART = 'printer.firmware_restart';
+
+/** A shut down printer with a gantry, and a 3×3 grid at 60 °C. */
+async function shutDown(page: Page, printer: FakeMoonraker) {
+	printer.addGantry('quad_gantry_level');
+	await page.goto('/');
+	await connect(page, printer);
+	await openDetails(page.locator('#step1 details.sub:has(#s_nx)'));
+	for (const [id, value] of [
+		['s_nx', '3'],
+		['s_ny', '3'],
+		['s_measTemp', '60'],
+		['s_soak', '1']
+	]) {
+		await page.locator(`#${id}`).fill(value);
+		await page.locator(`#${id}`).press('Tab');
+	}
+	printer.shutdown('Shutdown due to M112 command');
+	await expect(page.locator('#klipperProblem')).toHaveText('Shutdown due to M112 command');
+	await expect(page.locator('#bRestart')).toBeEnabled();
+	await expect(page.locator('#bGrid')).toBeEnabled();
+}
+
+test('from shutdown through one confirmation to a grid, then again without soaking', async ({
+	page,
+	printer,
+	dialogs
+}) => {
+	await shutDown(page, printer);
+	await page.locator('#bGrid').click();
+	await expect(rows(page)).toHaveCount(1);
+	await expect(page.locator('#runBar')).toBeHidden();
+	expect(dialogs).toHaveLength(1);
+	expect(dialogs[0]).toMatch(/restart.*soak.*home.*level.*probe 9 points/is);
+	expect(printer.called(RESTART)).toBe(1);
+	const commands = () => printer.scripts.filter((script) => !script.includes('PROBE'));
+	expect(commands()).toEqual([
+		'M190 S60',
+		'G4 P1000',
+		'G28',
+		'QUAD_GANTRY_LEVEL',
+		'G28 Z',
+		'G1 Z10 F900'
+	]);
+	await expect(page.locator('#step1 .bed-hot')).toHaveCount(0);
+	await expect(page.locator('.card .bed-hot').first()).toContainText(
+		'Bed is still at 60 °C, so the next measurement can skip the soak.'
+	);
+	await expect(page.locator('#bBedOffStrips')).toBeVisible();
+
+	printer.calls.length = 0;
+	const release = printer.holdProbes();
+	await page.locator('#bGrid').click();
+	await expect(page.locator('#progress')).toContainText(
+		'bed already soaked at 60 °C, no soak needed'
+	);
+	release();
+	await expect(rows(page)).toHaveCount(2);
+	expect(dialogs.at(-1)).toMatch(/already soaked at 60 °C/);
+	expect(commands()).toEqual(['G1 Z10 F900']);
+
+	await page.locator('#bBedOffPrinter').click();
+	await expect(page.locator('.bed-hot')).toHaveCount(0);
+	expect(printer.scripts.at(-1)).toBe('M140 S0');
+});
+
+test('declining sends nothing', async ({ page, printer, answer }) => {
+	await shutDown(page, printer);
+	answer.accept = false;
+	await page.locator('#bGrid').click();
+	await page.locator('#bRestart').click();
+	await expect(page.locator('#runBar')).toBeHidden();
+	expect(printer.called(RESTART)).toBe(0);
+	expect(printer.scripts).toEqual([]);
+});
+
+test('connecting and reconnecting to a shut down printer commands nothing', async ({
+	page,
+	printer
+}) => {
+	printer.shutdown('MCU shutdown');
+	await page.goto('/');
+	await page.locator('#host').fill(printer.host);
+	await page.locator('#bConnect').click();
+	await expect(page.locator('#klipperProblem')).toHaveText('MCU shutdown');
+	await page.reload();
+	await expect(page.locator('#klipperProblem')).toHaveText('MCU shutdown');
+	printer.drop()();
+	await expect(page.locator('#klipperProblem')).toHaveText('MCU shutdown');
+	expect(printer.called(RESTART)).toBe(0);
+	expect(printer.scripts).toEqual([]);
+});
+
+test('a restart that comes back in error stops with Klipper’s message', async ({
+	page,
+	printer,
+	dialogs
+}) => {
+	await shutDown(page, printer);
+	printer.restartFailure = "mcu 'mcu': Unable to connect";
+	await page.locator('#bRestart').click();
+	await expect(page.locator('#log')).toContainText('Restarting the firmware failed');
+	await expect(page.locator('#klipperProblem')).toHaveText("mcu 'mcu': Unable to connect");
+	expect(dialogs.at(-1)).toBe("Restarting the firmware failed: mcu 'mcu': Unable to connect");
+	expect(printer.called(RESTART)).toBe(1);
+	expect(printer.scripts).toEqual([]);
+});
+
+test('Klipper’s own mesh is probed and recorded at the bed temperature', async ({
+	page,
+	printer,
+	dialogs
+}) => {
+	printer.addBedMesh();
+	await page.goto('/');
+	await connect(page, printer);
+	for (const [id, value] of [
+		['s_measTemp', '60'],
+		['s_soak', '1']
+	]) {
+		await page.locator(`#${id}`).fill(value);
+		await page.locator(`#${id}`).press('Tab');
+	}
+	await page.locator('#bMeshProbe').click();
+	// The app heated it, so it does not ask how hot the bed was.
+	await expect(rows(page)).toContainText('60');
+	await expect(page.locator('#klipperTemp')).toBeHidden();
+	expect(dialogs[0]).toMatch(/home.*BED_MESH_CALIBRATE/is);
+	expect(printer.scripts).toEqual([
+		'M190 S60',
+		'G4 P1000',
+		'G28',
+		'BED_MESH_CALIBRATE',
+		'G90\nG1 Z10 F900'
+	]);
+});
+
+test('without [bed_mesh] the mesh is not offered to be probed', async ({ page, printer }) => {
+	await page.goto('/');
+	await connect(page, printer);
+	await openDetails(page.locator('#ownMesh'));
+	await expect(page.locator('#bMesh')).toBeVisible();
+	await expect(page.locator('#bMeshProbe')).toHaveCount(0);
+});
+
+test('Park homes first, after asking', async ({ page, printer, dialogs }) => {
+	await page.goto('/');
+	await connect(page, printer);
+	await page.locator('#bPark').click();
+	await expect.poll(() => printer.scripts.length).toBe(2);
+	expect(dialogs).toHaveLength(1);
+	expect(dialogs[0]).toMatch(/home.*park/is);
+	expect(printer.scripts[0]).toBe('G28');
+});
+
+test('one temperature field, until a mesh you already have is asked about', async ({
+	page,
+	printer
+}) => {
+	await page.goto('/');
+	await connect(page, printer);
+	const fields = page.locator('#step1').getByRole('spinbutton', { name: /bed|°C/i });
+	await expect(fields.filter({ visible: true })).toHaveCount(1);
+	await expect(page.getByLabel('Heat bed to (°C, 0 = off)')).toBeVisible();
+	await expect(page.locator('#meshText')).toBeHidden();
+
+	await openDetails(page.locator('#ownMesh'));
+	await expect(
+		page.getByLabel('How hot was the bed when this mesh was probed? (°C)')
+	).toBeVisible();
+	await expect(page.locator('#meshText')).toBeVisible();
+});

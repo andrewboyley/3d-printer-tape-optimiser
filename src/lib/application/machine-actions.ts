@@ -77,6 +77,7 @@ async function move(
 				sequence.checkpoint();
 				await home(sequence);
 			}
+			if (homes) sequence.progress('Moving…');
 			await sequence.step('Moving', () => sequence.send(script()));
 		} finally {
 			sequence.progress('');

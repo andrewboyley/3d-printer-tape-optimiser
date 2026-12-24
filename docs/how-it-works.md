@@ -35,10 +35,25 @@ Three coordinate frames are involved:
 
 To touch bed point $(x, y)$ the nozzle goes to $(x + \text{originX} - \text{offsetX},\ y + \text{originY} - \text{offsetY})$.
 The **probe reach** is the travel range shifted by the offset, kept 3 mm inside the bed. Outside it
-nothing is measured. You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing.
+nothing is measured. You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing, under
+**Use a mesh you already have**.
+
+The app prepares the printer itself, heating to **Heat bed to** and waiting **Soak** seconds, both beside
+**Measure grid**, in this order, skipping what is done: firmware restart, heating
+and soaking, homing, gantry levelling followed by homing Z, probing. Heating comes first because
+Klipper's [probe calibration guide](https://www.klipper3d.org/Probe_Calibrate.html#temperature-bias)
+asks for probing tools to run with the printer at a steady temperature, and homing and levelling probe
+too.
+
+The bed is left hot after a successful measurement. The next one skips the soak only while the app has
+seen the bed stay, since a completed soak at least as long, at the same target and no more than 3 °C
+under it: Klipper's PID settles within 1 °C and its bang-bang control reheats at 2 °C under. A restart,
+shutdown, lost connection or page reload forgets the soak. After a failure or Stop the heater is
+switched off.
 
 A bed changes shape as it warms, so heat it to printing temperature, let it soak and probe the same way
-every time. A pasted or imported mesh does not say how hot the bed was; the app asks (0 means cold).
+every time. After taping, put the sheet back a few minutes before measuring: lifted off the bed it has
+cooled, even though the bed stayed hot. A pasted or imported mesh does not say how hot the bed was; the app asks (0 means cold).
 
 ## 2. Remove the reference plane
 

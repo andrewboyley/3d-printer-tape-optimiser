@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { preparationQuestion } from '../ui/view-model/confirmations.ts';
 import { probeKlipperMesh } from './import-klipper-mesh.ts';
 import { emergencyStop, parkForTaping, restartFirmware } from './machine-actions.ts';
 import { measureGrid } from './measure-grid.ts';
@@ -58,10 +57,6 @@ describe('preparing a measurement', () => {
 			klippyState: 'shutdown',
 			gantry: { ...QUAD, applied: true }
 		});
-		const confirmed = preparation(context);
-		expect(preparationQuestion(confirmed, 'probe 144 points')).toBe(
-			'Restart the firmware, heat the bed to 60 °C and soak 30 s, home all axes, level the gantry, then probe 144 points.\n\nIs the bed clear and nothing under the nozzle?'
-		);
 		await measureGrid(context, control());
 		expect(printer.restarts).toBe(1);
 		expect(commands()).toEqual([...SOAK, 'G28', 'QUAD_GANTRY_LEVEL', 'G28 Z', 'G1 Z10 F900']);
@@ -99,6 +94,16 @@ describe('preparing a measurement', () => {
 			'also needs to restart the firmware and home all axes'
 		);
 		expect(printer.restarts).toBe(0);
+		expect(printer.sentScripts).toEqual([]);
+	});
+
+	it('soaks only when told so: a bed that cooled after the confirmation stops the command', async () => {
+		const { context, printer, control } = setup();
+		await measureGrid(context, control());
+		const confirmed = control();
+		printer.update({ bedTemperature: 30 });
+		printer.sentScripts.length = 0;
+		await expect(measureGrid(context, confirmed)).rejects.toThrow('soak the bed');
 		expect(printer.sentScripts).toEqual([]);
 	});
 
@@ -160,6 +165,7 @@ describe('preparing a measurement', () => {
 		await expect(
 			measureGrid(context, control({ signal: stop.signal, onProgress }))
 		).rejects.toThrow('Stopped by user');
+		expect(printer.currentStatus.bedTarget).toBe(0);
 		const after = printer.sentScripts.slice(sent);
 		expect(after.filter((script) => /G28|LEVEL|PROBE|M190|G4/.test(script))).toEqual([]);
 		expect(context.store.state.measurements).toEqual([]);
@@ -176,6 +182,7 @@ describe('preparing a measurement', () => {
 		await expect(measureGrid(context, control({ onProgress }))).rejects.toThrow(
 			'Stopped by EMERGENCY STOP'
 		);
+		expect(printer.currentStatus.bedTarget).toBe(0);
 		const after = printer.sentScripts.slice(sent);
 		expect(after.filter((script) => /G28|LEVEL|PROBE|M190|G4/.test(script))).toEqual([]);
 		expect(printer.restarts).toBe(step === 'Restarting firmware' ? 0 : 1);
@@ -194,6 +201,72 @@ describe('preparing a measurement', () => {
 			expect(printer.sentScripts).toEqual([]);
 		}
 	);
+
+	it('sends no move after an emergency stop, even before Klipper says it stopped', async () => {
+		const { context, printer, control } = setup();
+		let sent: number | undefined;
+		const onProgress = (message: string) => {
+			if (sent !== undefined || !message.startsWith('Grid: 1/')) return;
+			sent = printer.sentScripts.length;
+			void emergencyStop(context);
+		};
+		await expect(measureGrid(context, control({ onProgress }))).rejects.toThrow('EMERGENCY STOP');
+		expect(printer.sentScripts.slice(sent)).toEqual(['M140 S0']);
+	});
+
+	it.each([
+		['QUAD_GANTRY_LEVEL', 'QUAD_GANTRY_LEVEL'],
+		['Z_TILT_ADJUST', 'Z_TILT_ADJUST']
+	] as const)('levels with %s and homes Z again', async (command, sent) => {
+		const { context, control, commands } = setup({ gantry: { command, applied: false } }, 0);
+		await measureGrid(context, control());
+		expect(commands()).toEqual([sent, 'G28 Z', 'G1 Z10 F900']);
+	});
+
+	it('stops when Klipper shuts down while heating, which `M190` does not report', async () => {
+		const { context, printer, control } = setup({ homedAxes: '' });
+		printer.respond = () => {
+			printer.update({ klippyState: 'shutdown', klippyMessage: 'ADC out of range' });
+			return [];
+		};
+		await expect(measureGrid(context, control())).rejects.toThrow(
+			'Heating the bed failed: ADC out of range'
+		);
+		expect(printer.sentScripts).toEqual(['M190 S60']);
+	});
+
+	it('sends nothing more, and leaves the heater alone, once a print starts', async () => {
+		const { context, printer, control } = setup({ homedAxes: '' });
+		const onProgress = (message: string) => {
+			if (message.startsWith('Soaking')) printer.update({ printState: 'printing' });
+		};
+		await expect(measureGrid(context, control({ onProgress }))).rejects.toThrow('print is active');
+		expect(printer.sentScripts).toEqual(['M190 S60']);
+	});
+
+	it('takes in what changed while the confirmation was open before sending', async () => {
+		const { context, printer, control } = setup({ homedAxes: '' });
+		const confirmed = control();
+		// A browser delivers what arrived during `confirm()` only once it is let to.
+		const query = printer.queryObjects.bind(printer);
+		printer.queryObjects = async (objects) => {
+			printer.update({ klippyState: 'shutdown' });
+			return query(objects);
+		};
+		await expect(measureGrid(context, confirmed)).rejects.toThrow('restart the firmware');
+		expect(printer.sentScripts).toEqual([]);
+		expect(printer.restarts).toBe(0);
+	});
+
+	it('does not move after homing for Park is stopped', async () => {
+		const { context, printer, control } = setup({ homedAxes: '' });
+		const stop = new AbortController();
+		const onProgress = (message: string) => void (message === 'Homing…' && stop.abort());
+		await expect(
+			parkForTaping(context, control({ signal: stop.signal, onProgress }))
+		).rejects.toThrow('Stopped by user');
+		expect(printer.sentScripts.filter((script) => script.includes('G1'))).toEqual([]);
+	});
 
 	it('homes before parking, only when confirmed', async () => {
 		const { context, printer, control } = setup({ homedAxes: '' });
@@ -217,9 +290,6 @@ describe('the soak', () => {
 	it('leaves the bed on after success and is skipped by the next measurement', async () => {
 		const { context, printer, control, commands, progress } = await soaked();
 		expect(printer.currentStatus.bedTarget).toBe(60);
-		expect(preparationQuestion(preparation(context), 'probe 144 points')).toContain(
-			'Bed already soaked at 60 °C, no soak needed.'
-		);
 		await measureGrid(context, control());
 		expect(commands()).toEqual(['G1 Z10 F900']);
 		expect(progress[0]).toBe('Grid: starting · bed already soaked at 60 °C, no soak needed');
@@ -268,6 +338,44 @@ describe('the soak', () => {
 		const harness = await soaked();
 		change(harness);
 		expect(preparation(harness.context).heat).toBe('soak');
+	});
+
+	it('is done in full when the bed cooled during the soak', async () => {
+		const { context, printer, control } = setup();
+		const onProgress = (message: string) => {
+			if (message === 'Soaking… 20 s left') printer.update({ bedTemperature: 50 });
+			if (message === 'Soaking… 10 s left') printer.update({ bedTemperature: 60 });
+		};
+		await measureGrid(context, control({ onProgress }));
+		expect(preparation(context).heat).toBe('soak');
+	});
+
+	it('is done in full after a failure, even if the heater could not be switched off', async () => {
+		const { context, printer, control } = setup();
+		const respond = printer.respond;
+		printer.respond = (script) => {
+			if (script.includes('PROBE') || script === 'M140 S0') throw new Error('boom');
+			return respond(script);
+		};
+		await expect(measureGrid(context, control())).rejects.toThrow('boom');
+		expect(preparation(context).heat).toBe('soak');
+	});
+
+	it('records the temperature the bed is set to when heating is off', async () => {
+		const { context, control } = await soaked();
+		updateSettings(context, { measureTemperature: 0 });
+		await measureGrid(context, control());
+		expect(context.store.state.measurements.at(-1)?.bedTemperature).toBe(60);
+	});
+
+	it('does not count while it is still running', async () => {
+		const { context, control } = setup();
+		let during: string | undefined;
+		const onProgress = (message: string) => {
+			if (message.startsWith('Soaking')) during ??= preparation(context).heat;
+		};
+		await measureGrid(context, control({ onProgress }));
+		expect(during).toBe('soak');
 	});
 
 	it('is unknown to a freshly loaded page', () => {

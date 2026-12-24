@@ -72,7 +72,7 @@
 		{#if printerControl}
 			Build plate on, nothing on the bed. Probes a grid in bed coordinates. Areas the probe cannot
 			reach (outside the dashed box on the map, caused by the probe's offset from the nozzle) are
-			not measured or planned. Set a printing temperature and a soak under Grid settings and use
+			not measured or planned. Set “Heat bed to” and “Soak” to your printing temperature and use
 			them every time: heights taken hot and cold cannot be compared. The app restarts, heats, homes
 			and levels as needed, after asking. The bed stays hot after measuring, so that the next
 			measurement can skip the soak; the lifted sheet cools meanwhile, so put it back a few minutes
@@ -90,7 +90,7 @@
 			: 'Heat the bed to printing temperature and let it soak, the same way every time. Then probe and paste the mesh.'}
 	</div>
 	{#if printerControl}
-		<CommandGroup others={meshFile}>
+		<CommandGroup>
 			<CommandButton
 				id="bGrid"
 				primary
@@ -106,14 +106,28 @@
 			>
 				{estimate}
 			</span>
+			<div>
+				<NumberSetting
+					id="s_measTemp"
+					setting="measureTemperature"
+					label="Heat bed to (°C, 0 = off)"
+					hint="Heats the bed to this many °C before the app probes; 0 leaves the heater off"
+				/>
+				<NumberSetting
+					id="s_soak"
+					setting="soakSeconds"
+					label="Soak (s)"
+					hint="Seconds to wait after heating, so the plate settles before probing"
+				/>
+			</div>
 			{#if app.session.settings.measureTemperature === 0}
 				<div id="coldHint" class="muted">
-					Heating is off. Under Grid settings, set your printing temperature and a soak, and probe
+					Heating is off. Set “Heat bed to” to your printing temperature and add a soak, and probe
 					the same way every time.
 				</div>
 			{/if}
 			<div class="warn" role="status">
-				{gridWarning && `Bed temperature setting: ${gridWarning}`}
+				{gridWarning && `Heat bed to: ${gridWarning}`}
 			</div>
 			{#if app.status.bedMesh}
 				<CommandButton
@@ -124,30 +138,37 @@
 					caption="Probe Klipper’s bed mesh"
 				/>
 			{/if}
-			{#if !app.blockers.mesh}
-				<ProbedTemperature
-					id="klipperTemp"
-					label="Bed temperature when Klipper probed its mesh (°C)"
-					value={temperature}
-					oninput={(value) => (typedTemperature = value)}
-				/>
-			{/if}
-			<CommandButton
-				id="bMesh"
-				why={app.blockers.mesh || temperatureBlocker(temperature)}
-				hint="Records the mesh Klipper already has as a measurement, without probing"
-				onclick={() => mayReplace() && importMesh()}
-				caption="Use Klipper's current bed mesh"
-			/>
-			<InfoTip label="About mesh import">
-				“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh
-				settings and records the result; it is offered when the config has <code>[bed_mesh]</code>.
-				“Use Klipper’s current bed mesh” probes nothing: heat and soak before probing that mesh
-				yourself, and enter the temperature it had. For before/after fitting, use the same way both
-				times.
-			</InfoTip>
-			{#key app.restarts}<MeshInput />{/key}
 		</CommandGroup>
+		<!-- Open while there is no printer, when this is the only way in. -->
+		<details class="sub" id="ownMesh" open={app.connection === 'disconnected'}>
+			<summary title="Record a mesh that has been probed already; nothing is heated or moved">
+				Use a mesh you already have<span class="sum">paste, file or Klipper’s</span>
+			</summary>
+			<CommandGroup others={meshFile}>
+				{#if !app.blockers.mesh}
+					<ProbedTemperature
+						id="klipperTemp"
+						value={temperature}
+						oninput={(value) => (typedTemperature = value)}
+					/>
+				{/if}
+				<CommandButton
+					id="bMesh"
+					why={app.blockers.mesh || temperatureBlocker(temperature)}
+					hint="Records the mesh Klipper already has as a measurement, without probing"
+					onclick={() => mayReplace() && importMesh()}
+					caption="Use Klipper's current bed mesh"
+				/>
+				<InfoTip label="About mesh import">
+					“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh
+					settings and records the result; it is offered when the config has
+					<code>[bed_mesh]</code>. “Use Klipper’s current bed mesh” probes nothing: heat and soak
+					before probing that mesh yourself, and enter the temperature it had. For before/after
+					fitting, use the same way both times.
+				</InfoTip>
+				{#key app.restarts}<MeshInput />{/key}
+			</CommandGroup>
+		</details>
 		<details class="sub">
 			<summary title="Where and how the grid is probed">
 				Grid settings<span class="sum" id="sumGrid">{gridSummary(app.session.settings)}</span>
@@ -196,18 +217,6 @@
 				setting="probeSamples"
 				label="Samples per point"
 				hint="Times each point is probed; more is slower but less noisy"
-			/><br />
-			<NumberSetting
-				id="s_measTemp"
-				setting="measureTemperature"
-				label="Bed temperature (°C, 0 = off)"
-				hint="Heats the bed to this many °C before probing; 0 leaves the heater off"
-			/>
-			<NumberSetting
-				id="s_soak"
-				setting="soakSeconds"
-				label="Soak (s)"
-				hint="Seconds to wait after heating, so the plate settles before probing"
 			/>
 		</details>
 	{:else}

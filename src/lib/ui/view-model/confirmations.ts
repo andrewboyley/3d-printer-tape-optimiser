@@ -18,8 +18,8 @@ export function preparationQuestion(
 			`heat the bed to ${temperature} °C${soakSeconds ? ` and soak ${soakSeconds} s` : ''}`,
 		home && 'home all axes',
 		level === 'if-configured'
-			? 'level the gantry if the printer has levelling'
-			: level && 'level the gantry'
+			? 'level the gantry and home Z again if the printer has levelling'
+			: level && 'level the gantry, home Z again'
 	].filter(Boolean);
 	const list = steps.length ? `${steps.join(', ')}, then ${action}` : action;
 	const soaked =

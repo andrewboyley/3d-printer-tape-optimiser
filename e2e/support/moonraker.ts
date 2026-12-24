@@ -12,6 +12,19 @@ const warped: Surface = (x, y) =>
 	0.1 * Math.exp(-((x - 150) ** 2 + (y - 160) ** 2) / 1600) +
 	0.0002 * x;
 
+const RESTART_PAUSE_MS = 100;
+
+const CALIBRATED = {
+	profile_name: 'default',
+	mesh_min: [10, 10],
+	mesh_max: [200, 200],
+	probed_matrix: [
+		[0, 0.1, 0],
+		[0, 0.2, 0],
+		[0, 0.1, 0]
+	]
+};
+
 export class FakeMoonraker {
 	/** Every request received, in order. */
 	readonly calls: { method: string; params: Record<string, unknown> }[] = [];
@@ -23,6 +36,8 @@ export class FakeMoonraker {
 	mesh: Record<string, unknown> = { profile_name: '', probed_matrix: [[]] };
 	/** Makes `server.info` fail with this message. */
 	refusal = '';
+	/** What Klipper says instead of becoming ready after a firmware restart. */
+	restartFailure = '';
 	private readonly status: Objects = {
 		webhooks: { state: 'ready', state_message: 'Printer is ready' },
 		toolhead: {
@@ -123,17 +138,72 @@ export class FakeMoonraker {
 		else answer();
 	}
 
-	private handle(method: string, params: { script?: string }): unknown {
-		if (method === 'server.info') return { klippy_state: 'ready' };
-		if (method === 'printer.objects.subscribe') return { status: this.status };
+	private handle(
+		method: string,
+		params: { script?: string; objects?: Record<string, string[]> }
+	): unknown {
+		const { state, state_message } = this.status.webhooks;
+		if (method === 'server.info') return { klippy_state: state };
+		if (method === 'printer.info') return { state, state_message };
+		if (method === 'printer.objects.subscribe') return { status: this.subscription(params) };
 		if (method === 'printer.objects.query')
 			return { status: { configfile: { settings: this.config }, bed_mesh: this.mesh } };
 		if (method === 'printer.gcode.script') this.run(params.script ?? '');
+		if (method === 'printer.firmware_restart') setTimeout(() => this.restart(), RESTART_PAUSE_MS);
+		if (method === 'printer.emergency_stop') this.shutdown('Shutdown due to webhooks request');
 		return 'ok';
+	}
+
+	/** As Klipper answers: a field of an object it does not have is `null`. */
+	private subscription({ objects = {} }: { objects?: Record<string, string[]> }): object {
+		return Object.fromEntries(
+			Object.entries(objects).map(([name, fields]) => [
+				name,
+				this.status[name] ?? Object.fromEntries(fields.map((field) => [field, null]))
+			])
+		);
+	}
+
+	/** Gives the printer a gantry that is not level yet. */
+	addGantry(name: 'quad_gantry_level' | 'z_tilt'): void {
+		this.status[name] = { applied: false };
+	}
+
+	/** Gives the printer a `[bed_mesh]` section. */
+	addBedMesh(): void {
+		this.status.bed_mesh = { profile_name: '' };
+	}
+
+	shutdown(message: string): void {
+		this.status.webhooks = { state: 'shutdown', state_message: message };
+		this.status.heater_bed.target = 0;
+		this.notify('notify_klippy_shutdown');
+	}
+
+	/** Klipper leaves and comes back with heaters off, nothing homed and nothing levelled. */
+	private restart(): void {
+		this.notify('notify_klippy_disconnected');
+		this.status.heater_bed.target = 0;
+		this.status.toolhead.homed_axes = '';
+		for (const name of ['quad_gantry_level', 'z_tilt'])
+			if (this.status[name]) this.status[name] = { applied: false };
+		this.status.webhooks = this.restartFailure
+			? { state: 'error', state_message: this.restartFailure }
+			: { state: 'ready', state_message: 'Printer is ready' };
+		// Moonraker announces only a Klipper that comes back ready.
+		if (!this.restartFailure)
+			setTimeout(() => this.notify('notify_klippy_ready'), RESTART_PAUSE_MS);
 	}
 
 	private run(script: string): void {
 		if (script === 'G28') this.update({ toolhead: { homed_axes: 'xyz' } });
+		if (script === 'QUAD_GANTRY_LEVEL') this.update({ quad_gantry_level: { applied: true } });
+		const bed = script.match(/^M(?:140|190) S(\d+)/);
+		if (bed) {
+			const target = Number(bed[1]);
+			this.update({ heater_bed: { target, ...(target && { temperature: target }) } });
+		}
+		if (script === 'BED_MESH_CALIBRATE') this.mesh = CALIBRATED;
 		if (!script.includes('PROBE')) return;
 		const [, x, y] = script.match(/X([\d.]+) Y([\d.]+)/)!;
 		const z = this.surface(Number(x), Number(y));

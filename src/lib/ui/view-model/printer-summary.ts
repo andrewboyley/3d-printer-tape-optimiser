@@ -67,7 +67,7 @@ export function printerSummary(connection: ConnectionState, status: PrinterStatu
 		badge: `connected: ${state} · homed ${homedAxes || 'none'} · bed ${bed}`,
 		detail: `Idle timer: ${idleState || '?'} · head ${head} mm${problem}`,
 		heatWarning: hot
-			? `Bed is ${formatPosition(bedTemperature)} °C: ${bedTarget ? 'press Bed off and ' : ''}wait until it is below ${SAFE_TO_LIFT_TEMPERATURE} °C before lifting the sheet.`
+			? `Bed is ${formatPosition(bedTemperature)} °C: wait until it is below ${SAFE_TO_LIFT_TEMPERATURE} °C before lifting the sheet.`
 			: ''
 	};
 }

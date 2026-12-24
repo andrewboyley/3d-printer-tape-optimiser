@@ -29,13 +29,12 @@ export async function probePoints(
 	sequence: Sequence
 ): Promise<number[]> {
 	const { settings } = context.store.state;
-	const startedAt = context.clock.now();
 	const heights: number[] = [];
 	sequence.progress('Grid: starting');
 	for (const [i, target] of targets.entries()) {
 		sequence.checkpoint();
 		heights.push(await probeAt(settings, target, i, sequence));
-		const perPoint = (context.clock.now() - startedAt) / (i + 1);
+		const perPoint = (context.clock.now() - sequence.startedAt) / (i + 1);
 		const minutesLeft = Math.ceil((perPoint * (targets.length - i - 1)) / 60_000);
 		sequence.progress(`Grid: ${i + 1}/${targets.length}, about ${minutesLeft} min left`);
 	}

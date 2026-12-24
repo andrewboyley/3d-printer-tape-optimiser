@@ -1,3 +1,4 @@
+import { preparationQuestion } from './confirmations.ts';
 import { stepDirection } from './keyboard.ts';
 import { describe, expect, it } from 'vitest';
 import { measureGrid } from '../../application/measure-grid.ts';
@@ -455,5 +456,44 @@ describe('what a tape saving changed', () => {
 		expect(change({ pieceCost: 0 })).toMatch(/\d+ more pieces?/);
 		expect(change({ allowHalfWidth: false })).toContain('Compared with the plan before');
 		expect(change({ pieceCost: 5, maxLayers: 1 })).toBe('');
+	});
+});
+
+describe('before measuring', () => {
+	const needed = {
+		restart: true,
+		heat: 'soak',
+		temperature: 60,
+		soakSeconds: 300,
+		home: true,
+		level: 'QUAD_GANTRY_LEVEL'
+	} as const;
+
+	it('the question lists every step in the order it happens', () => {
+		expect(preparationQuestion(needed, 'probe 81 points')).toMatch(
+			/restart.*60 °C.*300 s.*home all.*level.*probe 81 points.*nothing under the nozzle/is
+		);
+	});
+
+	it('the question leaves out what is done, and says the bed needs no soak', () => {
+		const question = preparationQuestion(
+			{ ...needed, restart: false, heat: 'soaked', home: false, level: '' },
+			'probe 81 points'
+		);
+		expect(question).not.toMatch(/restart|home|level|and soak/i);
+		expect(question).toMatch(/already soaked at 60 °C/);
+	});
+
+	it.each([
+		[{ klippyState: 'shutdown' }, ''],
+		[{ homedAxes: '' }, ''],
+		[{ klippyState: 'disconnected' }, /start its service/],
+		[{ klippyState: 'shutdown', printState: 'paused' }, /print is active/]
+	])('Measure grid with %o', (status, reason) => {
+		const { context, printer } = createHarness();
+		printer.update(status);
+		const why = commandBlockers(context).grid;
+		if (reason) expect(why).toMatch(reason);
+		else expect(why).toBe('');
 	});
 });

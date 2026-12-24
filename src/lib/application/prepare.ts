@@ -45,6 +45,8 @@ export interface Sequence {
 	send(script: string, timeoutMs?: number): Promise<string[]>;
 	/** Aborted by Stop or EMERGENCY STOP. */
 	signal: AbortSignal;
+	/** When the command began, for the time estimate. */
+	startedAt: number;
 }
 
 const HEATING_TIMEOUT_MS = 20 * 60_000;
@@ -148,6 +150,7 @@ export function startSequence(
 	};
 	return {
 		signal: stopped,
+		startedAt: context.clock.now(),
 		progress: onProgress,
 		checkpoint,
 		async step(what, work) {
@@ -273,6 +276,7 @@ export async function measurePrepared<Plan, Result>(
 	const { onProgress } = control;
 	const soaked =
 		first.heat === 'soaked' ? `bed already soaked at ${first.temperature} °C, no soak needed` : '';
+	const { halted } = context.activity;
 	return context.activity.run(async () => {
 		const sequence = startSequence(context, {
 			...control,
@@ -300,7 +304,8 @@ export async function measurePrepared<Plan, Result>(
 			done = true;
 			return result;
 		} finally {
-			if (probing) await cleanUp(context, measurement.lift(settings()));
+			// No move after EMERGENCY STOP, not even before Klipper has reported it.
+			if (probing && !halted.aborted) await cleanUp(context, measurement.lift(settings()));
 			if (heats && !done) {
 				context.soak.forget();
 				await cleanUp(context, 'M140 S0');

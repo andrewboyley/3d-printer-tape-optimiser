@@ -224,3 +224,46 @@ describe('firmware restart', () => {
 		await expect(waiting).rejects.toThrow('abort');
 	});
 });
+
+describe('what the printer has', () => {
+	/** As Klipper answers: the fields of an object it has not loaded are `null`. */
+	const reported = async (objects: Record<string, object>) => {
+		replies['printer.objects.subscribe'] = () => ({ status: { ...STATUS, ...objects } });
+		await printer.connect(host);
+		return printer.status();
+	};
+	const none = {
+		quad_gantry_level: { applied: null },
+		z_tilt: { applied: null },
+		bed_mesh: { profile_name: null }
+	};
+
+	it('has no levelling and no bed mesh without their config sections', async () => {
+		expect(await reported(none)).toMatchObject({ gantry: null, bedMesh: false });
+	});
+
+	it.each([
+		['quad_gantry_level', 'QUAD_GANTRY_LEVEL'],
+		['z_tilt', 'Z_TILT_ADJUST']
+	])('levels a [%s] printer with %s', async (section, command) => {
+		const status = await reported({ ...none, [section]: { applied: false } });
+		expect(status.gantry).toEqual({ command, applied: false });
+	});
+
+	it('has a bed mesh once [bed_mesh] is configured, even with no mesh loaded', async () => {
+		expect(await reported({ ...none, bed_mesh: { profile_name: '' } })).toMatchObject({
+			bedMesh: true
+		});
+	});
+
+	it('gives Klipper’s message when it is already shut down on connect', async () => {
+		replies['server.info'] = () => ({ klippy_state: 'shutdown' });
+		replies['printer.objects.subscribe'] = () => new Error('Klippy Disconnected');
+		replies['printer.info'] = () => ({ state: 'shutdown', state_message: 'MCU shutdown' });
+		await printer.connect(host);
+		expect(printer.status()).toMatchObject({
+			klippyState: 'shutdown',
+			klippyMessage: 'MCU shutdown'
+		});
+	});
+});

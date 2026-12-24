@@ -1,3 +1,4 @@
+import { OutOfReachError } from '../domain/errors.ts';
 import { describe, expect, it } from 'vitest';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { importKlipperMesh } from './import-klipper-mesh.ts';
@@ -93,6 +94,21 @@ describe('measureGrid', () => {
 		]);
 	});
 
+	it('counts heating time in the estimate, as the original does', async () => {
+		const { context, printer, clock } = createHarness();
+		updateSettings(context, { measureTemperature: 60, gridColumns: 3, gridRows: 3 });
+		const probe = printer.respond;
+		printer.respond = (script) => {
+			if (script.startsWith('M190')) clock.advance(9 * 60_000);
+			if (script.includes('PROBE')) clock.advance(60_000);
+			return probe(script);
+		};
+		const progress: string[] = [];
+		await measureGrid(context, { onProgress: (message) => progress.push(message) });
+		// 10 minutes for the first of 9 points: 8 more at that rate.
+		expect(progress).toContain('Grid: 1/9, about 80 min left');
+	});
+
 	it('heats and soaks first and leaves the bed hot afterwards', async () => {
 		const { context, printer } = createHarness();
 		updateSettings(context, { measureTemperature: 60, soakSeconds: 2 });
@@ -122,6 +138,15 @@ describe('measureGrid', () => {
 		]);
 		printer.respond = () => ['ok'];
 		await expect(measureGrid(context)).rejects.toThrow(MeasurementError);
+	});
+});
+
+describe('a grid the probe cannot reach', () => {
+	it('fails before anything is heated or moved', async () => {
+		const { context, printer } = createHarness();
+		updateSettings(context, { measureTemperature: 60, gridFromX: 999 });
+		await expect(measureGrid(context)).rejects.toThrow(OutOfReachError);
+		expect(printer.sentScripts).toEqual([]);
 	});
 });
 
