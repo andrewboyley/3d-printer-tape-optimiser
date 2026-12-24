@@ -2,6 +2,7 @@
 import { THREAD_PITCHES } from '../../domain/screws.ts';
 import type { SessionState } from '../../domain/session/state.ts';
 import type { Settings } from '../../domain/settings.ts';
+import { stripCount } from './strips.ts';
 
 const SECONDS_PER_POINT = 3.3;
 
@@ -66,9 +67,6 @@ export const sessionSummary = (state: SessionState): string =>
 export const gridEstimate = (points: number, s: Settings): string =>
 	`${points} points, about ${Math.ceil((points * SECONDS_PER_POINT) / 60)} min` +
 	(s.measureTemperature > 0 ? ` + heating and ${s.soakSeconds} s soak` : ' (bed off)');
-
-const stripCount = (pieces: readonly { number: number }[]): number =>
-	new Set(pieces.map((piece) => piece.number)).size;
 
 /**
  * @param unmarked - Pieces that go back into the plan.

@@ -2,6 +2,7 @@
 import type { PrinterReadiness } from '../../application/guards.ts';
 import { owedMeasurement } from '../../domain/session/fitting.ts';
 import { hasMeasurement, type SessionState } from '../../domain/session/state.ts';
+import { stripCount } from './strips.ts';
 
 /**
  * While the tape figures are guesses, this many strips go on before measuring again: enough to fit
@@ -76,8 +77,8 @@ function remeasure({
 	// A line probed by an older version and not believed is no reason to skip the advice.
 	if (fitted || rounds.some(({ kind }) => kind !== 'line') || !planned.length) return null;
 	const pending = placed.filter((piece) => piece.pending);
-	const on = new Set(pending.map((piece) => piece.number)).size;
-	const total = new Set([...pending, ...planned].map((piece) => piece.number)).size;
+	const on = stripCount(pending);
+	const total = stripCount([...pending, ...planned]);
 	if (total <= STRIPS_BEFORE_REMEASURE) return null;
 	return { on, left: Math.max(0, STRIPS_BEFORE_REMEASURE - on) };
 }
