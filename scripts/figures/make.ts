@@ -64,11 +64,9 @@ const measured = replan(recordMeasurement(createSession(), 'grid', measure(heigh
 let state = measured;
 for (const { id, number } of measured.planned)
 	if (number <= STRIPS_BEFORE_REMEASURE) state = placePiece(state, id);
-const calibrated = recordMeasurement(
-	state,
-	'grid',
-	measure(probeAll(grid.points, state.placed))
-).state;
+const calibrated = replan(
+	recordMeasurement(state, 'grid', measure(probeAll(grid.points, state.placed))).state
+);
 
 // Place the rest of the new plan and measure again.
 state = calibrated;
