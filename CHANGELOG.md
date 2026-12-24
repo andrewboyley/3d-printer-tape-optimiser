@@ -37,6 +37,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The demo at the top of the README is a motion graphic of a warped bed being measured, taped and
+  measured again, instead of a screen recording.
 - Planning is several times faster, with the same plans.
 - The top levelling screw is the reference, marked ★; ▲ and ▼ choose it instead of a radio button.
 - A fitted tape model stays close to your starting guesses when measurements are noisy, and a
