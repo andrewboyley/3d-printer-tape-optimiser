@@ -11,7 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   after one confirmation that lists what will happen.
 - **Restart firmware** on the Printer card when Klipper is shut down or in error, with its message.
 - **Probe Klipper's bed mesh** runs `BED_MESH_CALIBRATE` and records the result.
-- The bed stays hot after a measurement and the next one skips the soak; **Bed off** switches it off.
+- The bed stays hot after a measurement; **Bed off** switches it off. A bed that has been at the set
+  temperature, however it was heated, is soaked only for what is left of the soak.
 - **Park for taping** and the edge check home first when needed, after asking.
 - **Stop** also works while heating, soaking, homing and levelling.
 - Klipper's loaded mesh or a saved profile, also when none is loaded, is described and then loaded

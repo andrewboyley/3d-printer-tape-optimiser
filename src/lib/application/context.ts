@@ -49,6 +49,6 @@ export function createAppContext({
 	const store = new SessionStore(storage, notices);
 	const activity = new PrinterActivity();
 	const planning = new AutoPlanner({ store, activity, planner, notices });
-	const soak = new SoakMemory(printer);
+	const soak = new SoakMemory(printer, clock);
 	return { capabilities, printer, clock, notices, store, activity, planning, soak };
 }

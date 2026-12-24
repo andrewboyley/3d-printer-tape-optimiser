@@ -29,6 +29,9 @@ export function createHarness(
 		notices: { notify: (message) => log.push(message) }
 	});
 	printer.respond = (script) => {
+		// A dwell takes its time.
+		const dwell = script.match(/^G4 P(\d+)/);
+		if (dwell) clock.advance(Number(dwell[1]));
 		const move = script.match(/G1 X(-?[\d.]+) Y(-?[\d.]+)[^\n]*\nPROBE/);
 		if (!move) return [];
 		const { originX, originY, probeOffsetX, probeOffsetY } = context.store.state.settings;

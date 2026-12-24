@@ -92,7 +92,12 @@ describe('measureGrid', () => {
 
 	it('counts heating time in the estimate, as the original does', async () => {
 		const { context, printer, clock } = createHarness();
-		updateSettings(context, { measureTemperature: 60, gridColumns: 3, gridRows: 3 });
+		updateSettings(context, {
+			measureTemperature: 60,
+			soakSeconds: 0,
+			gridColumns: 3,
+			gridRows: 3
+		});
 		const probe = printer.respond;
 		printer.respond = (script) => {
 			if (script.startsWith('M190')) clock.advance(9 * 60_000);

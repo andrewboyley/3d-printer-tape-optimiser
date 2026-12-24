@@ -51,10 +51,13 @@ Klipper's [probe calibration guide](https://www.klipper3d.org/Probe_Calibrate.ht
 asks for probing tools to run with the printer at a steady temperature, and homing and levelling probe
 too.
 
-The bed is left hot after a successful measurement. The next one skips the soak only while the app has
-seen the bed stay, since a completed soak at least as long, at the same target and no more than 3 °C
-under it: Klipper's PID settles within 1 °C and its bang-bang control reheats at 2 °C under. A restart,
-shutdown, lost connection or page reload forgets the soak. After a failure or Stop the heater is
+The soak counts how long the bed has been at the set temperature, whoever heated it: the same target
+and a reading no more than 3 °C under it (Klipper's PID settles within 1 °C and its bang-bang control
+reheats at 2 °C under). Long enough, and the soak is skipped; shorter, and only the rest is waited. For
+the time before the app connected it reads Moonraker's temperature history, about 20 minutes by
+default; without it, only what the app sees counts. A lower reading, another target, a Klipper restart
+or a gap the history does not cover starts the count again. The bed is left hot after a successful
+measurement. After a failure or Stop the heater is
 switched off. Left alone, Klipper's default `[idle_timeout]` turns heaters and motors off after 10
 minutes, and **Keep motors on 1 h** postpones both. A custom idle timeout `gcode` replaces that default
 and may leave the heater on, so do not count on it.

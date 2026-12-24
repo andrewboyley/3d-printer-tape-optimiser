@@ -85,6 +85,7 @@ export class AppState {
 		context.printer.onStatusChange(refresh);
 		context.activity.onChange(refresh);
 		context.planning.onChange(refresh);
+		context.soak.onChange(refresh);
 	}
 
 	get measuring(): boolean {

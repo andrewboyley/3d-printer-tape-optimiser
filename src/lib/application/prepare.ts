@@ -25,6 +25,8 @@ export interface Preparation {
 	heat: 'off' | 'soak' | 'soaked';
 	temperature: number;
 	soakSeconds: number;
+	/** How long the bed has already been at that temperature, 0 if it is not. */
+	held: number;
 	home: boolean;
 	/** The levelling command, `'if-configured'` when Klipper cannot say yet, or `''`. */
 	level: string;
@@ -57,10 +59,22 @@ const SOAK_PIECE_SECONDS = 10;
 const TIMEOUT_MARGIN_MS = 60_000;
 
 /** The steps a user can be asked about. */
-type Steps = Pick<Preparation, 'restart' | 'heat' | 'home' | 'level'>;
+type Steps = Pick<Preparation, 'restart' | 'heat' | 'home' | 'level'> & { soakLeft: number };
 
 /** A command without a dialog may heat, as measuring always did, but not restart or move. */
-const NOTHING_CONFIRMED: Steps = { restart: false, heat: 'soak', home: false, level: '' };
+const NOTHING_CONFIRMED: Steps = {
+	restart: false,
+	heat: 'soak',
+	soakLeft: Infinity,
+	home: false,
+	level: ''
+};
+
+/** Seconds of soak still to go. */
+export const soakLeft = ({
+	soakSeconds,
+	held
+}: Pick<Preparation, 'soakSeconds' | 'held'>): number => Math.max(0, soakSeconds - held);
 
 /** Whether Klipper has stopped and a firmware restart is the way out. */
 export const needsRestart = (klippyState: string | undefined): boolean =>
@@ -78,6 +92,12 @@ export function preparationBlocker(context: AppContext): string {
 	return context.activity.isBusy ? 'busy' : '';
 }
 
+/** @returns That the bed needs no soak, and why. */
+export function soakedText({ temperature, held }: Preparation): string {
+	const time = held < 120 ? `${held} s` : `${Math.floor(held / 60)} min`;
+	return `has been at ${temperature} °C for ${time}, no soak needed`;
+}
+
 /**
  * Heating comes first: Klipper's Probe_Calibrate guide asks for probing tools to run once the
  * printer has been at temperature for some minutes, and homing and levelling probe too.
@@ -90,20 +110,17 @@ export function preparation(context: AppContext): Preparation {
 	const { klippyState, homedAxes } = context.printer.status();
 	const { measureTemperature: temperature, soakSeconds } = context.store.state.settings;
 	const restart = needsRestart(klippyState);
+	const held = temperature ? context.soak.heldSeconds(temperature) : undefined;
+	const soaked = held !== undefined && held >= soakSeconds;
 	return {
 		restart,
-		heat: heating(context, restart),
+		heat: !temperature ? 'off' : soaked ? 'soaked' : 'soak',
 		temperature,
 		soakSeconds,
+		held: held ?? 0,
 		home: restart || homedAxes !== 'xyz',
 		level: levelling(context, restart)
 	};
-}
-
-function heating({ store, soak }: AppContext, restart: boolean): Preparation['heat'] {
-	const { measureTemperature, soakSeconds } = store.state.settings;
-	if (!measureTemperature) return 'off';
-	return !restart && soak.covers(measureTemperature, soakSeconds) ? 'soaked' : 'soak';
 }
 
 function levelling({ printer }: AppContext, restart: boolean): string {
@@ -126,7 +143,10 @@ function confirmedPreparation(
 	const needed = preparation(context);
 	const extra = [
 		needed.restart && !confirmed.restart && 'restart the firmware',
-		needed.heat === 'soak' && confirmed.heat !== 'soak' && 'soak the bed',
+		// Time only shortens a soak, so more of it means the bed cooled.
+		needed.heat === 'soak' &&
+			(confirmed.heat !== 'soak' || soakLeft(needed) > confirmed.soakLeft) &&
+			'soak the bed',
 		needed.home && !confirmed.home && 'home all axes',
 		needed.level && !confirmed.level && 'level the gantry'
 	].filter(Boolean);
@@ -239,20 +259,18 @@ async function heatAndSoak(
 	{ temperature, soakSeconds }: Preparation,
 	sequence: Sequence
 ): Promise<void> {
-	soak.forget();
 	sequence.progress(`Heating bed to ${temperature} °C`);
 	await sequence.step('Heating the bed', () =>
 		sequence.send(`M190 S${temperature}`, HEATING_TIMEOUT_MS)
 	);
-	soak.begin(temperature);
-	for (let left = soakSeconds; left > 0; left -= SOAK_PIECE_SECONDS) {
+	const held = soak.heldSeconds(temperature) ?? 0;
+	for (let left = soakLeft({ soakSeconds, held }); left > 0; left -= SOAK_PIECE_SECONDS) {
 		const piece = Math.min(left, SOAK_PIECE_SECONDS);
 		sequence.progress(`Soaking… ${left} s left`);
 		await sequence.step('Soaking', () =>
 			sequence.send(`G4 P${piece * 1000}`, piece * 1000 + TIMEOUT_MARGIN_MS)
 		);
 	}
-	soak.complete(soakSeconds);
 }
 
 /** `G28 Z` afterwards because levelling moves the Z motors apart from the homed height. */
@@ -287,7 +305,6 @@ async function bedOffOnFailure<T>(context: AppContext, work: () => Promise<T>): 
 	try {
 		return await work();
 	} catch (error) {
-		context.soak.forget();
 		await cleanUp(context, 'M140 S0');
 		throw error;
 	}
@@ -310,16 +327,19 @@ export async function measurePrepared<Plan, Result>(
 	measurement: Measurement<Plan, Result>
 ): Promise<Result> {
 	refuse(preparationBlocker(context));
-	const confirmed = control.confirmed ?? NOTHING_CONFIRMED;
-	const first = confirmedPreparation(context, confirmed);
-	const soaked =
-		first.heat === 'soaked' ? `bed already soaked at ${first.temperature} °C, no soak needed` : '';
+	const told = control.confirmed;
+	const confirmed = told ? { ...told, soakLeft: soakLeft(told) } : NOTHING_CONFIRMED;
+	// Refused here, before anything is shown or asked of the printer.
+	confirmedPreparation(context, confirmed);
+	/** Said with every progress line once the soak turns out to be unnecessary. */
+	let soaked = '';
 	const onProgress = (message: string) =>
 		control.onProgress?.(message && soaked ? `${message} · ${soaked}` : message);
 	const { halted } = context.activity;
 
 	return runSequence(context, { ...control, onProgress }, async (sequence) => {
 		await catchUp(context);
+		await context.soak.settled();
 		sequence.checkpoint();
 		let needed = confirmedPreparation(context, confirmed);
 		if (needed.restart) {
@@ -328,6 +348,7 @@ export async function measurePrepared<Plan, Result>(
 		}
 		// Throws for a point out of reach, before anything is heated or moved.
 		const plan = measurement.plan(context.store.state.settings);
+		if (needed.heat === 'soaked' && needed.soakSeconds) soaked = `bed ${soakedText(needed)}`;
 
 		const prepareAndProbe = async () => {
 			if (needed.heat === 'soak') await heatAndSoak(context, needed, sequence);

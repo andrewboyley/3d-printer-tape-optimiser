@@ -141,6 +141,9 @@ export class FakeMoonraker {
 			this.heldProbes.push(answer);
 		else if (this.probeDelayMs && String(params.script).includes('PROBE'))
 			setTimeout(answer, this.probeDelayMs);
+		// A dwell is answered when it is over, as Klipper does (within its 1 s buffer).
+		else if (String(params.script).startsWith('G4 P'))
+			setTimeout(answer, Number(String(params.script).slice(4)));
 		else answer();
 	}
 
@@ -154,6 +157,7 @@ export class FakeMoonraker {
 		if (method === 'printer.objects.subscribe') return { status: this.subscription(params) };
 		if (method === 'printer.objects.query')
 			return { status: { configfile: { settings: this.config }, bed_mesh: this.status.bed_mesh } };
+		if (method === 'server.temperature_store') return { heater_bed: this.bedStore };
 		if (method === 'printer.gcode.script') this.run(params.script ?? '');
 		if (method === 'printer.firmware_restart') setTimeout(() => this.restart(), RESTART_PAUSE_MS);
 		if (method === 'printer.emergency_stop') this.shutdown('Shutdown due to webhooks request');
@@ -184,6 +188,16 @@ export class FakeMoonraker {
 			probed_matrix: [[]],
 			profiles
 		};
+	}
+
+	/** Moonraker's temperature store for the bed: one sample a second, oldest first. */
+	private bedStore = { temperatures: [] as number[], targets: [] as number[], powers: [] };
+
+	/** Someone else has had the bed at `target` for `seconds`. */
+	heatElsewhere(target: number, seconds: number): void {
+		this.bedStore.temperatures = Array(seconds + 1).fill(target);
+		this.bedStore.targets = Array(seconds + 1).fill(target);
+		this.update({ heater_bed: { target, temperature: target } });
 	}
 
 	/** The meshes go without a word to the app, as between two status updates. */

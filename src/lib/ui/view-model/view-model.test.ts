@@ -1,3 +1,4 @@
+import { gridEstimate } from './summaries.ts';
 import { stoppingText } from './steps.ts';
 import { coverageWarning, meshDescription } from './klipper-mesh.ts';
 import { preparationQuestion } from './confirmations.ts';
@@ -533,6 +534,7 @@ describe('before measuring', () => {
 		heat: 'soak',
 		temperature: 60,
 		soakSeconds: 300,
+		held: 0,
 		home: true,
 		level: 'QUAD_GANTRY_LEVEL'
 	} as const;
@@ -543,13 +545,18 @@ describe('before measuring', () => {
 		);
 	});
 
+	it('the question asks only for the rest of a soak', () => {
+		const question = preparationQuestion({ ...needed, held: 160 }, 'probe 81 points');
+		expect(question).toMatch(/60 °C.*soak 140 s more/);
+	});
+
 	it('the question leaves out what is done, and says the bed needs no soak', () => {
 		const question = preparationQuestion(
-			{ ...needed, restart: false, heat: 'soaked', home: false, level: '' },
+			{ ...needed, restart: false, heat: 'soaked', held: 720, home: false, level: '' },
 			'probe 81 points'
 		);
 		expect(question).not.toMatch(/restart|home|level|and soak/i);
-		expect(question).toMatch(/already soaked at 60 °C/);
+		expect(question).toMatch(/has been at 60 °C for 12 min/);
 	});
 
 	it.each([
@@ -613,5 +620,15 @@ describe('after Stop', () => {
 
 	it('says a running move is only halted by EMERGENCY STOP', () => {
 		expect(stoppingText('Homing…')).toMatch(/EMERGENCY STOP/);
+	});
+});
+
+describe('the time estimate', () => {
+	it.each([
+		[0, /heating and 300 s soak/],
+		[160, /heating and 140 s soak/],
+		[900, /bed already soaked/]
+	])('with the bed %i s at temperature', (held, says) => {
+		expect(gridEstimate(81, { temperature: 60, soakSeconds: 300, held })).toMatch(says);
 	});
 });

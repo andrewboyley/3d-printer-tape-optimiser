@@ -151,7 +151,9 @@
 				read. It never saves anything to the printer config.
 			</p>
 			<p class="tip">
-				<b>The bed stays hot</b> after a measurement, so that the next one can skip the soak.
+				<b>A bed that has been at temperature long enough is not soaked again</b>, whoever heated
+				it; otherwise only the rest of the soak is waited. <b>The bed stays hot</b> after a
+				measurement.
 				<b>Bed off</b> switches it off. Klipper’s default idle timeout does too, but a custom
 				<code>[idle_timeout]</code> gcode may leave the heater on. The lifted sheet cools meanwhile: put
 				it back a few minutes before measuring.

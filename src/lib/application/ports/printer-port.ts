@@ -46,6 +46,12 @@ export interface GcodeOptions {
 	timeoutMs?: number;
 }
 
+/** The bed at one moment. */
+export interface BedSample {
+	temperature: number;
+	target: number;
+}
+
 /** Stops a subscription. */
 export type Unsubscribe = () => void;
 
@@ -105,6 +111,15 @@ export interface PrinterPort {
 	 * @throws With Klipper's message if it comes back shut down or in error, or does not come back.
 	 */
 	restartFirmware(signal?: AbortSignal): Promise<void>;
+
+	/**
+	 * A query, not a command.
+	 *
+	 * @returns The bed's recent past as far as the printer's server recorded it, one sample a second,
+	 * oldest first, ending now; empty without a record.
+	 * @throws If it cannot be read.
+	 */
+	bedHistory(): Promise<readonly BedSample[]>;
 
 	/** Halts the printer immediately. */
 	emergencyStop(): Promise<void>;

@@ -76,7 +76,7 @@ the one view module that may import infrastructure. Tests and
 | `gcode`               | Send G-code and capture its output                                        |
 | `bed-reach`           | Travel limits and probe reach                                             |
 | `prepare`             | Restart, heat and soak, home, level: what is needed, confirmed, stoppable |
-| `soak`                | Whether the bed has stayed hot since a completed soak                     |
+| `soak`                | How long the bed has been at its set temperature                          |
 | `probe-points`        | Probing with progress and abort                                           |
 | `record-whole-bed`    | The single path for grid and mesh results                                 |
 | `measure-grid`        | Use case `measureGrid`                                                    |

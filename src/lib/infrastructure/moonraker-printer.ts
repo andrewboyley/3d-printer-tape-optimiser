@@ -1,6 +1,7 @@
 /** @module {@link PrinterPort} over Moonraker's websocket JSON-RPC, reconnecting after a drop. */
 import type { NoticePort } from '../application/ports/notice-port.ts';
 import type {
+	BedSample,
 	ConnectionState,
 	GcodeOptions,
 	PrinterPort,
@@ -142,6 +143,24 @@ export class MoonrakerPrinter implements PrinterPort {
 				throw new Error(klippyMessage || klippyState);
 		}
 		throw new Error(`Klipper was not ready again after ${this.timings.restartMs / 1000} s`);
+	}
+
+	/**
+	 * Moonraker samples once a second and keeps `temperature_store_size` of them, 1200 by default
+	 * (moonraker/components/data_store.py). While Klipper is away it repeats the last values, and it
+	 * adds Klipper's new ones when it is ready again.
+	 */
+	async bedHistory(): Promise<BedSample[]> {
+		const store = (await this.request('server.temperature_store', {
+			include_monitors: false
+		})) as { heater_bed?: { temperatures?: unknown; targets?: unknown } };
+		const { temperatures, targets } = store.heater_bed ?? {};
+		if (!Array.isArray(temperatures) || !Array.isArray(targets)) return [];
+		if (temperatures.length !== targets.length) return [];
+		return temperatures.map((temperature, i) => ({
+			temperature: Number(temperature ?? NaN),
+			target: Number(targets[i] ?? NaN)
+		}));
 	}
 
 	async emergencyStop(): Promise<void> {

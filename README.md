@@ -173,7 +173,8 @@ the latest measurement is not recorded again. It never sends `SAVE_CONFIG`, and 
 restarts anything on its own.
 
 > [!WARNING]
-> After a successful measurement **the bed stays hot**, so that the next one can skip the soak. **Bed
+> After a successful measurement **the bed stays hot**. A bed that has already been at temperature
+> (also heated from elsewhere) is soaked only for what is left of the soak. **Bed
 > off** switches it off. Klipper's default idle timeout does too (after 10 minutes), but a custom
 > `[idle_timeout]` gcode in your config replaces that and may leave the heater on.
 

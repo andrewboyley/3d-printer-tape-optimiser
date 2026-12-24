@@ -38,4 +38,4 @@ All lengths are millimetres.
 | Capability           | What a build of the app can do; only the hosted one cannot reach a printer        |
 | Height exaggeration  | How many times taller than real the 3D view draws heights                         |
 | Preparation          | What has to happen before measuring: restart, heat and soak, home, level          |
-| Soaked               | The bed has stayed hot since a completed soak, so the next one can be skipped     |
+| Soaked               | The bed has been at its set temperature for the soak time, whoever heated it      |

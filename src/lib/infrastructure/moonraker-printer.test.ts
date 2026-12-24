@@ -268,3 +268,41 @@ describe('what the printer has', () => {
 		});
 	});
 });
+
+describe('the bed’s temperature history', () => {
+	const history = async (store: unknown) => {
+		replies['server.temperature_store'] = () => store;
+		await printer.connect(host);
+		return printer.bedHistory();
+	};
+
+	it('is read from Moonraker’s temperature store, without any G-code', async () => {
+		// docs/external_api/server.md, "Request Cached Temperature Data"
+		const samples = await history({
+			heater_bed: { temperatures: [21.05, 59.9], targets: [0, 60], powers: [0, 1] }
+		});
+		expect(samples).toEqual([
+			{ temperature: 21.05, target: 0 },
+			{ temperature: 59.9, target: 60 }
+		]);
+		expect(calls.at(-1)).toEqual({
+			method: 'server.temperature_store',
+			params: { include_monitors: false }
+		});
+		expect(calls.some((call) => call.method === 'printer.gcode.script')).toBe(false);
+	});
+
+	it.each([
+		['no bed sensor', { extruder: { temperatures: [1], targets: [0] } }],
+		['no targets', { heater_bed: { temperatures: [60] } }],
+		['lists of different lengths', { heater_bed: { temperatures: [60, 60], targets: [60] } }],
+		['nonsense', { heater_bed: { temperatures: 'hot', targets: 'on' } }]
+	])('is empty with %s', async (_, store) => {
+		expect(await history(store)).toEqual([]);
+	});
+
+	it('marks a missing reading as none at all', async () => {
+		const [sample] = await history({ heater_bed: { temperatures: [null], targets: [60] } });
+		expect(sample.temperature).toBeNaN();
+	});
+});

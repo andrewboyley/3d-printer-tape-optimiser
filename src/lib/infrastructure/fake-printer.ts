@@ -1,5 +1,6 @@
 /** @module Scriptable in-memory {@link PrinterPort}. */
 import type {
+	BedSample,
 	ConnectionState,
 	PrinterPort,
 	PrinterStatus,
@@ -87,6 +88,13 @@ export class FakePrinter implements PrinterPort {
 	update(change: PrinterStatus): void {
 		Object.assign(this.currentStatus, change);
 		for (const listener of this.statusListeners) listener();
+	}
+
+	/** What {@link bedHistory} answers. */
+	history: BedSample[] = [];
+
+	async bedHistory(): Promise<BedSample[]> {
+		return this.history;
 	}
 
 	async emergencyStop(): Promise<void> {

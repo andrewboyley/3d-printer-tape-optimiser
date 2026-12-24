@@ -331,7 +331,7 @@ describe('the soak', () => {
 		expect(printer.currentStatus.bedTarget).toBe(60);
 		await measureGrid(context, control());
 		expect(commands()).toEqual(['G1 Z10 F900']);
-		expect(progress[0]).toBe('Grid: starting · bed already soaked at 60 °C, no soak needed');
+		expect(progress[0]).toBe('Grid: starting · bed has been at 60 °C for 30 s, no soak needed');
 	});
 
 	it('is still good after a small dip and a shorter soak', async () => {
@@ -386,17 +386,6 @@ describe('the soak', () => {
 			if (message === 'Soaking… 10 s left') printer.update({ bedTemperature: 60 });
 		};
 		await measureGrid(context, control({ onProgress }));
-		expect(preparation(context).heat).toBe('soak');
-	});
-
-	it('is done in full after a failure, even if the heater could not be switched off', async () => {
-		const { context, printer, control } = setup();
-		const respond = printer.respond;
-		printer.respond = (script) => {
-			if (script.includes('PROBE') || script === 'M140 S0') throw new Error('boom');
-			return respond(script);
-		};
-		await expect(measureGrid(context, control())).rejects.toThrow('boom');
 		expect(preparation(context).heat).toBe('soak');
 	});
 
@@ -465,6 +454,114 @@ describe('probeKlipperMesh', () => {
 	it('needs a [bed_mesh] section', async () => {
 		const { context, printer, control } = setup();
 		await expect(probeKlipperMesh(context, control())).rejects.toThrow('[bed_mesh]');
+		expect(printer.sentScripts).toEqual([]);
+	});
+});
+
+/** `seconds` of Moonraker's temperature store, one sample a second. */
+const samples = (seconds: number, temperature = 60, target = 60) =>
+	Array.from({ length: seconds + 1 }, () => ({ temperature, target }));
+
+describe('a bed someone else heated', () => {
+	/** The app connects to a bed that is at 60 °C, with that temperature history. */
+	async function connectTo(history: ReturnType<typeof samples>) {
+		const harness = setup();
+		harness.printer.disconnect();
+		harness.printer.history = history;
+		harness.printer.update({ bedTarget: 60, bedTemperature: 60 });
+		await harness.printer.connect();
+		await harness.context.soak.settled();
+		return harness;
+	}
+
+	it('is not soaked again when it has been hot long enough', async () => {
+		const { context, control, commands, progress } = await connectTo(samples(720));
+		await measureGrid(context, control());
+		expect(commands()).toEqual(['G1 Z10 F900']);
+		expect(progress[0]).toContain('bed has been at 60 °C for 12 min, no soak needed');
+	});
+
+	// The soak is 30 s here.
+	it('is soaked only for the rest of the time', async () => {
+		const { context, control, commands, progress } = await connectTo(samples(10));
+		expect(preparation(context)).toMatchObject({ heat: 'soak', held: 10 });
+		await measureGrid(context, control());
+		expect(commands().slice(0, 3)).toEqual(['M190 S60', 'G4 P10000', 'G4 P10000']);
+		expect(commands().filter((script) => script.startsWith('G4'))).toHaveLength(2);
+		expect(progress).toContain('Soaking… 20 s left');
+	});
+
+	it.each([
+		['a dip below the margin', [...samples(720), ...samples(0, 56.9), ...samples(5)]],
+		['another target', [...samples(720, 70, 70), ...samples(5)]],
+		['a heater that was off', [...samples(720, 60, 0), ...samples(5)]],
+		['a sample without a reading', [...samples(720), ...samples(0, NaN), ...samples(5)]]
+	])('counts only the time since %s', async (_, history) => {
+		const { context } = await connectTo(history);
+		expect(preparation(context).held).toBe(5);
+	});
+
+	it('keeps the margin Klipper’s control needs: 3 °C', async () => {
+		const { context } = await connectTo([...samples(720, 57), ...samples(5)]);
+		expect(preparation(context).held).toBe(726);
+	});
+
+	it.each([
+		['no history', () => []],
+		[
+			'a history that cannot be read',
+			() => {
+				throw new Error('Method not found');
+			}
+		]
+	])('is soaked in full with %s', async (_, read) => {
+		const harness = setup();
+		harness.printer.disconnect();
+		harness.printer.bedHistory = async () => read();
+		harness.printer.update({ bedTarget: 60, bedTemperature: 60 });
+		await harness.printer.connect();
+		await harness.context.soak.settled();
+		expect(preparation(harness.context)).toMatchObject({ heat: 'soak', held: 0 });
+		harness.clock.advance(30_000);
+		expect(preparation(harness.context).heat).toBe('soaked');
+	});
+
+	it('forgets it at a Klipper restart, whatever the history said before', async () => {
+		const { context, printer } = await connectTo(samples(720));
+		printer.update({ klippyState: 'disconnected' });
+		printer.update({ klippyState: 'ready' });
+		expect(preparation(context)).toMatchObject({ heat: 'soak', held: 0 });
+	});
+
+	it('takes only what the history shows after a lost connection', async () => {
+		const { context, printer } = await connectTo(samples(720));
+		printer.disconnect();
+		printer.history = [...samples(720, 20, 0), ...samples(8)];
+		await printer.connect();
+		await context.soak.settled();
+		expect(preparation(context).held).toBe(8);
+	});
+
+	it('says what it skipped even when the history arrived after the question', async () => {
+		const harness = setup();
+		const { context, printer, control, progress, commands } = harness;
+		let answer = () => {};
+		printer.disconnect();
+		printer.bedHistory = () => new Promise((resolve) => (answer = () => resolve(samples(720))));
+		printer.update({ bedTarget: 60, bedTemperature: 60 });
+		await printer.connect();
+		const running = measureGrid(context, control());
+		answer();
+		await running;
+		expect(commands()).toEqual(['G1 Z10 F900']);
+		expect(progress.join()).toContain('bed has been at 60 °C for 12 min, no soak needed');
+	});
+
+	it('soaks no more than was confirmed when the bed cooled since', async () => {
+		const { context, printer, control } = await connectTo(samples(10));
+		const confirmed = control();
+		printer.update({ bedTemperature: 30 });
+		await expect(measureGrid(context, confirmed)).rejects.toThrow('soak the bed');
 		expect(printer.sentScripts).toEqual([]);
 	});
 });

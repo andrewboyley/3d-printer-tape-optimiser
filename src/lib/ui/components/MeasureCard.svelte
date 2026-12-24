@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { probeKlipperMesh } from '../../application/import-klipper-mesh.ts';
 	import { measureGrid } from '../../application/measure-grid.ts';
-	import type { CommandControl } from '../../application/prepare.ts';
+	import { preparation, type CommandControl } from '../../application/prepare.ts';
 	import type { AppContext } from '../../application/context.ts';
 	import { preparationQuestion } from '../view-model/confirmations.ts';
 	import { switchLosesData } from '../../domain/session/state.ts';
@@ -24,13 +24,14 @@
 	const { app } = useUi();
 	let box = $state<MeshInput>();
 	const { printerControl } = app.capabilities;
-	const estimate = $derived(gridEstimate(app.gridPoints, app.session.settings));
+	const estimate = $derived(gridEstimate(app.gridPoints, app.preparation));
 	/** One dialog for everything, including what the new measurement replaces. */
 	function start(
 		measurement: (context: AppContext, control: CommandControl) => Promise<void>,
 		action: string
 	) {
-		const confirmed = app.preparation;
+		// Asked afresh: the bed has been hot a little longer than at the last status.
+		const confirmed = app.call(preparation);
 		const replaces = switchLosesData(app.session, false)
 			? `${exampleSwitchQuestion(app.session, false)}\n\n`
 			: '';
@@ -58,8 +59,8 @@
 			close to the edges as the probe reaches. Set “Heat bed to” and “Soak” to your printing
 			temperature and use them every time: heights taken hot and cold cannot be compared. The app
 			restarts, heats, homes and levels as needed, after asking. The bed stays hot after measuring,
-			so that the next measurement can skip the soak; the lifted sheet cools meanwhile, so put it
-			back a few minutes before measuring.
+			so a measurement soaks only for what the bed has not already had; the lifted sheet cools
+			meanwhile, so put it back a few minutes before measuring.
 		{:else}
 			With the build plate on and nothing on the bed, probe a mesh over the full bed with your
 			printer. Check the values under Printer &amp; bed first: the mesh is in printer coordinates.
@@ -102,7 +103,7 @@
 					id="s_soak"
 					setting="soakSeconds"
 					label="Soak (s)"
-					hint="Seconds to wait after heating, so the plate settles before probing"
+					hint="Seconds the bed must have been at temperature before probing; time it already has counts"
 				/>
 			</div>
 			{#if app.session.settings.measureTemperature === 0}

@@ -59,11 +59,11 @@ test('from shutdown through one confirmation to a grid, then again without soaki
 	const release = printer.holdProbes();
 	await page.locator('#bGrid').click();
 	await expect(page.locator('#progress')).toContainText(
-		'bed already soaked at 60 °C, no soak needed'
+		/bed has been at 60 °C for \d+ s, no soak needed/
 	);
 	release();
 	await expect(rows(page)).toHaveCount(2);
-	expect(dialogs.at(-1)).toMatch(/already soaked at 60 °C/);
+	expect(dialogs.at(-1)).toMatch(/has been at 60 °C for \d+ s, no soak needed/);
 	expect(commands()).toEqual(['G1 Z10 F900']);
 
 	await page.locator('#bBedOffPrinter').click();
@@ -297,4 +297,30 @@ test('Stop while homing says the move runs on, and probes nothing', async ({ pag
 	release();
 	await expect(page.locator('#log')).toContainText('ERROR: Stopped by user');
 	expect(printer.probeCount).toBe(0);
+});
+
+test('a bed heated elsewhere is not soaked again, also after a reload', async ({
+	page,
+	printer,
+	dialogs
+}) => {
+	printer.heatElsewhere(60, 720);
+	await page.goto('/');
+	await connect(page, printer);
+	for (const [id, value] of [
+		['s_measTemp', '60'],
+		['s_soak', '300']
+	]) {
+		await page.locator(`#${id}`).fill(value);
+		await page.locator(`#${id}`).press('Tab');
+	}
+	await expect(page.locator('#gridInfo')).toContainText('bed already soaked');
+	await page.reload();
+	await expect(page.locator('#gridInfo')).toContainText('bed already soaked');
+	expect(printer.scripts).toEqual([]);
+
+	await page.locator('#bGrid').click();
+	await expect(rows(page)).toHaveCount(1);
+	expect(dialogs.at(-1)).toMatch(/has been at 60 °C for 12 min, no soak needed/);
+	expect(printer.scripts.filter((script) => /^(M190|G4)/.test(script))).toEqual([]);
 });
