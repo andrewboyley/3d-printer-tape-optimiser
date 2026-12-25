@@ -145,6 +145,10 @@ own network: a page opened over HTTPS may not connect to `ws://`.
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | ![Height maps before and after taping](docs/assets/before-after.png) | <img alt="The app on a phone" src="docs/assets/mobile.png" width="260"> |
 
+| 3D view                                                                           | Measured bed                                                   |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| ![The bed in 3D with the planned strips, heights exaggerated](docs/assets/3d.png) | ![Height map of the bed as measured](docs/assets/measured.png) |
+
 ## How it works: the logic
 
 ```mermaid

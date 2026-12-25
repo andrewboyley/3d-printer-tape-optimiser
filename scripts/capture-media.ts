@@ -55,6 +55,11 @@ try {
 	await shot('plan');
 
 	await top();
+	await page.getByRole('radio', { name: '3D' }).check();
+	await page.locator('#bed3d[data-ready]').waitFor();
+	await shot('3d');
+	await page.getByRole('radio', { name: '2D' }).check();
+
 	await clickMap(page, 100, 100);
 	if (!(await page.locator('#bSelPlaced').isVisible())) await page.locator('#bNext').click();
 	await shot('strip');
