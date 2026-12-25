@@ -32,8 +32,9 @@ const configured = (config: object = CONFIG) => {
 
 describe('connectPrinter', () => {
 	it('reads probe offset, limits, screws and thread from the config', async () => {
-		const { context } = configured();
+		const { context, printer } = configured();
 		await connectPrinter(context, ' printer.local ');
+		expect(printer.sentScripts).toEqual([]);
 		expect(context.store.state.settings).toMatchObject({
 			host: 'printer.local',
 			probeOffsetX: -40,
@@ -83,6 +84,25 @@ describe('connectPrinter', () => {
 		});
 		await importScrews(context);
 		expect(context.store.state.settings.screws).toHaveLength(2);
+	});
+
+	it('takes the bed size from axis limits that start below zero', async () => {
+		const { context, printer } = configured();
+		printer.update({ axisMinimum: [-5, -3, 0], axisMaximum: [235, 235, 250] });
+		await connectPrinter(context, 'p');
+		expect(context.store.state.settings).toMatchObject({
+			bedWidth: 240,
+			bedDepth: 238,
+			originX: -5,
+			originY: -3
+		});
+	});
+
+	it('stays connected and says so when the config cannot be read', async () => {
+		const { context, printer, log } = createHarness();
+		await connectPrinter(context, 'p');
+		expect(printer.connectionState).toBe('connected');
+		expect(log.join()).toContain('setup failed');
 	});
 
 	it('warns without a probe section and reports missing screws', async () => {

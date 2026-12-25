@@ -3,6 +3,7 @@ import { exampleMeshText } from '../domain/example-mesh.ts';
 import type { AppContext } from './context.ts';
 import { importMesh, missingAnswers, previewMesh, type MeshAnswers } from './import-mesh-text.ts';
 import { placeStrip } from './pieces.ts';
+import { updateSettings } from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
 
 const file = (matrix: number[][]) =>
@@ -67,6 +68,8 @@ describe('previewMesh', () => {
 
 	it('reuses the area of the last mesh only for the same size', async () => {
 		const { context } = createHarness();
+		// The area is in printer coordinates: the edges are not at 0.
+		updateSettings(context, { originX: -5, originY: 3 });
 		const area: MeshAnswers = { meshMin: [15, 20], meshMax: [205, 195] };
 		await importText(context, bilinear(5), area);
 		expect(previewMesh(context, bilinear(5)).defaultArea).toEqual(area);

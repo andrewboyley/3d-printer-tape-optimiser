@@ -367,6 +367,45 @@ describe('session figures', () => {
 		expect(referenceRow(tilted, withNewRow(toRows(screws.slice(1))))).toBe(-1);
 	});
 
+	it('says to raise the low side and lower the high side, and which way to turn', () => {
+		const points = [
+			[20, 20],
+			[200, 20],
+			[20, 200],
+			[200, 200]
+		] as [number, number][];
+		const screws = [
+			{ name: 'left', x: 20, y: 100 },
+			{ name: 'middle', x: 100, y: 100 },
+			{ name: 'right', x: 200, y: 100 }
+		];
+		const settings = { ...createSession().settings, screws };
+		// A bed that rises 0.001 mm per mm towards the right.
+		const tilted = {
+			...createSession(),
+			settings: { ...settings, threadPitch: 0.5, clockwiseRaises: true },
+			measurements: [
+				{
+					points,
+					columns: 2,
+					rows: 2,
+					x0: 20,
+					x1: 200,
+					y0: 20,
+					y1: 200,
+					heights: [0.02, 0.2, 0.02, 0.2],
+					takenAt: 0,
+					bedTemperature: 60
+				}
+			]
+		};
+		expect(screwTweaks(tilted)).toEqual([
+			expect.stringMatching(/^left: raise 0\.080 mm = clockwise .*58°/),
+			expect.stringMatching(/^middle ★/),
+			expect.stringMatching(/^right: lower 0\.100 mm = anticlockwise .*72°/)
+		]);
+	});
+
 	it('walks the step tracker', async () => {
 		const empty = progressOf(createSession(), { connected: false });
 		expect(empty.next).toBe('connect to the printer (top bar).');
@@ -454,6 +493,10 @@ describe('printer texts', () => {
 		});
 		expect(hot.badge).toBe('connected: ready · homed none · bed 60 → 60 °C');
 		expect(hot.heatWarning).toContain('below 40');
+		const warning = (bedTemperature: number) =>
+			printerSummary('connected', { klippyState: 'ready', bedTemperature }).heatWarning;
+		expect(warning(40)).toBe('');
+		expect(warning(41)).not.toBe('');
 	});
 });
 
@@ -469,6 +512,16 @@ describe('screw rows', () => {
 		const reach = { x0: 0, x1: 100, y0: 0, y1: 100 };
 		expect(needsRulerCheck({ name: 'a', x: '3', y: '50', probed: true }, reach)).toBe(true);
 		expect(needsRulerCheck({ name: 'a', x: '3', y: '50' }, reach)).toBe(false);
+	});
+
+	it.each([
+		['the far side', '97', '50', true],
+		['the front', '50', '3', true],
+		['the back', '50', '97', true],
+		['no edge', '50', '50', false]
+	])('near %s asks for a ruler check: %s, %s', (_, x, y, asked) => {
+		const reach = { x0: 0, x1: 100, y0: 0, y1: 100 };
+		expect(needsRulerCheck({ name: 'a', x, y, probed: true }, reach)).toBe(asked);
 	});
 });
 
