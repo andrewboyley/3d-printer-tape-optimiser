@@ -221,7 +221,10 @@ A measurement is not believed blindly:
   accepted when a session is opened, its saved parameters are preserved in exports but are not used
   for planning. Older versions may not recognise the marker and could use those saved parameters.
   When an older file does not identify the baseline and more than one distinct baseline matches,
-  the app does not guess: export a copy, check the tape and history, and start a new baseline.
+  the app does not guess: export a copy and check the tape and history. The next measurement starts
+  a new baseline and retires the old comparison without deleting it. If more tape is placed before
+  a retry, the old comparison is also retired so the extra tape cannot be attributed to it.
+  Original imported fit parameters are kept separately in exports even when a new fit is accepted.
 
 A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass
 these checks and mislead the fit, so measure the same way every time.

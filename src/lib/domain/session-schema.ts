@@ -44,8 +44,10 @@ export interface SessionFile {
 		added: number[];
 		baseline?: number;
 		after?: number;
+		retired?: boolean;
 	}[];
 	params?: { h: number; l: number; rms: number; n: number } | null;
+	originalParams?: { h: number; l: number; rms: number; n: number } | null;
 	/** True when params are retained for export but are not a currently accepted fit. */
 	paramsUntrusted?: boolean;
 	/** The line scan of the original planner and older versions. Not validated: never read. */
@@ -113,7 +115,8 @@ const isRound: Check = (value) =>
 	isIds(value.added) &&
 	(value.baseline === undefined ||
 		(isInteger(value.baseline) && (value.baseline as number) >= 0)) &&
-	(value.after === undefined || (isInteger(value.after) && (value.after as number) >= 0));
+	(value.after === undefined || (isInteger(value.after) && (value.after as number) >= 0)) &&
+	(value.retired === undefined || typeof value.retired === 'boolean');
 
 const isPlanStats = (value: unknown, pointCount: number | undefined): boolean =>
 	isObject(value) &&
@@ -147,6 +150,10 @@ export function assertSessionFile(
 	must(isArrayOf(file.planned, isPiece), 'planned pieces');
 	must(isArrayOf(file.rounds, isRound), 'rounds');
 	must(file.params == null || hasNumbers(file.params, 'h l rms n'), 'params');
+	must(
+		file.originalParams == null || hasNumbers(file.originalParams, 'h l rms n'),
+		'originalParams'
+	);
 	must(
 		file.paramsUntrusted === undefined || typeof file.paramsUntrusted === 'boolean',
 		'paramsUntrusted'

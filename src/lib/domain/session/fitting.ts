@@ -156,7 +156,10 @@ function judge(state: SessionState, rounds: readonly Round[]): JudgedFit {
  * model, so that one bad measurement cannot spoil the good ones.
  */
 export const judgeRounds = (state: SessionState): JudgedFit[] =>
-	state.rounds.map((round) => judgeAlone(state, round));
+	state.rounds.map((round) => {
+		const fit = judgeAlone(state, round);
+		return round.retired ? { ...fit, accepted: false } : fit;
+	});
 
 const sameNumbers = (a: readonly number[], b: readonly number[]) =>
 	a.length === b.length && a.every((value, i) => value === b[i]);
@@ -207,7 +210,7 @@ export function retryBaseline({ measurements }: SessionState, round: Round) {
  */
 export function owedMeasurement(state: SessionState): FittedModel | null {
 	const round = state.rounds.at(-1);
-	if (!round) return null;
+	if (!round || round.retired) return null;
 	const { model, accepted } = judgeAlone(state, round);
 	return accepted ? null : model;
 }

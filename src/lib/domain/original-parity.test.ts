@@ -147,6 +147,7 @@ describe('session', () => {
 			delete file.settings.tapeCost; // the original has no such setting
 			delete file.settings.pieceCost; // nor this
 			delete file.settings.halfWidth; // nor this
+			delete file.originalParams; // nor retained imported fit parameters
 			// nor these records of what the plan was made with
 			for (const key of ['inputs', 'basis', 'stuck']) delete file.planStats?.[key];
 			for (const piece of [...file.placed, ...file.planned]) delete piece.num; // nor numbers

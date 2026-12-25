@@ -38,6 +38,8 @@ export interface Round {
 	baseline?: number;
 	/** Index of the measurement that closed this comparison. */
 	after?: number;
+	/** A historical comparison no longer eligible for learning or retry. */
+	retired?: boolean;
 }
 
 /** Predicted effect of the current plan. */
@@ -64,6 +66,8 @@ export interface SessionState {
 	fitted: FittedModel | null;
 	/** Saved parameters retained for export, but not used when no current fit is accepted. */
 	savedFitted?: FittedModel | null;
+	/** Original imported parameters retained separately from later fits. */
+	originalFitted?: FittedModel | null;
 	planSummary: PlanSummary | null;
 	nextId: number;
 }

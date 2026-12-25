@@ -29,6 +29,10 @@ export function recordMeasurement(
 	let previous = state.measurements.at(-1);
 	let addedIds = state.placed.filter((piece) => piece.pending).map((piece) => piece.id);
 	const rejected = state.rounds.at(-1);
+	const retire =
+		!!rejected &&
+		!!owedMeasurement(state) &&
+		(addedIds.length > 0 || !retryBaseline(state, rejected));
 	let retry = false;
 	if (!addedIds.length && rejected && owedMeasurement(state)) {
 		const before = retryBaseline(state, rejected);
@@ -40,6 +44,12 @@ export function recordMeasurement(
 	}
 	const notices: string[] = [];
 	let { rounds } = state;
+	if (retire) {
+		rounds = [...rounds.slice(0, -1), { ...rejected!, retired: true }];
+		notices.push(
+			'Earlier comparison retained but retired; this measurement starts a new baseline.'
+		);
+	}
 	const last = state.measurements.at(-1);
 	if (previous && haveSamePoints(previous.points, measurement.points)) {
 		if (
