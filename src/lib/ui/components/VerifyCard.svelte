@@ -18,7 +18,8 @@
 			? 'Measure again the same way as before (step 1): the same grid, or a mesh of the same points.'
 			: 'Probe a mesh with the same settings and paste it (step 1).'}
 		The difference from the previous measurement is used to fit the tape model, then the plan is recomputed
-		from the new measurement. A result too far from your tape figures is not used. Do this after the first
+		from the new measurement. A change the marked tape does not explain is not used. Do this after the
+		first
 		{STRIPS_BEFORE_REMEASURE} strips too: a wrong first guess is corrected before you use more tape.
 	{/snippet}
 	<div id="fitInfo" class="scroll">
