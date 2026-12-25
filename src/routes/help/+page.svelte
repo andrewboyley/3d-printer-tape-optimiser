@@ -428,14 +428,17 @@
 			)}
 			<p>
 				All comparisons are fitted together, and a measurement is not believed blindly. The fit is
-				pulled towards your starting guesses: the noisier the measurements, the stronger the pull. A
-				comparison that on its own puts {@html m.h} outside 0.5 to 1.6 times your figure, or
-				{@html m.l} outside 0.5 to 2 times, is not used, and the app asks you to measure the whole bed
-				once more before adding tape. If your tape really is that different, change the starting guesses.
+				pulled towards your starting guesses: the noisier the measurements, the stronger the pull.
+				Each comparison must show a change that the tape model explains well enough; otherwise it is
+				kept but not used, and the app asks you to measure again before adding tape. Old saved
+				rounds are checked again on opening. The starting guesses and your recorded data are not
+				changed.
 			</p>
 			<p class="tip">
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can
-				still pass these checks, so measure the same way every time.
+				still pass these checks, as can misplaced tape. A fit is an estimate, not proof: measure the
+				same way every time and check the recorded positions. Some good measurements may be
+				rejected.
 			</p>
 		</section>
 

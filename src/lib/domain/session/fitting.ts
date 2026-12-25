@@ -17,16 +17,11 @@ import {
 	type Transition
 } from './state.ts';
 import type { Settings } from '../settings.ts';
-import type { Point, Rect, TapeModel } from '../types.ts';
+import type { Point, Rect } from '../types.ts';
 
-/**
- * How far a fit may be from the entered tape figures, as multiples of them, and how strongly it is
- * pulled towards them. Chosen by simulation: docs/research/fit-limits.md.
- */
-const HEIGHT_LIMITS = [0.5, 1.6] as const;
-const BRIDGING_LIMITS = [0.5, 2] as const;
-const HEIGHT_SPREAD = 0.25;
-const BRIDGING_SPREAD = 0.3;
+/** A weak prior steadies noisy measurements without treating the entered figures as limits. */
+const HEIGHT_SPREAD = 1;
+const BRIDGING_SPREAD = 0.7;
 const MAX_STRIPS_PER_PLAN = 25;
 
 /** Every setting {@link planRequest} reads. */
@@ -95,15 +90,6 @@ export function planDue(state: SessionState): boolean {
 	);
 }
 
-/**
- * @param settings - Holds the entered tape figures.
- * @returns The lowest and highest h and ℓ a measurement is believed to show.
- */
-const fitLimits = ({ tapeHeight, bridgingLength }: Settings) => ({
-	height: HEIGHT_LIMITS.map((factor) => factor * tapeHeight),
-	bridgingLength: BRIDGING_LIMITS.map((factor) => factor * bridgingLength)
-});
-
 /** A fit and whether it is believable. */
 export interface JudgedFit {
 	model: FittedModel;
@@ -140,18 +126,15 @@ function judge(state: SessionState, rounds: readonly Round[]): JudgedFit {
 		undefined,
 		prior
 	)!;
-	return { model, accepted: withinLimits(model, state.settings) };
-}
-
-/**
- * @param model - A tape model.
- * @param settings - Holds the entered tape figures.
- * @returns Whether it is close enough to them to be believed.
- */
-export function withinLimits({ height, bridgingLength }: TapeModel, settings: Settings): boolean {
-	const limits = fitLimits(settings);
-	const within = (value: number, [low, high]: number[]) => value >= low && value <= high;
-	return within(height, limits.height) && within(bridgingLength, limits.bridgingLength);
+	const total = rounds.reduce((sum, round) => {
+		const residual = planeResidual(round.points, round.rise, 'offset-and-tilt');
+		return sum + residual.reduce((s, value) => s + value * value, 0);
+	}, 0);
+	const error = model.rms ** 2 * model.sampleCount;
+	return {
+		model,
+		accepted: model.height >= 0.005 && model.height <= 1 && total > 1e-12 && error <= 0.3 * total
+	};
 }
 
 /**
@@ -210,8 +193,6 @@ export function rejectionOf(state: SessionState): Rejection | null {
 	const measured = owedMeasurement(state);
 	if (!measured) return null;
 	const same = repeated(state);
-	const { height, bridgingLength } = fitLimits(state.settings);
-	const [low, high] = height;
 	return {
 		action:
 			'Last measurement not used: ' +
@@ -219,37 +200,13 @@ export function rejectionOf(state: SessionState): Rejection | null {
 			'Seat the sheet, heat the bed as before and measure again before adding tape.',
 		reason: same
 			? 'Probe a new mesh: pasting the old one again does not count.'
-			: measured.height < low || measured.height > high
-				? `It suggests ${formatHeight(measured.height)} mm per layer; ${height.map(formatHeight).join(' to ')} mm was expected.`
-				: `It suggests a spread (ℓ) of ${measured.bridgingLength} mm; ${bridgingLength.join(' to ')} mm was expected.`
+			: 'The measured change does not match the recorded tape closely enough; bed movement or probe noise may be responsible.'
 	};
 }
 
-/** Two rejected heights this close, as a share of the larger, point at the tape and not a slip. */
-const SIMILAR = 0.25;
-
 /**
- * @param state - Session.
- * @returns Advice to change the tape figure when the last two rounds were both not believed and agree
- * on another height, else `''`.
- */
-export function thicknessHint(state: SessionState): string {
-	const [first, second] = state.rounds.slice(-2).map((round) => judgeAlone(state, round));
-	if (!second || first.accepted || second.accepted) return '';
-	const [a, b] = [first.model.height, second.model.height];
-	const [low, high] = fitLimits(state.settings).height;
-	const agree =
-		Math.min(a, b) > 0 &&
-		((a > high && b > high) || (a < low && b < low)) &&
-		Math.abs(a - b) <= SIMILAR * Math.max(a, b);
-	return agree
-		? `Twice in a row, your tape seems to be about ${formatHeight((a + b) / 2)} mm per layer. If so, change it under Tape settings, Advanced: starting guesses.`
-		: '';
-}
-
-/**
- * Fits the tape model to the believable rounds. Without any, the entered figures apply; if together
- * they are not believable, the previous model stays while it is.
+ * Fits the tape model to the believable rounds. If none are usable, or their combined fit is not
+ * believable, the entered figures apply.
  *
  * @param state - Session.
  * @returns The session with the new model.
@@ -261,17 +218,13 @@ export function refit(state: SessionState): Transition {
 	const usable = state.rounds.filter((_, i) => judged[i].accepted);
 	const notices: string[] = [];
 	const rejection = rejectionOf(state);
-	if (rejection)
-		notices.push(
-			[rejection.action, rejection.reason, thicknessHint(state)].filter(Boolean).join(' ')
-		);
+	if (rejection) notices.push([rejection.action, rejection.reason].join(' '));
 	if (!usable.length) return { state: { ...state, fitted: null }, notices };
 	const { model, accepted } = judge(state, usable);
 	if (!accepted) {
-		const kept = state.fitted && withinLimits(state.fitted, state.settings) ? state.fitted : null;
 		return {
-			state: { ...state, fitted: kept },
-			notices: [...notices, 'fit rejected; keeping previous parameters']
+			state: { ...state, fitted: null },
+			notices: [...notices, 'combined fit rejected; using starting guesses']
 		};
 	}
 	return {

@@ -4,7 +4,7 @@
 <script lang="ts">
 	import { updateSettings } from '../../application/session-files.ts';
 	import { formatHeight } from '../../domain/format.ts';
-	import { rejectionOf, thicknessHint } from '../../domain/session/fitting.ts';
+	import { rejectionOf } from '../../domain/session/fitting.ts';
 	import { tapeModelOf } from '../../domain/session/state.ts';
 	import { screwTweaks, tapeMetres, tiltAssumed, tiltLeftOut } from '../view-model/reports.ts';
 	import { tapeSummary } from '../view-model/summaries.ts';
@@ -28,7 +28,6 @@
 	const metres = $derived(tapeMetres(session));
 	const tilt = $derived(tiltAssumed(session));
 	const rejection = $derived(rejectionOf(session));
-	const hint = $derived(thicknessHint(session));
 	const summary = $derived(session.measurements.length ? session.planSummary : null);
 </script>
 
@@ -60,12 +59,16 @@
 			</span>
 		{/if}
 	</div>
+	{#if session.fitted}
+		<div class="muted">
+			A fit is an estimate; bed movement or misplaced tape can still mislead it.
+		</div>
+	{/if}
 	<div id="fitRejected" role="status">
 		{#if rejection}
 			<div class="warn">{rejection.action}</div>
 			<div>{rejection.reason}</div>
 		{/if}
-		{#if hint}<div>{hint}</div>{/if}
 	</div>
 	<div id="planStatus" role="status">
 		{#if app.plan.state === 'failed'}
@@ -139,14 +142,14 @@
 				id="s_h"
 				setting="tapeHeight"
 				label="Tape thickness (mm)"
-				hint="Thickness of one layer in mm; measurements far from it are not believed"
+				hint="Starting guess for the rise from one layer in mm; measurements can change the fitted model"
 				step={0.005}
 			/><br />
 			<NumberSetting
 				id="s_l"
 				setting="bridgingLength"
 				label="Sheet bridging ℓ (mm)"
-				hint="How far the plate spreads a step in mm; measurements far from it are not believed"
+				hint="Starting guess for how far the plate spreads a step in mm; measurements can change the fitted model"
 				step={1}
 			/>
 		</details>

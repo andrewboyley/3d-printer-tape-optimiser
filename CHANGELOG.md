@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Learn from validation measurements even when the tape differs from the starting guesses, and
+  reconsider saved rejected rounds on opening. Poorly explained changes are still excluded; a fitted
+  model remains an estimate and may be misled by bed movement or misplaced tape.
+
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
