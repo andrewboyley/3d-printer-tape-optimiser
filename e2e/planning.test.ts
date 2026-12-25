@@ -7,7 +7,8 @@ import {
 	importText,
 	openDetails,
 	placeNext,
-	readExample
+	readExample,
+	sessionCard
 } from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
@@ -120,6 +121,24 @@ test('the measured map has no tape, and selecting a strip shows it in the tape v
 		await select();
 		await expect(view(page, 'Tape')).toBeChecked();
 	}
+
+	// Picking the strip that is selected already shows it, rather than clearing the selection.
+	const first = page.locator('#plannedList .piece').first();
+	await first.click();
+	await view(page, 'Measured now').check();
+	await first.click();
+	await expect(view(page, 'Tape')).toBeChecked();
+});
+
+test('clearing the bed goes back to "Measured now", also with nothing on it', async ({ page }) => {
+	await page.goto('/');
+	await view(page, 'Tape').check();
+	await onlyPlaced(page).check();
+	await openDetails(sessionCard(page));
+	await page.getByRole('button', { name: 'Reset everything…' }).click();
+	await expect(view(page, 'Measured now')).toBeChecked();
+	await view(page, 'Tape').check();
+	await expect(onlyPlaced(page)).not.toBeChecked();
 });
 
 test('only placed tape shows the placed strips and any selected planned one', async ({ page }) => {

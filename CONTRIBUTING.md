@@ -24,9 +24,9 @@ hook runs commitlint. Keep commits small and focused.
 Write the failing test first. Tests belong at these seams and nowhere else:
 
 1. Application use cases, through ports with fakes.
-2. The domain planner and fit, including parity with the original planner.
+2. The domain's public functions, including planner and fit parity with the original planner.
 3. The session file codec, schema and migrations.
-4. The Moonraker adapter against a fake websocket server.
+4. Adapters against their port contract; the Moonraker one against a fake websocket server.
 5. The built app in a browser, with the fake Moonraker.
 6. View-model functions, for rules a user can see, such as strip numbers and next-step advice. Not
    for layout internals or exact wording.

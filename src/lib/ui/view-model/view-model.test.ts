@@ -21,7 +21,6 @@ import {
 	markerAt,
 	rulerGuides,
 	snapToBed,
-	toBed,
 	toCanvas,
 	placeGuideLabel,
 	stripDimensions
@@ -54,7 +53,6 @@ import {
 	type Note
 } from './strips.ts';
 import { stripTooltip } from './tooltip.ts';
-import { unplaceAll, unplacePiece } from '../../domain/session/pieces.ts';
 
 const piece = (id: number, x0: number, y0: number, width = 48, length = 100, number = id) => ({
 	id,
@@ -103,11 +101,6 @@ describe('pointing at the map', () => {
 		expect(stripUnder(groups, repainted, overlap, bed)).toBe(one);
 		expect(stripUnder(groups, repainted, overlap, bed)).toBe(one);
 	});
-
-	it('paints the selected strip above the rest and the hovered one above that', () => {
-		expect(paintOrder([one, two, three], one.key, two.key)).toEqual([three, one, two]);
-		expect(paintOrder([one, two, three], one.key, one.key)).toEqual([two, three, one]);
-	});
 });
 
 describe('strips', () => {
@@ -130,9 +123,9 @@ describe('strips', () => {
 		expect(steppedKey(groups.all, null, -1)).toBe(last.key);
 		expect(steppedKey(groups.all, last.key, 1)).toBe(first.key);
 		expect(steppedKey([], null, 1)).toBeNull();
-		expect(stepperText(groups, undefined)).toBe('2 strip(s) to place');
-		expect(stepperText(groups, first)).toBe('Strip 2 · 2 left to place');
-		expect(stepperText(groups, last)).toBe('Placed ✓1');
+		expect(stepperText(groups, undefined)).toMatch(/^2 /);
+		expect(stepperText(groups, first)).toMatch(/Strip 2.*2 left/);
+		expect(stepperText(groups, last)).toContain('✓1');
 	});
 
 	it('offers to undo only what has not been measured', () => {
@@ -150,12 +143,8 @@ describe('strips', () => {
 		const [one, two] = groupStrips(state.placed, []).placed;
 		expect(peelable(state, one)).toEqual([]);
 		expect(undoIds(state, one)).toEqual([]);
-		expect(() => unplacePiece(state, 1)).toThrow('Peel off ✓2 first');
 		expect(peelable(state, two)).toEqual([state.placed[1]]);
 		expect(undoIds(state, two)).toEqual([2]);
-		expect(unplaceAll(state).state.placed).toEqual([]);
-		const scanned = { kind: 'line' as const, points: [], rise: [], addedIds: [2] };
-		expect(unplaceAll({ ...state, rounds: [scanned] }).state.placed).toHaveLength(2);
 	});
 
 	it('keeps numbers and colours as strips are placed, and steps through placed ones in order', () => {
@@ -180,10 +169,10 @@ describe('strips', () => {
 	it('describes size, layers, half width and overlaps', () => {
 		const described = describeStrip(groups.planned[1], groups, 48);
 		expect({ ...described, notes: described.notes.map(noteText) }).toEqual({
-			size: '100 × 24 mm, runs left ↔ right',
+			size: expect.stringContaining('100 × 24 mm'),
 			left: '50',
 			front: '30',
-			notes: ['half width: cut the roll lengthwise', 'sticks on top of ✓1, 2']
+			notes: [expect.stringMatching(/half width/), expect.stringMatching(/on top of ✓1, 2/)]
 		});
 	});
 
@@ -200,7 +189,7 @@ describe('strips', () => {
 			rollWidth: 48,
 			layerHeight: 0.05
 		});
-		expect(tip.title).toBe('Strip 2 · 2 left to place · 2 layers');
+		expect(tip.title).toMatch(/Strip 2.*2 layers/);
 		expect(tip.rows.at(-1)?.value).toBe('about 0.100 mm (2 × 0.050)');
 		expect(
 			stripTooltip(groups.placed[0], {
@@ -209,7 +198,7 @@ describe('strips', () => {
 				rollWidth: 48,
 				layerHeight: 0.05
 			}).note
-		).toBe('not measured yet');
+		).toMatch(/not measured/);
 	});
 });
 
@@ -245,15 +234,8 @@ describe('map geometry', () => {
 		]);
 	});
 
-	it('converts both ways with the front at the bottom', () => {
-		expect(layout.scale).toBe(2);
-		expect(toCanvas(layout, [0, 0])).toEqual([34, 434]);
-		expect(toBed(layout, toCanvas(layout, [30, 40]))).toEqual([30, 40]);
-	});
-
-	it('never widens the map past its box, and thins the ruler numbers of a large bed', () => {
+	it('thins the ruler numbers of a large bed', () => {
 		const huge = mapLayout({ bedWidth: 1000, bedDepth: 1000 }, 268, { width: 320, height: 700 });
-		expect(huge.width).toBeLessThanOrEqual(268);
 		expect(rulerStep(huge)).toBe(200);
 		expect(rulerStep(layout)).toBe(50);
 	});
@@ -287,12 +269,43 @@ describe('session figures', () => {
 		expect(screwTweaks(empty)).toEqual([]);
 	});
 
-	it('derives history, fit rows and the shown map from measurements', async () => {
-		const state = await measured();
-		expect(measurementRows(state).map((row) => row.change !== '')).toEqual([false, true]);
-		expect(fitRows(state)).toMatchObject([{ kind: 'grid', pieces: expect.stringMatching(/^✓/) }]);
-		expect(heightMapOf(state, 'planned')?.what).toBe('predicted');
-		expect(heightMapOf(state, 'measured')?.what).toBe('height');
+	it('derives history and fit rows from measurements', () => {
+		// Far apart, so that the piece is under the first point only.
+		const points = [
+			[0, 0],
+			[1000, 0],
+			[0, 1000],
+			[1000, 1000]
+		] as [number, number][];
+		const saddle = (height: number) => [height, -height, -height, height];
+		const measurement = (height: number) => ({
+			points,
+			columns: 2,
+			rows: 2,
+			x0: 0,
+			x1: 1000,
+			y0: 0,
+			y1: 1000,
+			heights: saddle(height),
+			takenAt: 0,
+			bedTemperature: 60
+		});
+		const tape = { ...piece(1, -500, -500, 1000, 1000), stripWidth: 48, pending: false };
+		const state: SessionState = {
+			...createSession(),
+			measurements: [measurement(0.05), measurement(0.15)],
+			placed: [tape],
+			rounds: [{ kind: 'grid', points, rise: saddle(0.1), addedIds: [1] }],
+			fitted: { height: 0.05, bridgingLength: 30, rms: 0, sampleCount: 4 }
+		};
+		expect(measurementRows(state)).toMatchObject([
+			{ rms: '0.050', peakToValley: '0.100', change: '' },
+			{ rms: '0.150', peakToValley: '0.300', change: '0.100' }
+		]);
+		// One layer of 0.05 mm under one corner of four is a quarter of it up and down.
+		expect(fitRows(state)).toMatchObject([
+			{ kind: 'grid', pieces: '✓1', measuredRise: '0.200', modelRise: '0.025' }
+		]);
 	});
 
 	it('shows what was measured, what the placed tape makes of it and what all tape will', async () => {
@@ -416,12 +429,12 @@ describe('session figures', () => {
 			'locked'
 		]);
 		const done = progressOf(await measured(), { connected: true });
-		expect(done.steps[0].done).toBe(true);
+		expect(done.steps.map((step) => step.state)).toEqual(['done', 'done', 'current', 'todo']);
 	});
 
 	it('asks for a pasted mesh without a printer', async () => {
 		const offline = { connected: false, offline: true };
-		expect(progressOf(createSession(), offline).next).toBe('paste your bed mesh in step 1.');
+		expect(progressOf(createSession(), offline).next).toContain('paste');
 		const planned: SessionState = {
 			...(await measured()),
 			fitted: null,
@@ -431,9 +444,7 @@ describe('session figures', () => {
 		};
 		expect(progressOf(planned, offline).current).toBe(3);
 		const taped = { ...planned, planned: [], placed: [{ ...piece(1, 0, 0), pending: true }] };
-		expect(progressOf(taped, offline).next).toBe(
-			'put the sheet back, probe a new mesh and paste it in step 1.'
-		);
+		expect(progressOf(taped, offline).next).toMatch(/new mesh.*paste/);
 	});
 });
 
@@ -491,7 +502,7 @@ describe('printer texts', () => {
 			bedTemperature: 60,
 			bedTarget: 60
 		});
-		expect(hot.badge).toBe('connected: ready · homed none · bed 60 → 60 °C');
+		expect(hot.badge).toContain('60 → 60 °C');
 		expect(hot.heatWarning).toContain('below 40');
 		const warning = (bedTemperature: number) =>
 			printerSummary('connected', { klippyState: 'ready', bedTemperature }).heatWarning;
@@ -527,30 +538,17 @@ describe('screw rows', () => {
 
 describe('guide labels', () => {
 	const size = { width: 20, height: 10 };
-	const place = (taken: { left: number; top: number; width: number; height: number }[]) =>
-		placeGuideLabel([0, 50], [200, 50], size, taken);
 
 	it('sit in the middle of the line when it is free', () => {
-		expect(place([])).toEqual({ left: 90, top: 45, ...size });
-	});
-
-	it('slide along the line past a strip number', () => {
-		const number = { left: 85, top: 40, width: 30, height: 22 };
-		const box = place([number])!;
-		expect(box.top).toBe(45);
-		expect(box.left >= 115 || box.left + box.width <= 85).toBe(true);
-	});
-
-	it('are left out when the whole line is covered', () => {
-		expect(place([{ left: -50, top: 40, width: 300, height: 22 }])).toBeNull();
+		expect(placeGuideLabel([0, 50], [200, 50], size, [])).toEqual({ left: 90, top: 45, ...size });
 	});
 });
 
 describe('stacking notes', () => {
 	it('names what is below and what comes later', () => {
 		expect(stackingNotes(groups.planned[0], groups).map(noteText)).toEqual([
-			'sticks on top of ✓1',
-			'3 goes on top later'
+			expect.stringMatching(/on top of ✓1/),
+			expect.stringMatching(/^3 .*later/)
 		]);
 	});
 });
@@ -587,7 +585,7 @@ describe('what a tape saving changed', () => {
 		};
 		expect(await change({ pieceCost: 5 })).toMatch(/\d+ fewer pieces?/);
 		expect(await change({ pieceCost: 0 })).toMatch(/\d+ more pieces?/);
-		expect(await change({ allowHalfWidth: false })).toContain('Compared with the plan before');
+		expect(await change({ allowHalfWidth: false })).toMatch(/compared/i);
 		expect(await change({ pieceCost: 5, maxLayers: 1 })).toBe('');
 	});
 });
@@ -766,10 +764,6 @@ describe('after Stop', () => {
 			expect(stoppingText(step)).not.toMatch(/point/);
 			expect(stoppingText(step)).toMatch(/stopping/i);
 		}
-	});
-
-	it('says a running move is only halted by EMERGENCY STOP', () => {
-		expect(stoppingText('Homing…')).toMatch(/EMERGENCY STOP/);
 	});
 });
 

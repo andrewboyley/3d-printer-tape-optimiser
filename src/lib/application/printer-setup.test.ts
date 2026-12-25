@@ -114,20 +114,16 @@ describe('connectPrinter', () => {
 });
 
 describe('machine actions', () => {
-	it('sends the original commands', async () => {
+	it.each([
+		['homes', homeAll, 'G28'],
+		['parks for taping', parkForTaping, 'G90\nG1 Z60 F900\nG1 X117.5 Y223 F6000'],
+		['keeps the motors on', keepMotorsOn, 'SET_IDLE_TIMEOUT TIMEOUT=3600'],
+		['ends the session', endTapingSession, 'M140 S0\nSET_IDLE_TIMEOUT TIMEOUT=600'],
+		['goes to the edge check', moveToEdgeCheck, 'G90\nG1 Z10 F900\nG1 X60 Y60 F6000']
+	])('%s with the original commands', async (_, command, script) => {
 		const { context, printer } = createHarness();
-		await homeAll(context);
-		await parkForTaping(context);
-		await keepMotorsOn(context);
-		await endTapingSession(context);
-		await moveToEdgeCheck(context);
-		expect(printer.sentScripts).toEqual([
-			'G28',
-			'G90\nG1 Z60 F900\nG1 X117.5 Y223 F6000',
-			'SET_IDLE_TIMEOUT TIMEOUT=3600',
-			'M140 S0\nSET_IDLE_TIMEOUT TIMEOUT=600',
-			'G90\nG1 Z10 F900\nG1 X60 Y60 F6000'
-		]);
+		await command(context);
+		expect(printer.sentScripts).toEqual([script]);
 	});
 
 	it('applies the ruler check and needs both distances', () => {

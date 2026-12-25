@@ -1,7 +1,7 @@
 import { connect, connectAndHome } from './support/app.ts';
 import { expect, test } from './support/test.ts';
 
-test('disconnected: commands are disabled and say why', async ({ page }) => {
+test('disconnected: commands are disabled and say why', async ({ page, dialogs }) => {
 	await page.goto('/');
 	const commands = 'Home Park Grid Mesh EdgeGo ScrewsKlipper Connect';
 	for (const name of commands.split(' ')) await expect(page.locator(`#b${name}`)).toBeDisabled();
@@ -14,6 +14,8 @@ test('disconnected: commands are disabled and say why', async ({ page }) => {
 	await page.locator('#bEstop').click();
 	await expect(page.locator('#log')).toContainText('EMERGENCY STOP not sent');
 	await expect(page.locator('#logBox')).toHaveAttribute('open');
+	// Logged only: an alert would be in the way of pressing stop again.
+	expect(dialogs).toEqual([]);
 });
 
 test('homing and print state decide what can be done', async ({ page, printer, dialogs }) => {

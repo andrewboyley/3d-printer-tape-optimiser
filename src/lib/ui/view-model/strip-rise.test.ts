@@ -3,6 +3,7 @@ import { stripProfile, stripShare } from './strip-rise.ts';
 
 describe('stripShare', () => {
 	it('is far below full height in the middle of a narrow strip', () => {
+		// 1 − e^−t cos t with t = 12 / (√2 · 30), the half width in decay lengths.
 		expect(stripShare(0, 24, 30)).toBeCloseTo(0.2763, 4);
 	});
 

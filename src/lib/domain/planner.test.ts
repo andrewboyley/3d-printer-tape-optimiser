@@ -120,7 +120,8 @@ describe('closed loop', () => {
 		const second = planStrips(BED_POINTS, afterFirst, first.strips, { ...OPTIONS, ...fitted });
 		const afterSecond = stickOn(afterFirst, second.strips);
 		expect(rms(afterFirst)).toBeLessThan(0.7 * rms(bare));
-		expect(rms(afterSecond)).toBeLessThanOrEqual(rms(afterFirst) + 1e-4);
+		expect(second.strips.length).toBeGreaterThan(0);
+		expect(rms(afterSecond)).toBeLessThan(rms(afterFirst));
 	});
 
 	it('has nothing to fit without a round', () => {

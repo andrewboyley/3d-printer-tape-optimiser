@@ -1,15 +1,10 @@
 import type { Page } from '@playwright/test';
-import { bedCard, connect, importText, onMap, openDetails } from './support/app.ts';
+import { connect, importText, onMap } from './support/app.ts';
 import { OVERLAPPING } from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
 const overflow = (page: Page) =>
 	page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const canvasRatio = (page: Page) =>
-	page
-		.locator('#bed')
-		.evaluate((bed: HTMLCanvasElement) => [bed.width, parseFloat(bed.style.width)]);
-
 test('an empty map says what to do, and the legend explains the symbols', async ({
 	page,
 	printer
@@ -41,21 +36,6 @@ test('help opens and closes with Escape', async ({ page }) => {
 	await page.keyboard.press('Escape');
 	await expect(help).not.toHaveAttribute('open');
 });
-
-for (const deviceScaleFactor of [1, 2])
-	test.describe(`800 px wide at ${deviceScaleFactor}×`, () => {
-		test.use({ viewport: { width: 800, height: 1000 }, deviceScaleFactor });
-
-		test('nothing overflows and the map is sharp', async ({ page }) => {
-			await page.goto('/');
-			await importText(page, OVERLAPPING);
-			await openDetails(bedCard(page));
-			await expect(page.locator('#stepper')).toBeVisible();
-			expect(await overflow(page)).toBe(0);
-			const [pixels, width] = await canvasRatio(page);
-			expect(pixels).toBe(Math.round(width * deviceScaleFactor));
-		});
-	});
 
 test.describe('phone', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

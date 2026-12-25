@@ -369,8 +369,7 @@ describe('preparing a measurement', () => {
 		await expect(parkForTaping(context)).rejects.toThrow('no longer homed');
 		expect(printer.sentScripts).toEqual([]);
 		await parkForTaping(context, control());
-		expect(printer.sentScripts[0]).toBe('G28');
-		expect(printer.sentScripts).toHaveLength(2);
+		expect(printer.sentScripts).toEqual(['G28', 'G90\nG1 Z60 F900\nG1 X117.5 Y223 F6000']);
 	});
 });
 

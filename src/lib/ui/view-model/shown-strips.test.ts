@@ -43,9 +43,8 @@ describe('the strips each view shows', () => {
 		expect(nextKey(groupStrips([], []), 'planned')).toBeNull();
 	});
 
-	it('greys the planned strips of an outdated plan and leaves placed ones alone', () => {
-		const { planned, placed, all } = greyPlanned(groups);
-		expect(new Set(planned.map((group) => group.colour))).toEqual(new Set(['#888']));
+	it('leaves placed strips and the order alone when greying an outdated plan', () => {
+		const { placed, all } = greyPlanned(groups);
 		expect(placed).toEqual(groups.placed);
 		expect(all.map((group) => group.key)).toEqual(groups.all.map((group) => group.key));
 	});

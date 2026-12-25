@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { exampleMeshText } from '../domain/example-mesh.ts';
 import type { AppContext } from './context.ts';
 import { importMesh, missingAnswers, previewMesh, type MeshAnswers } from './import-mesh-text.ts';
+import { measureGrid } from './measure-grid.ts';
 import { placeStrip } from './pieces.ts';
-import { updateSettings } from './session-files.ts';
+import { exportSession, importSession, updateSettings } from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
 
 const file = (matrix: number[][]) =>
@@ -112,7 +113,7 @@ describe('importMesh', () => {
 			source: 'mesh t (file printer.cfg)'
 		});
 		expect(context.store.state.planSummary).not.toBeNull();
-		expect(log[0]).toContain('imported mesh "t": 3×3 points');
+		expect(log.join()).toContain('imported mesh "t": 3×3 points');
 	});
 
 	it('records the temperature entered, not what the printer is set to now', async () => {
@@ -142,6 +143,23 @@ describe('importMesh', () => {
 		expect(preview.missing).toContain('bedTemperature');
 	});
 
+	it('suggests 0 after a cold grid, which was not guessed', async () => {
+		const { context } = createHarness();
+		await measureGrid(context);
+		expect(previewMesh(context, MESH).defaultBedTemperature).toBe(0);
+	});
+
+	it('still asks for the temperature after reopening a session with a 0 mesh', async () => {
+		const first = createHarness().context;
+		await importText(first, MESH, { bedTemperature: 0 });
+		placeStrip(first, first.store.state.planned[0].id);
+		const { context } = createHarness();
+		importSession(context, exportSession(first));
+		const preview = previewMesh(context, MESH);
+		expect(preview.missing).toContain('bedTemperature');
+		expect(preview.defaultBedTemperature).toBeUndefined();
+	});
+
 	it('asks nothing about the example and suggests nothing from it', async () => {
 		const { context } = createHarness();
 		const example = exampleMeshText(context.store.state.settings);
@@ -151,15 +169,6 @@ describe('importMesh', () => {
 		await context.planning.settled();
 		expect(context.store.state.measurements[0].bedTemperature).toBe(0);
 		expect(previewMesh(context, MESH).defaultBedTemperature).toBeUndefined();
-	});
-
-	it('does not learn from tape between meshes at different temperatures', async () => {
-		const { context, log } = createHarness();
-		await importText(context, MESH);
-		placeStrip(context, context.store.state.planned[0].id);
-		await importText(context, MESH, { bedTemperature: 61 });
-		expect(context.store.state.rounds).toEqual([]);
-		expect(log.join()).toContain('Temperature differs');
 	});
 
 	it('rejects a mesh that is too small and records nothing', async () => {

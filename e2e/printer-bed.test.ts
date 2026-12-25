@@ -159,9 +159,15 @@ test('screws and thread are read from Klipper', async ({ page, printer }) => {
 });
 
 test('screw turns follow the clockwise setting', async ({ page, printer }) => {
+	// A bed that rises 0.001 mm per mm towards the right.
+	printer.surface = (x) => x / 1000;
 	await connectAndHome(page, printer);
 	await openDetails(bedCard(page));
-	await addScrews(page, THREE);
+	await addScrews(page, [
+		['left', 30, 30],
+		['right', 200, 30],
+		['middle', 100, 200]
+	]);
 	await measureGrid(page);
 	await openDetails(page.locator('#step2 details.sub:has(#s_W)'));
 	await expect(page.locator('#s_tilt')).toBeChecked();
@@ -169,14 +175,13 @@ test('screw turns follow the clockwise setting', async ({ page, printer }) => {
 
 	const turns = page.locator('#screws div');
 	await expect(turns).toHaveCount(3);
-	const before = await turns.allTextContents();
-	const flipped = before.map((line) =>
-		line.replace(/(anti)?clockwise/, (word) =>
-			word === 'clockwise' ? 'anticlockwise' : 'clockwise'
-		)
-	);
+	// The usual M3 screw: 0.5 mm per turn.
+	const lines = (left: string, right: string) => [
+		new RegExp(`left: raise 0\\.070 mm = ${left} from above, 50°`),
+		new RegExp(`right: lower 0\\.100 mm = ${right} from above, 72°`),
+		/middle ★/
+	];
+	await expect(turns).toHaveText(lines('clockwise', 'anticlockwise'));
 	await page.locator('#cwDir').selectOption('0');
-	await expect(turns).toHaveText(flipped);
-	await page.locator('#cwDir').selectOption('1');
-	await expect(turns).toHaveText(before);
+	await expect(turns).toHaveText(lines('anticlockwise', 'clockwise'));
 });

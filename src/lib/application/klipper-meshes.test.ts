@@ -117,7 +117,7 @@ describe('the choices', () => {
 	it.each([
 		['not an object', 'junk'],
 		['nothing', null],
-		['no points', profile(undefined, {}) && { mesh_params: profile().mesh_params }],
+		['no points', { mesh_params: profile().mesh_params }],
 		['no parameters', { points: POINTS }],
 		[
 			'rows of unequal length',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LocalStorageAdapter, SESSION_KEY, UNREADABLE_KEY } from './local-storage-adapter.ts';
+import { LocalStorageAdapter } from './local-storage-adapter.ts';
 
 const stubStorage = () => {
 	const items = new Map<string, string>();
@@ -16,7 +16,7 @@ describe('LocalStorageAdapter', () => {
 		const adapter = new LocalStorageAdapter(storage);
 		expect(adapter.read()).toBeNull();
 		adapter.write('{}');
-		expect(storage.items.get(SESSION_KEY)).toBe('{}');
+		expect(storage.items.get('tapeSession')).toBe('{}');
 		expect(adapter.read()).toBe('{}');
 	});
 
@@ -25,7 +25,7 @@ describe('LocalStorageAdapter', () => {
 		const adapter = new LocalStorageAdapter(storage);
 		adapter.write('old');
 		adapter.preserveUnreadable('broken');
-		expect(storage.items.get(UNREADABLE_KEY)).toBe('broken');
+		expect(storage.items.get('tapeSession.unreadable')).toBe('broken');
 		expect(adapter.read()).toBe('old');
 	});
 });
