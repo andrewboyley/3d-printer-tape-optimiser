@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The flat map writes the selected strip's two side lengths on lines beside it.
 - **Measure grid** restarts the firmware, heats and soaks, homes and levels the gantry as needed,
   after one confirmation that lists what will happen.
 - **Restart firmware** on the Printer card when Klipper is shut down or in error, with its message.

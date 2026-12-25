@@ -25,10 +25,37 @@ export const CROSSED_GUIDE = sessionFile({
 	planned: [piece(1, 40, 60, 100, 48), piece(2, 180, 60, 48, 48)]
 });
 
-function sessionFile(pieces: { placed: object[]; planned: object[] }): string {
+/** A screw right where the first strip's length would be written. */
+export const DIMENSION_SCREW = { name: 'Screw 1', x: 27, y: 36 };
+
+/** Short and long strips in both directions, in a corner and against the back and right edges. */
+export const DIMENSION_STRIPS = sessionFile(
+	{
+		placed: [],
+		planned: [
+			piece(1, 3, 3, 48, 24),
+			piece(2, 100, 100, 24, 48),
+			piece(3, 15, 187, 220, 48),
+			piece(4, 187, 0, 48, 180),
+			// Its number sits where the back length of strip 2 goes.
+			piece(5, 88, 133, 48, 48),
+			// So small that its two lengths compete for room on a narrow map.
+			piece(6, 40, 100, 24, 24)
+		]
+	},
+	[DIMENSION_SCREW]
+);
+
+/** The number of strip 2 sits where the line beside strip 1 runs. */
+export const CROSSED_DIMENSION = sessionFile({
+	placed: [],
+	planned: [piece(1, 60, 60, 48, 100), piece(2, 87, 82, 48, 24)]
+});
+
+function sessionFile(pieces: { placed: object[]; planned: object[] }, screws?: object[]): string {
 	const points = AT.flatMap((y) => AT.map((x) => [x, y]));
 	return JSON.stringify({
-		settings: { BW: 235, BD: 235, geomSet: true },
+		settings: { BW: 235, BD: 235, geomSet: true, screws },
 		grids: [
 			{
 				t: 0,
@@ -44,7 +71,7 @@ function sessionFile(pieces: { placed: object[]; planned: object[] }): string {
 			}
 		],
 		rounds: [],
-		nextId: 5,
+		nextId: 7,
 		...pieces
 	});
 }

@@ -249,8 +249,9 @@
 				The bed map shows <b>Measured now</b>, the heights as last probed, without any tape, or
 				<b>Tape</b>, the strips over the prediction once the whole plan is on.
 				<b>Only placed tape</b> there leaves out the strips still to stick on and shows what the
-				tape already on should have made of the bed. Selecting a strip opens the Tape view. The
-				map's
+				tape already on should have made of the bed. Selecting a strip opens the Tape view. The flat
+				map writes the selected strip's two side lengths beside it, where there is room; its details
+				give the same size in text. The map's
 				<b>3D</b>
 				switch shows these heights drawn many times taller; the factor is written in its corner. Strips
 				the heights already include lie flat, other planned strips float just above.

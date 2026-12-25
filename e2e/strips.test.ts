@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
-import { clickMap, hoverMap, importText, placeNext, readExample } from './support/app.ts';
-import { CROSSED_GUIDE, OVERLAPPING } from './support/session.ts';
+import { clickMap, hoverMap, importText, onMap, placeNext, readExample } from './support/app.ts';
+import {
+	CROSSED_DIMENSION,
+	CROSSED_GUIDE,
+	DIMENSION_SCREW,
+	DIMENSION_STRIPS,
+	OVERLAPPING
+} from './support/session.ts';
 import { expect, test } from './support/test.ts';
 
 const stepText = (page: Page) => page.locator('#stepTxt');
@@ -45,6 +51,101 @@ test('a ruler distance never covers a strip number', async ({ page }) => {
 				b.top + b.height <= a.top;
 			expect(apart, `${a.text} covers a strip number`).toBe(true);
 		}
+});
+
+interface Painted {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+	text?: string;
+}
+
+const apart = (a: Painted, b: Painted) =>
+	a.left + a.width <= b.left ||
+	b.left + b.width <= a.left ||
+	a.top + a.height <= b.top ||
+	b.top + b.height <= a.top;
+
+const painted = async (
+	page: Page
+): Promise<Record<'strips' | 'guides' | 'dimensions', Painted[]>> =>
+	JSON.parse((await page.locator('#bed').getAttribute('data-labels'))!);
+
+// Lengths along the back side, then the right side.
+const SIZES = [
+	['48 mm', '24 mm'],
+	['24 mm', '48 mm'],
+	['220 mm', '48 mm'],
+	['48 mm', '180 mm'],
+	['48 mm', '48 mm'],
+	['24 mm', '24 mm']
+];
+
+for (const width of [320, 390, 1440])
+	test(`selected dimensions cover no other label at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await importText(page, DIMENSION_STRIPS);
+		await expect(stepText(page)).toHaveText('6 strip(s) to place');
+		expect((await painted(page)).dimensions).toEqual([]);
+		for (const [index, sizes] of SIZES.entries()) {
+			await page.locator('#bNext').click();
+			await expect(stepText(page)).toContainText(`Strip ${index + 1}`);
+			const { strips, guides, dimensions } = await painted(page);
+			const texts = dimensions.map((label) => label.text);
+			// A narrow map may have no room for one; a wide one has room for both.
+			// Strip 5's number leaves the back length of strip 2 nowhere to go.
+			if (width === 1440) expect(texts).toEqual(index === 1 ? ['48 mm'] : sizes);
+			else {
+				expect(texts.length).toBeGreaterThan(0);
+				for (const text of texts) expect(sizes).toContain(text);
+			}
+			const canvas = (await page.locator('#bed').boundingBox())!;
+			const screw = await onMap(page, DIMENSION_SCREW.x, DIMENSION_SCREW.y);
+			const marker = {
+				left: screw.x - 9,
+				top: screw.y - 9,
+				width: 18,
+				height: 18,
+				text: 'the screw'
+			};
+			for (const [i, a] of dimensions.entries()) {
+				expect(a.left, a.text).toBeGreaterThanOrEqual(0);
+				expect(a.top, a.text).toBeGreaterThanOrEqual(0);
+				expect(a.left + a.width, a.text).toBeLessThanOrEqual(canvas.width);
+				expect(a.top + a.height, a.text).toBeLessThanOrEqual(canvas.height);
+				for (const b of [...strips, ...guides, marker, ...dimensions.slice(0, i)])
+					expect(apart(a, b), `strip ${index + 1}: ${a.text} covers ${b.text}`).toBe(true);
+			}
+		}
+		await page.keyboard.press('Escape');
+		expect((await painted(page)).dimensions).toEqual([]);
+	});
+
+test('a dimension line stops at a strip number', async ({ page }) => {
+	await importText(page, CROSSED_DIMENSION);
+	await expect(stepText(page)).toHaveText('2 strip(s) to place');
+	await page.locator('#bNext').click();
+	const { strips, dimensions } = await painted(page);
+	const line = dimensions[1].left + dimensions[1].width / 2;
+	const number = strips.find((label) => label.left < line && line < label.left + label.width);
+	expect(number, 'the line runs past a number').toBeTruthy();
+	// The darkest pixel of the number where the line would cross it; black has no bright channel.
+	const brightest = await page.locator('#bed').evaluate(
+		(canvas: HTMLCanvasElement, { x, y }) => {
+			const ratio = canvas.width / canvas.clientWidth;
+			const { data } = canvas
+				.getContext('2d')!
+				.getImageData((x - 1) * ratio, y * ratio, 2 * ratio, 1);
+			return Math.min(
+				...Array.from({ length: data.length / 4 }, (_, i) =>
+					Math.max(...data.slice(4 * i, 4 * i + 3))
+				)
+			);
+		},
+		{ x: line, y: number!.top + number!.height / 2 }
+	);
+	expect(brightest).toBeGreaterThan(170);
 });
 
 test('click selects, arrows step from anywhere, Escape clears', async ({ page }) => {

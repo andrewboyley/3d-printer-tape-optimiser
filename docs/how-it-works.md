@@ -102,6 +102,9 @@ The map shows **Measured now**, the heights as last probed, without any tape, or
 over the prediction once the whole plan is on, which a new plan switches to. **Only placed tape** there
 leaves out the strips still to stick on, except a selected one, and colours the map by the last
 measurement plus the modelled rise of the tape stuck on since. Selecting a strip opens the Tape view.
+On the flat map, lines behind and to the right of the selected strip carry the lengths of those sides.
+A length that would cover another label or a screw is left out, with its line. The strip panel always gives the size
+and position in text, also beside the 3D view, which draws no dimension lines.
 
 ## 3. The tape model
 
