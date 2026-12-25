@@ -210,13 +210,31 @@ A measurement is not believed blindly:
 
 - The fit is pulled towards your starting guesses. The noisier the measurements, the stronger the pull;
   clean ones decide on their own.
-- A round that, on its own, puts $h$ outside 0.5 to 1.6 times your figure, or $\ell$ outside 0.5 to 2
-  times, is not used. The app says what it found and asks you to measure the whole bed once more before adding tape. Change the starting guesses if your
-  tape really is that different, and the round is used after all.
+- Each round must have a measurable non-planar change and the fitted tape must explain at least 70%
+  of its squared non-planar variation. The height must be between 0.005 and 1 mm. A rejected round is
+  kept but excluded, and the app asks for another measurement before more tape. Stored rounds are
+  judged again on opening, without changing the recorded measurements, pieces or starting guesses.
+- At least six distinct sample positions are required, and the change must exceed a noise-dependent
+  threshold. Small or weak measurements cannot provide reliable evidence for the fit. When retrying
+  an unusable round without adding tape, the app compares the new mesh with the original baseline;
+  the rejected comparison stays in the history. Changed grid points or temperature cannot be used
+  for that comparison; incompatible measurements do not cancel the retry. If no new model is
+  accepted when a session is opened, its saved parameters are preserved in exports but are not used
+  for planning. Older versions may not recognise the marker and could use those saved parameters.
+  When an older file does not identify the baseline and more than one distinct baseline matches,
+  the app does not guess: export a copy and check the tape and history. The next measurement starts
+  a new baseline and retires the old comparison without deleting it. If more tape is placed before
+  a retry, the old comparison is also retired so the extra tape cannot be attributed to it.
+  A recorded retry likewise retires the previous attempt, so changing settings cannot count both
+  comparisons of the same tape addition.
+  Original imported fit parameters are kept separately in exports even when a new fit is accepted.
 
 A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass
 these checks and mislead the fit, so measure the same way every time.
-[How the numbers were chosen](research/fit-limits.md).
+This is an imperfect safeguard, not proof that a fit is correct. The 70% threshold was explored on
+synthetic beds only; in 300 seeded trials per case it rejected 40% of good rounds and accepted 10% of
+misplaced-tape cases. Results depend on the simulation and are not real-world error rates. The search
+for spread remains limited to 5–100 mm. Earlier research: [fit limits](research/fit-limits.md).
 
 On the simulated bed, the measurement after the first four strips gives h = 0.070 mm and ℓ = 35 mm,
 close to the truth.

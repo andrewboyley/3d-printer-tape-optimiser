@@ -17,16 +17,11 @@ import {
 	type Transition
 } from './state.ts';
 import type { Settings } from '../settings.ts';
-import type { Point, Rect, TapeModel } from '../types.ts';
+import type { Point, Rect } from '../types.ts';
 
-/**
- * How far a fit may be from the entered tape figures, as multiples of them, and how strongly it is
- * pulled towards them. Chosen by simulation: docs/research/fit-limits.md.
- */
-const HEIGHT_LIMITS = [0.5, 1.6] as const;
-const BRIDGING_LIMITS = [0.5, 2] as const;
-const HEIGHT_SPREAD = 0.25;
-const BRIDGING_SPREAD = 0.3;
+/** A weak prior steadies noisy measurements without treating the entered figures as limits. */
+const HEIGHT_SPREAD = 1;
+const BRIDGING_SPREAD = 0.7;
 const MAX_STRIPS_PER_PLAN = 25;
 
 /** Every setting {@link planRequest} reads. */
@@ -95,15 +90,6 @@ export function planDue(state: SessionState): boolean {
 	);
 }
 
-/**
- * @param settings - Holds the entered tape figures.
- * @returns The lowest and highest h and ℓ a measurement is believed to show.
- */
-const fitLimits = ({ tapeHeight, bridgingLength }: Settings) => ({
-	height: HEIGHT_LIMITS.map((factor) => factor * tapeHeight),
-	bridgingLength: BRIDGING_LIMITS.map((factor) => factor * bridgingLength)
-});
-
 /** A fit and whether it is believable. */
 export interface JudgedFit {
 	model: FittedModel;
@@ -114,8 +100,13 @@ export interface JudgedFit {
 const judgedAlone = new WeakMap<Round, { key: string; fit: JudgedFit }>();
 
 function judgeAlone(state: SessionState, round: Round): JudgedFit {
-	const { tapeHeight, bridgingLength } = state.settings;
-	const key = JSON.stringify([tapeHeight, bridgingLength, piecesById(state, round.addedIds)]);
+	const { tapeHeight, bridgingLength, probeNoise } = state.settings;
+	const key = JSON.stringify([
+		tapeHeight,
+		bridgingLength,
+		probeNoise,
+		piecesById(state, round.addedIds)
+	]);
 	const known = judgedAlone.get(round);
 	if (known?.key === key) return known.fit;
 	const fit = judge(state, [round]);
@@ -140,18 +131,23 @@ function judge(state: SessionState, rounds: readonly Round[]): JudgedFit {
 		undefined,
 		prior
 	)!;
-	return { model, accepted: withinLimits(model, state.settings) };
-}
-
-/**
- * @param model - A tape model.
- * @param settings - Holds the entered tape figures.
- * @returns Whether it is close enough to them to be believed.
- */
-export function withinLimits({ height, bridgingLength }: TapeModel, settings: Settings): boolean {
-	const limits = fitLimits(settings);
-	const within = (value: number, [low, high]: number[]) => value >= low && value <= high;
-	return within(height, limits.height) && within(bridgingLength, limits.bridgingLength);
+	const total = rounds.reduce((sum, round) => {
+		const residual = planeResidual(round.points, round.rise, 'offset-and-tilt');
+		return sum + residual.reduce((s, value) => s + value * value, 0);
+	}, 0);
+	const error = model.rms ** 2 * model.sampleCount;
+	return {
+		model,
+		accepted:
+			rounds.every(
+				(round) => new Set(round.points.map((point) => JSON.stringify(point))).size >= 6
+			) &&
+			model.height >= 0.005 &&
+			model.height <= 1 &&
+			total >
+				Math.max(1e-12, 2 * state.settings.probeNoise ** 2 * Math.sqrt(2 * model.sampleCount)) &&
+			error <= 0.3 * total
+	};
 }
 
 /**
@@ -160,7 +156,10 @@ export function withinLimits({ height, bridgingLength }: TapeModel, settings: Se
  * model, so that one bad measurement cannot spoil the good ones.
  */
 export const judgeRounds = (state: SessionState): JudgedFit[] =>
-	state.rounds.map((round) => judgeAlone(state, round));
+	state.rounds.map((round) => {
+		const fit = judgeAlone(state, round);
+		return round.retired ? { ...fit, accepted: false } : fit;
+	});
 
 const sameNumbers = (a: readonly number[], b: readonly number[]) =>
 	a.length === b.length && a.every((value, i) => value === b[i]);
@@ -170,18 +169,38 @@ const repeated = ({ measurements }: SessionState) =>
 	measurements.length > 1 &&
 	sameNumbers(measurements.at(-1)!.heights, measurements.at(-2)!.heights);
 
-/**
- * Derived, so that nothing has to be stored. A round is answered by any later measurement that
- * differs from the one that closed it; the same mesh pasted again does not count.
- */
-function measuredSince({ measurements }: SessionState, round: Round): boolean {
-	for (let i = measurements.length - 1; i > 0; i--) {
-		const [before, after] = [measurements[i - 1].heights, measurements[i].heights];
-		const rise = after.map((height, k) => height - before[k]);
-		if (sameNumbers(rise, round.rise)) return false;
-		if (!sameNumbers(after, before)) return true;
+/** The uniquely identifiable baseline for a comparison, including after incompatible meshes. */
+export function retryBaseline({ measurements }: SessionState, round: Round) {
+	const candidates = new Map<string, SessionState['measurements'][number]>();
+	for (let j = 1; j < measurements.length; j++) {
+		if (round.after !== undefined && j !== round.after) continue;
+		const after = measurements[j];
+		for (let i = j - 1; i >= 0; i--) {
+			const before = measurements[i];
+			if (round.baseline !== undefined && i !== round.baseline) continue;
+			if (
+				before.bedTemperature === after.bedTemperature &&
+				before.points.length === round.points.length &&
+				after.points.length === round.points.length &&
+				before.points.every(
+					(point, i) =>
+						point[0] === round.points[i][0] &&
+						point[1] === round.points[i][1] &&
+						after.points[i][0] === point[0] &&
+						after.points[i][1] === point[1]
+				) &&
+				sameNumbers(
+					after.heights.map((height, i) => height - before.heights[i]),
+					round.rise
+				)
+			)
+				candidates.set(
+					JSON.stringify([before.points, before.heights, before.bedTemperature]),
+					before
+				);
+		}
 	}
-	return true;
+	return candidates.size === 1 ? (candidates.values().next().value ?? null) : null;
 }
 
 /**
@@ -191,7 +210,7 @@ function measuredSince({ measurements }: SessionState, round: Round): boolean {
  */
 export function owedMeasurement(state: SessionState): FittedModel | null {
 	const round = state.rounds.at(-1);
-	if (!round || measuredSince(state, round)) return null;
+	if (!round || round.retired) return null;
 	const { model, accepted } = judgeAlone(state, round);
 	return accepted ? null : model;
 }
@@ -210,8 +229,12 @@ export function rejectionOf(state: SessionState): Rejection | null {
 	const measured = owedMeasurement(state);
 	if (!measured) return null;
 	const same = repeated(state);
-	const { height, bridgingLength } = fitLimits(state.settings);
-	const [low, high] = height;
+	if (!retryBaseline(state, state.rounds.at(-1)!))
+		return {
+			action: 'Last measurement not used: its original baseline cannot be identified safely.',
+			reason:
+				'The baseline is ambiguous or missing. Export your session for safekeeping, then check the measurement history and tape before starting a new baseline; the app cannot retry this comparison automatically.'
+		};
 	return {
 		action:
 			'Last measurement not used: ' +
@@ -219,37 +242,13 @@ export function rejectionOf(state: SessionState): Rejection | null {
 			'Seat the sheet, heat the bed as before and measure again before adding tape.',
 		reason: same
 			? 'Probe a new mesh: pasting the old one again does not count.'
-			: measured.height < low || measured.height > high
-				? `It suggests ${formatHeight(measured.height)} mm per layer; ${height.map(formatHeight).join(' to ')} mm was expected.`
-				: `It suggests a spread (ℓ) of ${measured.bridgingLength} mm; ${bridgingLength.join(' to ')} mm was expected.`
+			: 'The measured change does not match the recorded tape closely enough; bed movement or probe noise may be responsible.'
 	};
 }
 
-/** Two rejected heights this close, as a share of the larger, point at the tape and not a slip. */
-const SIMILAR = 0.25;
-
 /**
- * @param state - Session.
- * @returns Advice to change the tape figure when the last two rounds were both not believed and agree
- * on another height, else `''`.
- */
-export function thicknessHint(state: SessionState): string {
-	const [first, second] = state.rounds.slice(-2).map((round) => judgeAlone(state, round));
-	if (!second || first.accepted || second.accepted) return '';
-	const [a, b] = [first.model.height, second.model.height];
-	const [low, high] = fitLimits(state.settings).height;
-	const agree =
-		Math.min(a, b) > 0 &&
-		((a > high && b > high) || (a < low && b < low)) &&
-		Math.abs(a - b) <= SIMILAR * Math.max(a, b);
-	return agree
-		? `Twice in a row, your tape seems to be about ${formatHeight((a + b) / 2)} mm per layer. If so, change it under Tape settings, Advanced: starting guesses.`
-		: '';
-}
-
-/**
- * Fits the tape model to the believable rounds. Without any, the entered figures apply; if together
- * they are not believable, the previous model stays while it is.
+ * Fits the tape model to the believable rounds. If none are usable, or their combined fit is not
+ * believable, the entered figures apply.
  *
  * @param state - Session.
  * @returns The session with the new model.
@@ -257,25 +256,22 @@ export function thicknessHint(state: SessionState): string {
 // shortcut: runs on the page; about 0.6 s for a 50×50 grid with four rounds, so move it to the planner's worker if such grids are used.
 export function refit(state: SessionState): Transition {
 	if (!state.rounds.length) return { state, notices: [] };
+	state = { ...state, savedFitted: state.savedFitted ?? state.fitted };
 	const judged = judgeRounds(state);
 	const usable = state.rounds.filter((_, i) => judged[i].accepted);
 	const notices: string[] = [];
 	const rejection = rejectionOf(state);
-	if (rejection)
-		notices.push(
-			[rejection.action, rejection.reason, thicknessHint(state)].filter(Boolean).join(' ')
-		);
+	if (rejection) notices.push([rejection.action, rejection.reason].join(' '));
 	if (!usable.length) return { state: { ...state, fitted: null }, notices };
 	const { model, accepted } = judge(state, usable);
 	if (!accepted) {
-		const kept = state.fitted && withinLimits(state.fitted, state.settings) ? state.fitted : null;
 		return {
-			state: { ...state, fitted: kept },
-			notices: [...notices, 'fit rejected; keeping previous parameters']
+			state: { ...state, fitted: null },
+			notices: [...notices, 'combined fit rejected; using starting guesses']
 		};
 	}
 	return {
-		state: { ...state, fitted: model },
+		state: { ...state, fitted: model, savedFitted: null },
 		notices: [
 			...notices,
 			`fit: h=${formatHeight(model.height)} mm, ℓ=${model.bridgingLength} mm, residual ${formatHeight(model.rms)} mm over ${model.sampleCount} points`
@@ -405,7 +401,9 @@ export function dropStaleRounds(state: SessionState): Transition {
 	const dropped = state.rounds.length - rounds.length;
 	const cleaned = { ...state, rounds };
 	if (!dropped) return { state: cleaned, notices: [] };
-	const refitted = refit(rounds.length ? cleaned : { ...cleaned, fitted: null });
+	const saved = state.savedFitted ?? state.fitted;
+	const preserved = saved ? { ...cleaned, savedFitted: saved } : cleaned;
+	const refitted = refit(rounds.length ? preserved : { ...preserved, fitted: null });
 	return {
 		state: refitted.state,
 		notices: [`dropped ${dropped} fit round(s) that included removed tape`, ...refitted.notices]

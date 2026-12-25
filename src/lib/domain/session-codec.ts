@@ -8,8 +8,8 @@ import {
 	planBasis,
 	planInputs,
 	refit,
-	summarisePlan,
-	withinLimits
+	retryBaseline,
+	summarisePlan
 } from './session/fitting.ts';
 import { numberStrips } from './session/numbering.ts';
 import { createSession, type SessionState, type Transition } from './session/state.ts';
@@ -117,13 +117,37 @@ function load(data: unknown): Transition {
 		POSITIVE_SETTINGS.map((key) => SETTING_KEYS[key]),
 		NON_NEGATIVE_SETTINGS.map((key) => SETTING_KEYS[key])
 	);
-	const read = dropStaleRounds(fromFile(data));
+	const original = fromFile(data);
+	if (
+		original.rounds.some(
+			(round) =>
+				(round.baseline !== undefined || round.after !== undefined) &&
+				(round.baseline === undefined ||
+					round.after === undefined ||
+					!retryBaseline(original, round))
+		)
+	)
+		throw new SessionFormatError('Invalid round baseline: it does not match a recorded comparison');
+	const saved = original.savedFitted ?? original.fitted;
+	if (!original.originalFitted && saved) original.originalFitted = saved;
+	const read = dropStaleRounds(saved ? { ...original, savedFitted: saved } : original);
 	const loaded = { ...read, state: completePlan(read.state) };
-	const { fitted, settings } = loaded.state;
-	if (!fitted || withinLimits(fitted, settings)) return loaded;
-	// Older versions believed almost any fit.
+	if (!loaded.state.rounds.length) {
+		if (!original.rounds.length && !saved) return loaded;
+		return { ...loaded, state: { ...loaded.state, fitted: null } };
+	}
 	const refitted = refit(loaded.state);
-	return { state: refitted.state, notices: [...loaded.notices, ...refitted.notices] };
+	const preserved = !refitted.state.fitted && !!refitted.state.savedFitted;
+	return {
+		state: refitted.state,
+		notices: [
+			...loaded.notices,
+			...refitted.notices,
+			...(preserved
+				? ['No current fit was accepted; the saved model is preserved but not used.']
+				: [])
+		]
+	};
 }
 
 /** Fills in what a file of the original planner, or a hand-made one, does not say about its plan. */
@@ -149,13 +173,18 @@ type StoredPlanStats = NonNullable<SessionFile['planStats']>;
 
 function toFile(state: SessionState): SessionFile {
 	const { fitted, planSummary } = state;
+	const saved = fitted ?? state.savedFitted;
 	return {
 		settings: settingsToFile(state.settings),
 		grids: state.measurements.map(measurementToFile),
 		placed: state.placed.map(pieceToFile),
 		planned: state.planned.map(pieceToFile),
 		rounds: state.rounds.map(roundToFile),
-		params: fitted && fittedToFile(fitted),
+		params: saved ? fittedToFile(saved) : null,
+		...(state.originalFitted && JSON.stringify(state.originalFitted) !== JSON.stringify(saved)
+			? { originalParams: fittedToFile(state.originalFitted) }
+			: {}),
+		...(!fitted && saved ? { paramsUntrusted: true } : {}),
 		line: null, // the line scan of the original planner, which this app does not have
 		planStats: planSummary && planSummaryToFile(planSummary),
 		nextId: state.nextId
@@ -189,7 +218,10 @@ const roundToFile = (r: Round): StoredRound => ({
 	kind: r.kind,
 	points: r.points,
 	dz: r.rise,
-	added: r.addedIds
+	added: r.addedIds,
+	...(r.baseline === undefined ? {} : { baseline: r.baseline }),
+	...(r.after === undefined ? {} : { after: r.after }),
+	...(r.retired ? { retired: true } : {})
 });
 
 const fittedToFile = (fitted: Fitted): StoredParams => ({
@@ -216,7 +248,9 @@ function fromFile(file: SessionFile): SessionState {
 		measurements: file.grids.map(measurementFromFile),
 		...piecesFromFile(file),
 		rounds: file.rounds.map(roundFromFile),
-		fitted: params ? fittedFromFile(params) : null,
+		fitted: params && !file.paramsUntrusted ? fittedFromFile(params) : null,
+		...(file.originalParams ? { originalFitted: fittedFromFile(file.originalParams) } : {}),
+		...(file.paramsUntrusted && params ? { savedFitted: fittedFromFile(params) } : {}),
 		planSummary: planStats ? planSummaryFromFile(planStats) : null,
 		nextId: nextFreeId(file)
 	};
@@ -279,7 +313,10 @@ const roundFromFile = (r: StoredRound): Round => ({
 	kind: r.kind,
 	points: r.points,
 	rise: r.dz,
-	addedIds: r.added
+	addedIds: r.added,
+	...(r.baseline === undefined ? {} : { baseline: r.baseline }),
+	...(r.after === undefined ? {} : { after: r.after }),
+	...(r.retired ? { retired: true } : {})
 });
 
 const fittedFromFile = (params: StoredParams): Fitted => ({

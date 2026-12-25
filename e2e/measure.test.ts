@@ -195,18 +195,18 @@ test('place a strip, verify, place more and verify again', async ({ page, printe
 	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(2);
 });
 
-test('a result far from the tape figures asks for one new measurement', async ({
+test('a measurement without the recorded tape response asks for one new measurement', async ({
 	page,
 	printer
 }) => {
 	await connectAndHome(page, printer);
 	await measureGrid(page);
 	await placeNext(page);
-	const { placed } = await exportSession(page);
-	printer.surface = taped(printer.surface, placed, 0.095);
+	const flatBefore = printer.surface;
+	printer.surface = (x, y) => flatBefore(x, y) + 0.1 * ((x / 235) ** 2 + (y / 235) ** 2);
 	await measureGrid(page);
 	await expect(page.locator('#fitRejected')).toContainText('measure again before adding tape');
-	await expect(page.locator('#fitRejected')).toContainText('0.025 to 0.080 mm was expected');
+	await expect(page.locator('#fitRejected')).toContainText('bed movement or probe noise');
 	await expect(page.locator('#fitInfo tbody tr')).toContainText('(not used)');
 	await expect(page.locator('#steps li.current')).toHaveText('4 Verify');
 	await expect(page.locator('#stripPanel .next')).toContainText('measure again');
@@ -215,8 +215,14 @@ test('a result far from the tape figures asks for one new measurement', async ({
 	const flat = printer.surface;
 	printer.surface = (x, y) => flat(x, y) + 0.001;
 	await measureGrid(page);
+	await expect(page.locator('#fitRejected')).toContainText('measure again before adding tape');
+	await expect(page.locator('#steps li.current')).toHaveText('4 Verify');
+	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(2);
+
+	const { placed } = await exportSession(page);
+	printer.surface = taped(flatBefore, placed, 0.095);
+	await measureGrid(page);
 	await expect(page.locator('#fitRejected')).toBeEmpty();
 	await expect(page.locator('#steps li.current')).toHaveText('3 Place');
-	await expect(page.locator('#bSelStart')).toHaveClass(/primary/);
-	await expect(page.locator('#fitInfo tbody tr')).toContainText('(not used)');
+	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(3);
 });

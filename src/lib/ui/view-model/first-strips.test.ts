@@ -128,8 +128,7 @@ describe('measuring again after the first strips', () => {
 		[
 			'a fitted model',
 			placing(4, 10, { fitted: { height: 0.05, bridgingLength: 30, rms: 0, sampleCount: 1 } })
-		],
-		['a fit that was rejected', placing(4, 10, { rounds: [round] })]
+		]
 	])('behaves as before with %s', (_, state) => {
 		expect(progressOf(state, printer)).toMatchObject({
 			current: 3,
@@ -164,6 +163,6 @@ describe('measuring again after the first strips', () => {
 		expect(rejected.next).toContain(how);
 		expect(rejected.next).toContain('before adding more tape');
 		const after = progressOf({ ...base, measurements: [at([0]), at([1]), at([1.001])] }, where);
-		expect(after).toMatchObject({ current: 3, measureNow: false, next: usual });
+		expect(after).toMatchObject({ current: 4, measureNow: true });
 	});
 });

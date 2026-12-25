@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Keep superseded validation attempts in history without counting the same tape twice after settings
+  change or a session is reopened.
+- Preserve imported fit parameters separately from new fits, and start a fresh baseline without
+  discarding history when an old retry is ambiguous or more tape has been added.
+- Preserve rejected saved fit parameters without using them for planning; rejudge on probe-noise
+  changes and keep validation retries available after incompatible measurements.
+- Avoid fitting underdetermined or weak measurements, preserve previously saved fit parameters when
+  reopening cannot produce a new fit, and retry rejected validations against their original baseline.
+- Learn from validation measurements even when the tape differs from the starting guesses, and
+  reconsider saved rejected rounds on opening. Poorly explained changes are still excluded; a fitted
+  model remains an estimate and may be misled by bed movement or misplaced tape.
+
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
