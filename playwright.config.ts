@@ -6,8 +6,10 @@ import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
 const external = process.env.BASE_URL;
-const url = external ?? 'http://127.0.0.1:4173';
-const hostedUrl = 'http://127.0.0.1:4174';
+// Another worktree may be testing at the same time: `E2E_PORT` moves this run, which also takes the next port.
+const port = Number(process.env.E2E_PORT ?? 4173);
+const url = external ?? `http://127.0.0.1:${port}`;
+const hostedUrl = `http://127.0.0.1:${port + 1}`;
 // Outside CI a system Chromium is used when there is one, so that nothing has to be downloaded.
 const system = '/usr/bin/chromium';
 const executablePath = !process.env.CI && existsSync(system) ? system : undefined;
@@ -35,10 +37,9 @@ export default defineConfig({
 		? undefined
 		: [
 				{
-					command:
-						'pnpm build:hosted && pnpm build && pnpm preview --host 127.0.0.1 --port 4173 --strictPort',
+					command: `pnpm build:hosted && pnpm build && pnpm preview --host 127.0.0.1 --port ${port} --strictPort`,
 					url
 				},
-				{ command: 'node e2e/support/static-server.ts 4174', url: hostedUrl }
+				{ command: `node e2e/support/static-server.ts ${port + 1}`, url: hostedUrl }
 			]
 });
