@@ -23,22 +23,35 @@ export const printerReadiness = ({ printer, capabilities }: AppContext): Printer
 export const KLIPPER_DOWN =
 	'Klipper is not running: start its service on the printer, or switch the printer off and on';
 
+/** Why a command cannot run: code to decide on, and the words for the user. */
+export interface Blocker {
+	code: 'offline' | 'not-connected' | 'klipper-down' | 'klipper-not-ready' | 'printing' | 'busy';
+	text: string;
+}
+
+export const NOT_CONNECTED: Blocker = { code: 'not-connected', text: 'not connected' };
+export const PRINTING: Blocker = { code: 'printing', text: 'a print is active' };
+export const BUSY: Blocker = { code: 'busy', text: 'busy' };
+
 /**
  * @param context - Dependencies.
- * @returns Why the printer cannot take a command, or `''` if it can.
+ * @returns Why the printer cannot take a command, or `null` if it can.
  */
-export function printerBlocker(context: AppContext): string {
+export function printerBlocker(context: AppContext): Blocker | null {
 	const { connected, offline } = printerReadiness(context);
-	if (offline) return NO_PRINTER;
-	if (!connected) return 'not connected';
+	if (offline) return { code: 'offline', text: NO_PRINTER };
+	if (!connected) return NOT_CONNECTED;
 	const { klippyState, klippyMessage } = context.printer.status();
 	// A restart passes through `disconnected`, so the running command comes first.
-	if (klippyState === 'disconnected') return context.activity.isBusy ? 'busy' : KLIPPER_DOWN;
-	if (klippyState !== 'ready')
-		return `Klipper not ready${klippyState ? `: ${klippyMessage || klippyState}` : ''}`;
-	if (isPrinting(context)) return 'a print is active';
-	if (context.activity.isBusy) return 'busy';
-	return '';
+	if (klippyState === 'disconnected')
+		return context.activity.isBusy ? BUSY : { code: 'klipper-down', text: KLIPPER_DOWN };
+	if (klippyState !== 'ready') {
+		const why = klippyState ? `: ${klippyMessage || klippyState}` : '';
+		return { code: 'klipper-not-ready', text: `Klipper not ready${why}` };
+	}
+	if (isPrinting(context)) return PRINTING;
+	if (context.activity.isBusy) return BUSY;
+	return null;
 }
 
 /**
@@ -47,9 +60,9 @@ export function printerBlocker(context: AppContext): string {
  */
 export const requirePrinterReady = (context: AppContext): void => refuse(printerBlocker(context));
 
-/** @throws {@link NotReadyError} With `why` as a sentence, unless it is `''`. */
-export function refuse(why: string): void {
-	if (why) throw new NotReadyError(why[0].toUpperCase() + why.slice(1));
+/** @throws {@link NotReadyError} With the text of `why` as a sentence, unless it is `null`. */
+export function refuse(why: Blocker | null): void {
+	if (why) throw new NotReadyError(why.text[0].toUpperCase() + why.text.slice(1));
 }
 
 /** Whether a print is running or paused, when nothing may be commanded. */
@@ -63,5 +76,5 @@ export const isPrinting = ({ printer }: AppContext): boolean =>
  * @throws {@link NotReadyError} While a command is in progress.
  */
 export function requireIdle({ activity }: AppContext): void {
-	if (activity.isBusy) throw new NotReadyError('Busy');
+	if (activity.isBusy) refuse(BUSY);
 }

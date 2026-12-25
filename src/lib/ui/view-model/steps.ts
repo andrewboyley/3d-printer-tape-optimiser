@@ -90,8 +90,15 @@ function remeasure({
 	return { on, left: Math.max(0, STRIPS_BEFORE_REMEASURE - on) };
 }
 
-/** How to get the next measurement, so that it can be compared with the earlier one. */
-function measureAgain(state: SessionState, printer: PrinterReadiness & Probing): string {
+/**
+ * How to get the next measurement, so that it can be compared with the earlier one. `again` ends the
+ * advice only where it is to measure the grid.
+ */
+function measureAgain(
+	state: SessionState,
+	printer: PrinterReadiness & Probing,
+	again = ''
+): string {
 	const { offline } = printer;
 	const { by } = comparisonAdvice(state, printer);
 	if (offline || by === 'paste')
@@ -100,7 +107,7 @@ function measureAgain(state: SessionState, printer: PrinterReadiness & Probing):
 	if (by === 'klipper')
 		return `${connect}put the sheet back and press “Have Klipper probe a new mesh” in step 1`;
 	const restore = by === 'gridSettings' ? 'set Grid settings back as step 1 says, ' : '';
-	return `${connect}${restore}put the sheet back and press Measure grid in step 1`;
+	return `${connect}${restore}put the sheet back and press Measure grid in step 1${again}`;
 }
 
 function stepsDone(state: SessionState, plan: PlanStatus): boolean[] {
@@ -161,8 +168,7 @@ function nextAction(
 		];
 	if (planned.length) return [3, 'stick the planned pieces and mark each one placed.'];
 	if (placed.some((piece) => piece.pending)) {
-		const how = measureAgain(state, printer);
-		return [4, `${how}${how.includes('Measure grid') ? ' again' : ''}.`];
+		return [4, `${measureAgain(state, printer, ' again')}.`];
 	}
 	if (placed.length) return [4, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];

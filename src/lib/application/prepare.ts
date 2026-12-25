@@ -6,7 +6,7 @@ import type { Settings } from '../domain/settings.ts';
 import type { AppContext } from './context.ts';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { runGcode } from './gcode.ts';
-import { isPrinting, printerBlocker, refuse } from './guards.ts';
+import { BUSY, isPrinting, PRINTING, printerBlocker, refuse, type Blocker } from './guards.ts';
 import { readPrinterConfig } from './read-printer-config.ts';
 
 /** How a caller confirms, follows and interrupts a command. */
@@ -82,14 +82,14 @@ export const needsRestart = (klippyState: string | undefined): boolean =>
 
 /**
  * @param context - Dependencies.
- * @returns Why a command cannot run even after preparing the printer, or `''`.
+ * @returns Why a command cannot run even after preparing the printer, or `null`.
  */
-export function preparationBlocker(context: AppContext): string {
+export function preparationBlocker(context: AppContext): Blocker | null {
 	const why = printerBlocker(context);
 	const { klippyState } = context.printer.status();
-	if (!why.startsWith('Klipper not ready') || !needsRestart(klippyState)) return why;
-	if (isPrinting(context)) return 'a print is active';
-	return context.activity.isBusy ? 'busy' : '';
+	if (why?.code !== 'klipper-not-ready' || !needsRestart(klippyState)) return why;
+	if (isPrinting(context)) return PRINTING;
+	return context.activity.isBusy ? BUSY : null;
 }
 
 /** @returns That the bed needs no soak, and why. */
