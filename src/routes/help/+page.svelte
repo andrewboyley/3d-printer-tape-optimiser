@@ -443,7 +443,10 @@
 				session has an ambiguous baseline, the app will not guess: export a copy and check the tape
 				and measurement history. The next measurement starts a new baseline and retains the old
 				comparison without using it. Adding tape also retires the old retry. Original imported fit
-				parameters remain in exports even if the app fits a different model.
+				parameters remain in exports even if the app fits a different model. Comparisons that refer
+				to missing tape remain in history and exports, but are not fitted or retried while any piece
+				is missing. If a strip ID also names planned tape or multiple placed strips, the ambiguous
+				comparison is retired permanently but kept in history.
 			</p>
 			<p class="tip">
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can

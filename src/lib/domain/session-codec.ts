@@ -4,7 +4,7 @@
  */
 import { SessionFormatError } from './errors.ts';
 import {
-	dropStaleRounds,
+	preserveStaleRounds,
 	planBasis,
 	planInputs,
 	refit,
@@ -130,7 +130,7 @@ function load(data: unknown): Transition {
 		throw new SessionFormatError('Invalid round baseline: it does not match a recorded comparison');
 	const saved = original.savedFitted ?? original.fitted;
 	if (!original.originalFitted && saved) original.originalFitted = saved;
-	const read = dropStaleRounds(saved ? { ...original, savedFitted: saved } : original);
+	const read = preserveStaleRounds(saved ? { ...original, savedFitted: saved } : original);
 	const loaded = { ...read, state: completePlan(read.state) };
 	if (!loaded.state.rounds.length) {
 		if (!original.rounds.length && !saved) return loaded;
@@ -337,7 +337,11 @@ const planSummaryFromFile = (stats: StoredPlanStats): PlanSummary => ({
 });
 
 /** Above every stored id, even if the file's counter is missing or behind. */
-function nextFreeId({ nextId, placed, planned }: SessionFile): number {
-	const taken = [...placed, ...planned].map((piece) => piece.id + 1);
+function nextFreeId({ nextId, placed, planned, rounds }: SessionFile): number {
+	const taken = [
+		...placed.map((piece) => piece.id),
+		...planned.map((piece) => piece.id),
+		...rounds.flatMap((round) => round.added)
+	].map((id) => id + 1);
 	return Math.max(nextId ?? createSession().nextId, ...taken);
 }

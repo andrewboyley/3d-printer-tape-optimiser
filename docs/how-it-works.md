@@ -226,7 +226,10 @@ A measurement is not believed blindly:
   a new baseline and retires the old comparison without deleting it. If more tape is placed before
   a retry, the old comparison is also retired so the extra tape cannot be attributed to it.
   A recorded retry likewise retires the previous attempt, so changing settings cannot count both
-  comparisons of the same tape addition.
+  comparisons of the same tape addition. A comparison referencing missing tape remains in history
+  and in exports, but is never fitted or retried while any of its pieces are missing. If a saved
+  comparison's strip ID is ambiguous because it also names a planned strip or multiple placed
+  strips, the comparison is retired permanently and retained in history.
   Original imported fit parameters are kept separately in exports even when a new fit is accepted.
 
 A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass
