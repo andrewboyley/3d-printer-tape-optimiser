@@ -126,6 +126,8 @@ test('the help page fits every size, its formulas and plot readable', async ({ p
 	await page.goto('/help');
 	await atEverySize(page);
 	await resize(page, 320, 700);
+	for (const link of await page.getByRole('navigation', { name: 'Contents' }).locator('a').all())
+		expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
 	const scrolling = await page
 		.locator('.formula .katex-display')
 		.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length);
@@ -170,6 +172,23 @@ test.describe('once @app', () => {
 			const back = page.getByRole('link', { name: 'Back to the planner' });
 			expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		});
+	});
+
+	test('a locked step name is grey but readable on white', async ({ page }) => {
+		await page.goto('/');
+		const contrast = await page
+			.locator('#steps li.locked button')
+			.first()
+			.evaluate((button) => {
+				const [r, g, b] = getComputedStyle(button)
+					.color.match(/\d+/g)!
+					.map((value) => {
+						const c = Number(value) / 255;
+						return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+					});
+				return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+			});
+		expect(contrast).toBeGreaterThanOrEqual(4.5);
 	});
 
 	test('the strip tooltip stays inside a narrow map', async ({ page }) => {

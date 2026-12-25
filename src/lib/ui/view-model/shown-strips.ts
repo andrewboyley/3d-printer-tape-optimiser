@@ -2,7 +2,7 @@
 import type { MapMode } from './height-map.ts';
 import type { StripGroups } from './strips.ts';
 
-const OUTDATED_COLOUR = '#888';
+const OUTDATED_COLOUR = '#707070';
 
 /**
  * @param groups - All strips.

@@ -1,5 +1,5 @@
 /**
- * @module Serves `build-hosted` as a static host does, with the SPA fallback. `vite preview` cannot:
+ * @module Serves `build-hosted` as a static host does, with its 404 page. `vite preview` cannot:
  * it serves the last build in `.svelte-kit`, whichever that was.
  */
 import { existsSync } from 'node:fs';
@@ -20,13 +20,14 @@ const types: Record<string, string> = {
 createServer(async (request, response) => {
 	// URL parsing removes any `..` segments.
 	const path = new URL(request.url!, 'http://localhost').pathname.replace(/(?<=.)\/$/, '');
-	let file = join(root, path);
-	if (!extname(file)) file = existsSync(`${file}.html`) ? `${file}.html` : join(root, 'index.html');
+	let file = join(root, path === '/' ? 'index.html' : path);
+	if (!extname(file) && existsSync(`${file}.html`)) file = `${file}.html`;
 	try {
 		const body = await readFile(file);
 		const type = types[extname(file)] ?? 'application/octet-stream';
 		response.writeHead(200, { 'content-type': type }).end(body);
 	} catch {
-		response.writeHead(404).end();
+		const body = await readFile(join(root, '404.html')).catch(() => '');
+		response.writeHead(404, { 'content-type': 'text/html' }).end(body);
 	}
 }).listen(Number(process.argv[2]), '127.0.0.1');

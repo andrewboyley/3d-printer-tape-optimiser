@@ -121,6 +121,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   density changes, and text follows the browser's text size.
 - A strip keeps its number when it or another strip is placed, instead of the rest renumbering and
   placed ones showing internal ids.
+- An address that does not exist is now a 404 page with a link to the planner, on the hosted copy
+  and in the container, instead of the app.
+- The web app manifest is served with its own content type and has 192 and 512 px icons.
+- Locked step names and the numbers of an outdated plan are dark enough to read.
+- On the help page the contents links are at least 24 px high.
+- Formulas on the help page show while their fonts load.
 
 ## [0.1.0] - 2026-12-23
 

@@ -24,6 +24,8 @@ async function render(source: string, type: string, width: number, height: numbe
 
 try {
 	await render('static/favicon.svg', 'image/svg+xml', 180, 180, 'static/apple-touch-icon.png');
+	for (const size of [192, 512])
+		await render('static/favicon.svg', 'image/svg+xml', size, size, `static/icon-${size}.png`);
 	await render('docs/assets/social-preview.png', 'image/png', 1200, 630, 'static/og-image.png');
 } finally {
 	await browser.close();

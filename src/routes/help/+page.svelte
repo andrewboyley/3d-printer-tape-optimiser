@@ -2,7 +2,7 @@
 	@component The help page: how the planner works, with figures, maths and sources. Prerendered.
 -->
 <script lang="ts">
-	import 'katex/dist/katex.min.css';
+	import 'katex/dist/katex-swap.min.css';
 	import '#lib/ui/styles.css';
 	import { resolve } from '$app/paths';
 	import Footer from '#lib/ui/components/Footer.svelte';
@@ -655,6 +655,7 @@
 		min-height: 24px;
 		align-content: center;
 		margin-left: auto;
+		padding-left: 8px;
 	}
 	@media (pointer: coarse) {
 		.back {
@@ -684,6 +685,10 @@
 	nav {
 		align-self: start;
 		font-size: 0.875rem;
+	}
+	nav a {
+		display: inline-block;
+		min-height: 24px;
 	}
 	nav h2 {
 		font-size: 0.875rem;

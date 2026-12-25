@@ -78,7 +78,7 @@ test('an old plan is greyed and cannot be placed from while the new one is made'
 	await page.locator('#bNext').click();
 	await expect(page.locator('#bSelPlaced')).toBeDisabled();
 	// Grey, so that it is not taken for the new plan.
-	await expect(page.locator('#stripPanel')).toHaveCSS('border-left-color', 'rgb(136, 136, 136)');
+	await expect(page.locator('#stripPanel')).toHaveCSS('border-left-color', 'rgb(112, 112, 112)');
 	await onlyPlaced(page).check();
 	await expect(onlyPlaced(page)).toBeChecked();
 
