@@ -21,12 +21,12 @@ the one view module that may import infrastructure. Tests and
 
 ## Routes
 
-| Path      | Rendering                  | Content                                          |
-| --------- | -------------------------- | ------------------------------------------------ |
-| `/help`   | Prerendered, then hydrated | How it works; figures from `docs/assets/figures` |
-| any other | Client only                | The planner                                      |
+| Path    | Rendering                  | Content                                          |
+| ------- | -------------------------- | ------------------------------------------------ |
+| `/help` | Prerendered, then hydrated | How it works; figures from `docs/assets/figures` |
+| `/`     | Client only                | The planner                                      |
 
-`src/hooks.ts` does the routing, `src/hooks.server.ts` runs only at build time, and
+Any other path is a 404 on Netlify and in the container. `src/hooks.ts` does the routing, `src/hooks.server.ts` runs only at build time, and
 [ADR 0005](docs/adr/0005-prerendered-help-page.md) says why.
 
 ## Module map

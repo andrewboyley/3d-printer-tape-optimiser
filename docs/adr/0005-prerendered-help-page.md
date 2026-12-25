@@ -18,7 +18,7 @@ the help page.
 ## Consequences
 
 - The build has a second HTML file, `help.html`; each way of serving it must prefer that file for
-  `/help` over the app fallback (`netlify.toml`, `docker/nginx.conf`, the test servers).
+  `/help`, not the app (`netlify.toml`, `docker/nginx.conf`, the test servers).
 - It is still static hosting: nothing renders on a server at run time.
 - Links between the app and the help page load a whole document.
 - The Docker build needs `docs/assets/figures`.

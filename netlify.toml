@@ -5,15 +5,11 @@
 [build.environment]
   NODE_VERSION = "24"
 
-# The help page is prerendered; every other path without a file is the app.
+# The app is index.html and the help page is prerendered; any other path without a file gets
+# Netlify's own 404 handling, which serves 404.html.
 [[redirects]]
   from = "/help"
   to = "/help.html"
-  status = 200
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
   status = 200
 
 # The page's main Content-Security-Policy is a <meta> tag generated at build time (vite.config.ts);

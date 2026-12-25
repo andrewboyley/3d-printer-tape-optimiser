@@ -5,7 +5,7 @@ import { unexplained } from './support/hints.ts';
 import { expect, test } from './support/test.ts';
 
 test('shows no printer controls and asks for a pasted mesh', async ({ page }) => {
-	await page.goto('/some/deep/link');
+	await page.goto('/');
 	await expect(page.locator('header')).toContainText('Offline: paste mesh');
 	for (const name of ['Connect', 'EMERGENCY STOP', 'Printer address'])
 		await expect(page.getByRole('button', { name })).toHaveCount(0);
@@ -19,6 +19,16 @@ test('shows no printer controls and asks for a pasted mesh', async ({ page }) =>
 	await openDetails(bedCard(page));
 	await expect(page.locator('#edgeL')).toBeVisible();
 	await expect(page.locator('#bGrid, #bMesh, #bEdgeGo, #bScrewsKlipper, #s_nx')).toHaveCount(0);
+});
+
+test('only its two pages exist; anything else is a 404 with a way back', async ({ request }) => {
+	for (const path of ['/', '/?from=a-link', '/help', '/help/'])
+		expect((await request.get(path)).status(), path).toBe(200);
+	for (const path of ['/does-not-exist', '/llms.txt', '/.well-known/security.txt']) {
+		const response = await request.get(path);
+		expect(response.status(), path).toBe(404);
+		expect(await response.text(), path).toContain('<a href="/">');
+	}
 });
 
 test('a pasted mesh is planned and moves on from measuring', async ({ page }) => {

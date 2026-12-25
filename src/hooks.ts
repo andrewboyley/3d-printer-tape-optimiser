@@ -1,4 +1,4 @@
-/** @module The server answers every path but the help page with the app, so they all show it. */
+/** @module Every path but the help page shows the app: `vite dev` and `preview` serve any path. */
 import type { Reroute } from '@sveltejs/kit/hooks';
 
 export const reroute: Reroute = ({ url }) => {

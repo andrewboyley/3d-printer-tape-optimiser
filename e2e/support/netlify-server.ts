@@ -1,6 +1,6 @@
 /**
- * @module Serves the published directory the way `netlify.toml` tells Netlify to: its headers and its
- * catch-all rewrite for paths without a file.
+ * @module Serves the published directory the way `netlify.toml` tells Netlify to: its headers, its
+ * rewrites and its 404 page for paths without a file.
  */
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -25,13 +25,12 @@ interface NetlifyConfig {
 	headers?: { for: string; values: Record<string, string> }[];
 }
 
-/** Takes the rules of `netlify.toml`; throws if the publish directory or a catch-all is gone. */
+/** Takes the rules of `netlify.toml`; throws if the publish directory or the headers are gone. */
 function rules(toml: string) {
 	const { build, redirects, headers } = parse(toml) as NetlifyConfig;
-	const rewrite = redirects?.find((rule) => rule.from === '/*' && rule.status === 200);
 	const everywhere = headers?.find((rule) => rule.for === '/*');
-	if (!build?.publish || !rewrite || !everywhere)
-		throw new Error('netlify.toml: publish directory, catch-all rewrite or headers not found');
+	if (!build?.publish || !everywhere)
+		throw new Error('netlify.toml: publish directory or headers not found');
 	/** Headers of every rule that matches; `for` is a path, possibly ending in `*`. */
 	const headersFor = (path: string): Record<string, string> =>
 		Object.assign(
@@ -43,19 +42,16 @@ function rules(toml: string) {
 				.map((rule) => rule.values)
 		);
 	/** Rewrites of single paths, which Netlify matches with or without a trailing slash. */
-	const exact = new Map(redirects!.map((rule) => [rule.from, rule.to]));
+	const exact = new Map(redirects?.map((rule) => [rule.from, rule.to]));
 	return {
 		publish: build.publish,
-		fallback: rewrite.to,
 		exact,
 		headers: everywhere.values,
 		headersFor
 	};
 }
 
-const { publish, fallback, exact, headers, headersFor } = rules(
-	readFileSync('netlify.toml', 'utf8')
-);
+const { publish, exact, headers, headersFor } = rules(readFileSync('netlify.toml', 'utf8'));
 
 export { publish };
 
@@ -64,15 +60,18 @@ export async function serveLikeNetlify() {
 		const path = normalize(new URL(request.url!, 'http://localhost').pathname);
 		let file = path;
 		let body: Buffer;
+		let status = 200;
 		try {
 			body = await readFile(join(publish, file));
 		} catch {
-			file = exact.get(path.replace(/(?<=.)\/$/, '')) ?? fallback;
+			const to = path === '/' ? '/index.html' : exact.get(path.replace(/(?<=.)\/$/, ''));
+			if (!to) status = 404;
+			file = to ?? '/404.html';
 			body = await readFile(join(publish, file));
 		}
-		response.writeHead(200, {
-			...headersFor(path),
-			'Content-Type': TYPES[extname(file)] ?? 'text/plain'
+		response.writeHead(status, {
+			'Content-Type': TYPES[extname(file)] ?? 'text/plain',
+			...headersFor(path)
 		});
 		response.end(body);
 	});
