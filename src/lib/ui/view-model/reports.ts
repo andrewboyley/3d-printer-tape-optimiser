@@ -2,8 +2,8 @@
 import { isExampleMesh } from '../../domain/example-mesh.ts';
 import { formatHeight } from '../../domain/format.ts';
 import { fitPlane, flatness, planeResidual } from '../../domain/plane.ts';
-import { judgeRounds, owedMeasurement, retryBaseline } from '../../domain/session/fitting.ts';
-import { haveSamePoints } from '../../domain/session/measurements.ts';
+import { judgeRounds } from '../../domain/session/fitting.ts';
+import { haveSamePoints, nextComparison } from '../../domain/session/measurements.ts';
 import {
 	effectiveHeights,
 	piecesById,
@@ -220,12 +220,7 @@ export function comparisonAdvice(state: SessionState, probing: Probing): Compari
 	// Only meshes have a source; a grid probed here does not share their points.
 	const none: Comparison = { by: last?.source ? 'paste' : 'grid', grid: '', klipper: '' };
 	if (!last || isExampleMesh(last.heights)) return none;
-	// The same baseline as `recordMeasurement` takes.
-	const baseline = state.placed.some((piece) => piece.pending)
-		? last
-		: owedMeasurement(state)
-			? retryBaseline(state, state.rounds.at(-1)!)
-			: null;
+	const baseline = nextComparison(state)?.baseline;
 	if (!baseline) return none;
 	const same = probing.grid && haveSamePoints(baseline.points, probing.grid);
 	const other = probing.grid && !same;

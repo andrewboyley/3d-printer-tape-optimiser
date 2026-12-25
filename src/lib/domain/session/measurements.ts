@@ -11,6 +11,34 @@ import type { Measurement, MeasurementKind, SessionState, Transition } from './s
 export const haveSamePoints = (a: readonly Point[], b: readonly Point[]): boolean =>
 	a.length === b.length && a.every((point, i) => point[0] === b[i][0] && point[1] === b[i][1]);
 
+/** What the next measurement will be compared with, and the tape that comparison tests. */
+export interface NextComparison {
+	baseline: Measurement;
+	addedIds: number[];
+	/** Whether this repeats the unbelieved last round rather than following the latest measurement. */
+	retry: boolean;
+}
+
+/**
+ * Newly stuck tape is compared with the latest measurement. Without any, an owed round is retried
+ * against its own baseline.
+ *
+ * @param state - Session.
+ * @returns The comparison, or `null` when the next measurement tests no tape: none is waiting, or the
+ * owed round's baseline cannot be identified.
+ */
+export function nextComparison(state: SessionState): NextComparison | null {
+	const addedIds = state.placed.filter((piece) => piece.pending).map((piece) => piece.id);
+	if (addedIds.length) {
+		const baseline = state.measurements.at(-1);
+		return baseline ? { baseline, addedIds, retry: false } : null;
+	}
+	if (!owedMeasurement(state)) return null;
+	const round = state.rounds.at(-1)!;
+	const baseline = retryBaseline(state, round);
+	return baseline ? { baseline, addedIds: round.addedIds, retry: true } : null;
+}
+
 /**
  * The only way a whole-bed measurement (probed grid or imported mesh) enters the session: it records
  * a fit round when comparable with the previous one, then refits and drops the old plan, so that
@@ -26,22 +54,13 @@ export function recordMeasurement(
 	kind: MeasurementKind,
 	measurement: Measurement
 ): Transition {
-	let previous = state.measurements.at(-1);
-	let addedIds = state.placed.filter((piece) => piece.pending).map((piece) => piece.id);
+	const comparison = nextComparison(state);
+	const previous = comparison?.baseline ?? state.measurements.at(-1);
+	const addedIds = comparison?.addedIds ?? [];
+	const retry = !!comparison?.retry;
 	const rejected = state.rounds.at(-1);
-	const retire =
-		!!rejected &&
-		!!owedMeasurement(state) &&
-		(addedIds.length > 0 || !retryBaseline(state, rejected));
-	let retry = false;
-	if (!addedIds.length && rejected && owedMeasurement(state)) {
-		const before = retryBaseline(state, rejected);
-		if (before) {
-			previous = before;
-			addedIds = rejected.addedIds;
-			retry = true;
-		}
-	}
+	// An owed round that this measurement does not retry is given up.
+	const retire = !retry && !!owedMeasurement(state);
 	const notices: string[] = [];
 	let { rounds } = state;
 	if (retire) {

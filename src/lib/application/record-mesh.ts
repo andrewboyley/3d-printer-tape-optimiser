@@ -1,7 +1,7 @@
 /** @module Validating and recording a mesh, whether read from the printer or from text. */
 import { isExampleMesh } from '../domain/example-mesh.ts';
 import { toBedPoint } from '../domain/geometry.ts';
-import { latticeGrid } from '../domain/sampling.ts';
+import { latticeGrid, type Grid } from '../domain/sampling.ts';
 import { clockTime } from '../domain/format.ts';
 import { haveSamePoints } from '../domain/session/measurements.ts';
 import type { SessionState } from '../domain/session/state.ts';
@@ -55,10 +55,18 @@ export function suggestedBedTemperature({ measurements }: SessionState): number 
  *
  * @param context - Dependencies.
  * @param reading - The mesh and where it came from.
- * @throws {@link MeasurementError} Without a mesh of at least 3×3 finite values.
+ * @param origin - `'probed'` if the printer has just measured it; `'supplied'` if it was pasted,
+ * loaded or opened, and so may be one already recorded.
+ * @throws {@link MeasurementError} Without a mesh of at least 3×3 finite values, or if a supplied one
+ * has the points, heights and temperature of the latest measurement.
  */
-export function recordMesh(context: AppContext, reading: MeshReading): void {
+export function recordMesh(
+	context: AppContext,
+	reading: MeshReading,
+	origin: 'probed' | 'supplied'
+): void {
 	const { grid, heights } = toGrid(context, reading);
+	if (origin === 'supplied') requireNewMesh(context, grid, heights, reading.bedTemperature);
 	context.notices.notify(
 		`imported mesh "${reading.profile}": ${grid.columns}×${grid.rows} points, bed X ${grid.x0}..${grid.x1}, Y ${grid.y0}..${grid.y1}`
 	);
@@ -70,20 +78,16 @@ export function recordMesh(context: AppContext, reading: MeshReading): void {
 	});
 }
 
-/**
- * For meshes that were not probed just now. Recording the same one again would count as tape that
- * raised nothing.
- *
- * @param context - Dependencies.
- * @param reading - The mesh about to be recorded.
- * @throws {@link MeasurementError} If the latest measurement has the same points, heights and
- * temperature.
- */
-export function requireNewMesh(context: AppContext, reading: MeshReading): void {
+/** Recording a mesh again would count as tape that raised nothing. */
+function requireNewMesh(
+	context: AppContext,
+	grid: Grid,
+	heights: number[],
+	bedTemperature: number
+): void {
 	const last = context.store.state.measurements.at(-1);
-	const { grid, heights } = toGrid(context, reading);
 	const same =
-		last?.bedTemperature === reading.bedTemperature &&
+		last?.bedTemperature === bedTemperature &&
 		haveSamePoints(last.points, grid.points) &&
 		heights.every((height, i) => Math.abs(height - last.heights[i]) < SAME_HEIGHT);
 	if (!same) return;
