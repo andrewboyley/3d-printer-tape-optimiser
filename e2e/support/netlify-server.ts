@@ -15,8 +15,7 @@ const TYPES: Record<string, string> = {
 	'.css': 'text/css',
 	'.json': 'application/json',
 	'.svg': 'image/svg+xml',
-	'.png': 'image/png',
-	'.webmanifest': 'application/manifest+json'
+	'.png': 'image/png'
 };
 
 interface NetlifyConfig {

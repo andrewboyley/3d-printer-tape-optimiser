@@ -54,3 +54,8 @@ test('the 404 page allows the same Netlify badge script as the app', async ({ re
 	expect(await badge('/404.html')).toBeDefined();
 	expect(await badge('/404.html')).toBe(await badge('/'));
 });
+
+test('the manifest has its own content type', async ({ request }) => {
+	const response = await request.get(`${site.url}/site.webmanifest`);
+	expect(response.headers()['content-type']).toBe('application/manifest+json');
+});
