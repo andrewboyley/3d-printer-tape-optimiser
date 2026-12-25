@@ -216,6 +216,8 @@ describe('MoonrakerPrinter', () => {
 		drop();
 		await vi.waitFor(() => expect(calls).toHaveLength(3));
 		printer.disconnect();
+		// Closing takes a while on a busy machine; only a connection after it is a reconnection.
+		await vi.waitFor(() => expect(server.clients.size).toBe(0), 5000);
 		await pause(100);
 		expect(printer.connectionState).toBe('disconnected');
 		expect(server.clients.size).toBe(0);
