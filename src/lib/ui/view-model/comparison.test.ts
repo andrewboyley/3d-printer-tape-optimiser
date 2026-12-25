@@ -104,6 +104,10 @@ describe('the next step after a Klipper mesh', () => {
 	it('still asks for a pasted mesh where Klipper cannot probe one', () => {
 		expect(next({ ...connected, klipper: false })).toContain('paste or import');
 	});
+
+	it('asks to measure the grid again when the grid probes the same points', () => {
+		expect(next({ ...connected, grid: klipper.points })).toMatch(/Measure grid in step 1 again\.$/);
+	});
 });
 
 describe('the next step for an owed retry', () => {
