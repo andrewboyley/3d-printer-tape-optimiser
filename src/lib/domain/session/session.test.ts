@@ -9,7 +9,14 @@ import { recordMeasurement } from './measurements.ts';
 import type { MeasurementKind } from './state.ts';
 import { createSession, screwPlan, type SessionState, type Transition } from './state.ts';
 import { movePieceSide, placePiece, removePiece } from './pieces.ts';
-import { owedMeasurement, planRequest, refit, rejectionOf, replan } from './fitting.ts';
+import {
+	judgeRounds,
+	owedMeasurement,
+	planRequest,
+	refit,
+	rejectionOf,
+	replan
+} from './fitting.ts';
 
 const reach = { x0: 10, x1: 225, y0: 10, y1: 225 };
 
@@ -41,6 +48,28 @@ const firstId = planned.planned[0].id;
 const verified = measure(placePiece(planned, firstId)).state;
 
 describe('measure, place, measure again', () => {
+	it('never reuses a superseded comparison after settings change and reload', () => {
+		const taped = placePiece(planned, firstId);
+		const before = taped.measurements.at(-1)!;
+		const rise = before.points.map((point) => predictedRise(taped.placed, point, TRUE_MODEL));
+		const settings = { ...taped.settings, probeNoise: 1 };
+		const rejected = recordMeasurement({ ...taped, settings }, 'grid', {
+			...before,
+			heights: before.heights.map((z, i) => z + rise[i])
+		}).state;
+		expect(judgeRounds(rejected)[0].accepted).toBe(false);
+		const retry = recordMeasurement(rejected, 'grid', {
+			...before,
+			heights: before.heights.map((z, i) => z + rise[i] + 0.001)
+		}).state;
+		const changed = refit({ ...retry, settings: { ...settings, probeNoise: 0.003 } }).state;
+		const saved = JSON.parse(encodeSession(changed));
+		expect(saved.rounds[0].retired).toBe(true);
+		const loaded = decodeSessionFile(JSON.stringify(saved)).state;
+		expect(judgeRounds(loaded).map((fit) => fit.accepted)).toEqual([false, true]);
+		expect(loaded.fitted!.sampleCount).toBe(before.points.length);
+		expect(loaded.rounds[0].rise).toEqual(rejected.rounds[0].rise);
+	});
 	it('preserves original saved parameters when a different fit is accepted on load', () => {
 		const old = {
 			...verified,
@@ -238,7 +267,7 @@ describe('measure, place, measure again', () => {
 		};
 		const retried = recordMeasurement(restored, 'grid', good).state;
 		expect(retried.rounds).toHaveLength(2);
-		expect(retried.rounds[0]).toEqual(rejected.rounds[0]);
+		expect(retried.rounds[0]).toEqual({ ...rejected.rounds[0], retired: true });
 		expect(retried.rounds[1].addedIds).toEqual(rejected.rounds[0].addedIds);
 		expect(retried.fitted!.height).toBeCloseTo(TRUE_MODEL.height, 3);
 		expect(owedMeasurement(retried)).toBeNull();

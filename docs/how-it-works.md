@@ -224,6 +224,8 @@ A measurement is not believed blindly:
   the app does not guess: export a copy and check the tape and history. The next measurement starts
   a new baseline and retires the old comparison without deleting it. If more tape is placed before
   a retry, the old comparison is also retired so the extra tape cannot be attributed to it.
+  A recorded retry likewise retires the previous attempt, so changing settings cannot count both
+  comparisons of the same tape addition.
   Original imported fit parameters are kept separately in exports even when a new fit is accepted.
 
 A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass

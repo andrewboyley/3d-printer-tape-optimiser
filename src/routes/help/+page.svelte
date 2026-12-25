@@ -434,13 +434,13 @@
 				rounds are checked again on opening. The starting guesses and your recorded data are not
 				changed. At least six distinct probe positions and a change strong enough to stand out from
 				the set probe noise are needed. A retry at the same grid and temperature is compared with
-				the original baseline; earlier comparisons remain in the history. If no new fit is accepted
-				on opening, its saved parameters are preserved for export but not used for planning. An
-				incompatible grid or temperature does not cancel a retry. If an older session has an
-				ambiguous baseline, the app will not guess: export a copy and check the tape and measurement
-				history. The next measurement starts a new baseline and retains the old comparison without
-				using it. Adding tape also retires the old retry. Original imported fit parameters remain in
-				exports even if the app fits a different model.
+				the original baseline; earlier attempts remain in history but are not fitted again. If no
+				new fit is accepted on opening, its saved parameters are preserved for export but not used
+				for planning. An incompatible grid or temperature does not cancel a retry. If an older
+				session has an ambiguous baseline, the app will not guess: export a copy and check the tape
+				and measurement history. The next measurement starts a new baseline and retains the old
+				comparison without using it. Adding tape also retires the old retry. Original imported fit
+				parameters remain in exports even if the app fits a different model.
 			</p>
 			<p class="tip">
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep superseded validation attempts in history without counting the same tape twice after settings
+  change or a session is reopened.
 - Preserve imported fit parameters separately from new fits, and start a fresh baseline without
   discarding history when an old retry is ambiguous or more tape has been added.
 - Preserve rejected saved fit parameters without using them for planning; rejudge on probe-noise

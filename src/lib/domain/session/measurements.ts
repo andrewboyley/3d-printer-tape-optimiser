@@ -62,6 +62,7 @@ export function recordMeasurement(
 				!last.heights.every((height, i) => height === measurement.heights[i]))
 		) {
 			const rise = measurement.heights.map((height, i) => height - previous.heights[i]);
+			if (retry) rounds = [...rounds.slice(0, -1), { ...rejected!, retired: true }];
 			rounds = [
 				...rounds,
 				{
