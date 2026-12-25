@@ -8,7 +8,13 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) for layers and modules, [GLOSSARY.md](GL
 ## Checks
 
 `pnpm check`, `pnpm lint`, `pnpm test` and `pnpm test:e2e` must pass before a change is done.
-Commit body lines have at most 100 characters.
+
+## Release
+
+`main` only takes commits whose `verify` and `docker` checks passed, and Netlify deploys it at once.
+Push a branch, then `gh pr create` and `gh pr merge --auto --merge`. A branch
+behind `main` waits for `gh pr update-branch`. Done means merged, deployed and
+checked on the live site.
 
 ## Rules
 

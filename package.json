@@ -45,6 +45,7 @@
 		"verify": "pnpm check && pnpm lint && pnpm test && pnpm test:e2e && pnpm test:e2e:docker"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@eslint/js": "^10.0.1",
