@@ -51,6 +51,18 @@ describe('connectPrinter', () => {
 		});
 	});
 
+	it.each([
+		['CW-M4', true],
+		['CCW-M4', false]
+	])('takes from a %s thread which way raises the bed', async (screw_thread, clockwiseRaises) => {
+		const { context } = configured({
+			...CONFIG,
+			screws_tilt_adjust: { ...CONFIG.screws_tilt_adjust, screw_thread }
+		});
+		await connectPrinter(context, 'p');
+		expect(context.store.state.settings).toMatchObject({ clockwiseRaises, threadPitch: 0.7 });
+	});
+
 	it('takes bed_screws positions as they are', async () => {
 		const { context } = configured({
 			probe: { x_offset: -40 },

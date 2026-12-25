@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { exampleMeshText } from '../domain/example-mesh.ts';
 import { NotReadyError } from './errors.ts';
 import { importMesh, previewMesh } from './import-mesh-text.ts';
+import { applyEdgeCheck } from './machine-actions.ts';
 import { measureGrid } from './measure-grid.ts';
 import { placeStrip, unplaceAllStrips } from './pieces.ts';
-import { startOver, updateSettings } from './session-files.ts';
+import {
+	exportSession,
+	importSession,
+	resetSession,
+	startOver,
+	updateSettings
+} from './session-files.ts';
 import { createHarness } from './testing/harness.ts';
 
 type Harness = ReturnType<typeof createHarness>;
@@ -66,8 +73,12 @@ describe('startOver', () => {
 
 	it('waits for the printer', async () => {
 		const { context } = createHarness();
+		const file = exportSession(context);
 		const running = measureGrid(context);
 		expect(() => startOver(context)).toThrow(NotReadyError);
+		expect(() => resetSession(context)).toThrow(NotReadyError);
+		expect(() => importSession(context, file)).toThrow(NotReadyError);
+		expect(() => applyEdgeCheck(context, 62, 59)).toThrow(NotReadyError);
 		expect(() => unplaceAllStrips(context)).toThrow(NotReadyError);
 		await running;
 	});

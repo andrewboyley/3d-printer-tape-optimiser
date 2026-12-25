@@ -3,6 +3,18 @@ import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 
 type Objects = Record<string, Record<string, unknown>>;
+type Wanted = Record<string, string[]>;
+
+/** As Moonraker sends: only the objects and fields asked for. */
+const only = (change: Objects, wanted: Wanted): Objects =>
+	Object.fromEntries(
+		Object.entries(change)
+			.filter(([name]) => name in wanted)
+			.map(([name, fields]) => [
+				name,
+				Object.fromEntries(Object.entries(fields).filter(([field]) => wanted[name].includes(field)))
+			])
+	);
 
 /** Height of the bed where the probe touches, in printer mm (the fake has no probe offset). */
 export type Surface = (x: number, y: number) => number;
@@ -49,6 +61,8 @@ export class FakeMoonraker {
 		print_stats: { state: 'standby' },
 		idle_timeout: { state: 'Ready' }
 	};
+	/** What each client has subscribed to. */
+	private readonly subscriptions = new Map<WebSocket, Wanted>();
 	private heldProbes: (() => void)[] | null = null;
 	private held = 'PROBE';
 	private heldGreetings: (() => void)[] | null = null;
@@ -93,7 +107,8 @@ export class FakeMoonraker {
 	update(change: Objects): void {
 		for (const [name, fields] of Object.entries(change))
 			this.status[name] = { ...this.status[name], ...fields };
-		this.notify('notify_status_update', change);
+		for (const [client, wanted] of this.subscriptions)
+			this.send(client, 'notify_status_update', only(change, wanted));
 	}
 
 	/** Leaves scripts containing `command` unanswered until the returned function is called. */
@@ -124,7 +139,11 @@ export class FakeMoonraker {
 	}
 
 	private notify(method: string, ...params: unknown[]): void {
-		for (const client of this.server.clients)
+		for (const client of this.server.clients) this.send(client, method, ...params);
+	}
+
+	private send(client: WebSocket, method: string, ...params: unknown[]): void {
+		if (client.readyState === client.OPEN)
 			client.send(JSON.stringify({ jsonrpc: '2.0', method, params }));
 	}
 
@@ -134,7 +153,7 @@ export class FakeMoonraker {
 		const reply = (body: object) => socket.send(JSON.stringify({ jsonrpc: '2.0', id, ...body }));
 		const answer = () => {
 			if (method === 'server.info' && this.refusal) reply({ error: { message: this.refusal } });
-			else reply({ result: this.handle(method, params) });
+			else reply({ result: this.handle(socket, method, params) });
 		};
 		if (method === 'server.info' && this.heldGreetings) this.heldGreetings.push(answer);
 		else if (this.heldProbes && String(params.script).includes(this.held))
@@ -148,15 +167,21 @@ export class FakeMoonraker {
 	}
 
 	private handle(
+		socket: WebSocket,
 		method: string,
-		params: { script?: string; objects?: Record<string, string[]> }
+		params: { script?: string; objects?: Wanted }
 	): unknown {
 		const { state, state_message } = this.status.webhooks;
 		if (method === 'server.info') return { klippy_state: state };
 		if (method === 'printer.info') return { state, state_message };
-		if (method === 'printer.objects.subscribe') return { status: this.subscription(params) };
-		if (method === 'printer.objects.query')
-			return { status: { configfile: { settings: this.config }, bed_mesh: this.status.bed_mesh } };
+		if (method === 'printer.objects.subscribe') {
+			this.subscriptions.set(socket, params.objects ?? {});
+			return { status: this.subscription(params) };
+		}
+		if (method === 'printer.objects.query') {
+			const known = { ...this.status, configfile: { settings: this.config } };
+			return { status: only(known, params.objects ?? {}) };
+		}
 		if (method === 'server.temperature_store') return { heater_bed: this.bedStore };
 		if (method === 'printer.gcode.script') this.run(params.script ?? '');
 		if (method === 'printer.firmware_restart') setTimeout(() => this.restart(), RESTART_PAUSE_MS);
@@ -214,6 +239,8 @@ export class FakeMoonraker {
 	/** Klipper leaves and comes back with heaters off, nothing homed and nothing levelled. */
 	private restart(): void {
 		this.notify('notify_klippy_disconnected');
+		// Moonraker drops subscriptions when Klipper goes away.
+		this.subscriptions.clear();
 		this.status.heater_bed.target = 0;
 		this.status.toolhead.homed_axes = '';
 		for (const name of ['quad_gantry_level', 'z_tilt'])
