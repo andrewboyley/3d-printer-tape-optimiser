@@ -435,7 +435,10 @@
 				changed. At least six distinct probe positions and a change strong enough to stand out from
 				the set probe noise are needed. A retry at the same grid and temperature is compared with
 				the original baseline; earlier comparisons remain in the history. If no new fit is accepted
-				on opening, the saved model is kept, but it may be unreliable.
+				on opening, its saved parameters are preserved for export but not used for planning. An
+				incompatible grid or temperature does not cancel a retry. If an older session has an
+				ambiguous baseline, the app will not guess: export a copy and check the tape and measurement
+				history before starting a new baseline.
 			</p>
 			<p class="tip">
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can

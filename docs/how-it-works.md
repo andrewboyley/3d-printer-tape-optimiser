@@ -217,8 +217,11 @@ A measurement is not believed blindly:
   threshold. Small or weak measurements cannot provide reliable evidence for the fit. When retrying
   an unusable round without adding tape, the app compares the new mesh with the original baseline;
   the rejected comparison stays in the history. Changed grid points or temperature cannot be used
-  for that comparison. If no new model is accepted when a session is opened, its saved model is
-  retained; it may be unreliable and should be checked.
+  for that comparison; incompatible measurements do not cancel the retry. If no new model is
+  accepted when a session is opened, its saved parameters are preserved in exports but are not used
+  for planning. Older versions may not recognise the marker and could use those saved parameters.
+  When an older file does not identify the baseline and more than one distinct baseline matches,
+  the app does not guess: export a copy, check the tape and history, and start a new baseline.
 
 A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass
 these checks and mislead the fit, so measure the same way every time.

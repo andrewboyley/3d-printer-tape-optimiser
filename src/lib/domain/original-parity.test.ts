@@ -150,6 +150,10 @@ describe('session', () => {
 			// nor these records of what the plan was made with
 			for (const key of ['inputs', 'basis', 'stuck']) delete file.planStats?.[key];
 			for (const piece of [...file.placed, ...file.planned]) delete piece.num; // nor numbers
+			for (const round of file.rounds) {
+				delete round.baseline;
+				delete round.after;
+			} // nor retry links
 			return file;
 		};
 		expect(comparable(encodeSession(state))).toEqual(comparable(original.export()));

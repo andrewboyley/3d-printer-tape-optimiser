@@ -34,6 +34,10 @@ export interface Round {
 	points: Point[];
 	rise: number[];
 	addedIds: number[];
+	/** Index of the baseline measurement, when recorded by this version. */
+	baseline?: number;
+	/** Index of the measurement that closed this comparison. */
+	after?: number;
 }
 
 /** Predicted effect of the current plan. */
@@ -58,6 +62,8 @@ export interface SessionState {
 	planned: Piece[];
 	rounds: Round[];
 	fitted: FittedModel | null;
+	/** Saved parameters retained for export, but not used when no current fit is accepted. */
+	savedFitted?: FittedModel | null;
 	planSummary: PlanSummary | null;
 	nextId: number;
 }

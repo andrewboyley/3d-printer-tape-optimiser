@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve rejected saved fit parameters without using them for planning; rejudge on probe-noise
+  changes and keep validation retries available after incompatible measurements.
 - Avoid fitting underdetermined or weak measurements, preserve previously saved fit parameters when
   reopening cannot produce a new fit, and retry rejected validations against their original baseline.
 - Learn from validation measurements even when the tape differs from the starting guesses, and

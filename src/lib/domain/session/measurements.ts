@@ -1,6 +1,6 @@
 /** @module Transitions that bring measurements into the session. */
 import type { Point } from '../types.ts';
-import { owedMeasurement, refit } from './fitting.ts';
+import { owedMeasurement, refit, retryBaseline } from './fitting.ts';
 import type { Measurement, MeasurementKind, SessionState, Transition } from './state.ts';
 
 /**
@@ -31,32 +31,38 @@ export function recordMeasurement(
 	const rejected = state.rounds.at(-1);
 	let retry = false;
 	if (!addedIds.length && rejected && owedMeasurement(state)) {
-		const after = state.measurements.at(-1);
-		for (let i = state.measurements.length - 2; after && i >= 0; i--) {
-			const before = state.measurements[i];
-			if (
-				haveSamePoints(before.points, rejected.points) &&
-				haveSamePoints(after.points, rejected.points) &&
-				rejected.rise.every((value, j) => value === after.heights[j] - before.heights[j])
-			) {
-				previous = before;
-				addedIds = rejected.addedIds;
-				retry = true;
-				break;
-			}
+		const before = retryBaseline(state, rejected);
+		if (before) {
+			previous = before;
+			addedIds = rejected.addedIds;
+			retry = true;
 		}
 	}
 	const notices: string[] = [];
 	let { rounds } = state;
+	const last = state.measurements.at(-1);
 	if (previous && haveSamePoints(previous.points, measurement.points)) {
 		if (
 			addedIds.length &&
 			previous.bedTemperature === measurement.bedTemperature &&
 			(!retry ||
-				!state.measurements.at(-1)?.heights.every((height, i) => height === measurement.heights[i]))
+				!last ||
+				!haveSamePoints(last.points, measurement.points) ||
+				last.bedTemperature !== measurement.bedTemperature ||
+				!last.heights.every((height, i) => height === measurement.heights[i]))
 		) {
 			const rise = measurement.heights.map((height, i) => height - previous.heights[i]);
-			rounds = [...rounds, { kind, points: measurement.points, rise, addedIds }];
+			rounds = [
+				...rounds,
+				{
+					kind,
+					points: measurement.points,
+					rise,
+					addedIds,
+					baseline: state.measurements.indexOf(previous),
+					after: state.measurements.length
+				}
+			];
 		} else if (addedIds.length && previous.bedTemperature !== measurement.bedTemperature)
 			notices.push('Temperature differs from the previous grid: not used for fitting');
 	} else if (previous)

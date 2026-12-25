@@ -10,6 +10,8 @@ import { importSession, exportSession, startOver, updateSettings } from './sessi
 import { createHarness } from './testing/harness.ts';
 import { inlinePlanner } from '../infrastructure/inline-planner.ts';
 import { MemoryStorage } from '../infrastructure/memory-storage.ts';
+import { measurementGrid } from '../domain/sampling.ts';
+import { predictedRise } from '../domain/tape-model.ts';
 
 async function measured() {
 	const harness = createHarness();
@@ -51,6 +53,27 @@ async function held() {
 }
 
 describe('planning by itself', () => {
+	it('refits when probe noise changes in either direction', async () => {
+		const { context } = await measured();
+		const state = context.store.state;
+		const piece = { ...state.planned[0], pending: false };
+		const grid = measurementGrid(state.settings, { x0: 10, x1: 225, y0: 10, y1: 225 });
+		const rise = grid.points.map((point) =>
+			predictedRise([piece], point, { height: 0.07, bridgingLength: 35 })
+		);
+		context.store.replace({
+			...state,
+			placed: [piece],
+			rounds: [{ kind: 'grid', points: grid.points, rise, addedIds: [piece.id] }],
+			fitted: null
+		});
+		updateSettings(context, { probeNoise: 0.003 });
+		expect(context.store.state.fitted).not.toBeNull();
+		updateSettings(context, { probeNoise: 1 });
+		expect(context.store.state.fitted).toBeNull();
+		updateSettings(context, { probeNoise: 0.003 });
+		expect(context.store.state.fitted).not.toBeNull();
+	});
 	it('plans after measuring, and not again when strips are placed or unmarked', async () => {
 		const { context } = await measured();
 		const { planned, planSummary } = context.store.state;

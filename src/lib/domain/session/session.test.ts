@@ -9,7 +9,7 @@ import { recordMeasurement } from './measurements.ts';
 import type { MeasurementKind } from './state.ts';
 import { createSession, screwPlan, type SessionState, type Transition } from './state.ts';
 import { movePieceSide, placePiece, removePiece } from './pieces.ts';
-import { owedMeasurement, refit, rejectionOf, replan } from './fitting.ts';
+import { owedMeasurement, planRequest, refit, rejectionOf, replan } from './fitting.ts';
 
 const reach = { x0: 10, x1: 225, y0: 10, y1: 225 };
 
@@ -41,6 +41,61 @@ const firstId = planned.planned[0].id;
 const verified = measure(placePiece(planned, firstId)).state;
 
 describe('measure, place, measure again', () => {
+	it('rejects a baseline link redirected to another matching comparison', () => {
+		const taped = placePiece(planned, firstId);
+		const before = taped.measurements.at(-1)!;
+		const bad = before;
+		const rejected = recordMeasurement(taped, 'grid', bad).state;
+		const file = JSON.parse(encodeSession(rejected));
+		const shift = (g: (typeof file.grids)[number]) => ({ ...g, z: g.z.map(() => 1) });
+		file.grids.unshift(shift(file.grids[0]), shift(file.grids[1]));
+		file.rounds[0].baseline = 0;
+		file.rounds[0].after = 3;
+		expect(() => decodeSessionFile(JSON.stringify(file))).toThrow(/baseline/i);
+	});
+	it('does not use legacy saved parameters without recorded rounds', () => {
+		const saved = { ...verified, rounds: [] };
+		const loaded = decodeSessionFile(encodeSession(saved)).state;
+		expect(loaded.fitted).toBeNull();
+		expect(JSON.parse(encodeSession(loaded)).params).toEqual(
+			JSON.parse(encodeSession(saved)).params
+		);
+	});
+	it.each(['out of range', 'wrong points', 'wrong temperature', 'wrong rise'])(
+		'rejects an imported baseline link with %s without changing the file',
+		(kind) => {
+			const file = JSON.parse(encodeSession(verified));
+			if (kind === 'out of range') file.rounds[0].baseline = 999;
+			if (kind === 'wrong points') file.grids[0].pts[0][0] += 1;
+			if (kind === 'wrong temperature') file.grids[0].temp += 10;
+			if (kind === 'wrong rise') file.rounds[0].dz[0] += 0.1;
+			const text = JSON.stringify(file);
+			expect(() => decodeSessionFile(text)).toThrow(/baseline/i);
+			expect(JSON.stringify(file)).toBe(text);
+		}
+	);
+	it('does not guess an ambiguous legacy baseline and explains what to do', () => {
+		const taped = placePiece(planned, firstId);
+		const before = taped.measurements.at(-1)!;
+		const bad = { ...before, heights: before.heights.map((z, i) => z + 0.03 * Math.sin(i * 2.71)) };
+		const rejected = recordMeasurement(taped, 'grid', bad).state;
+		const file = JSON.parse(encodeSession(rejected));
+		delete file.rounds[0].baseline;
+		delete file.rounds[0].after;
+		file.grids.unshift({ ...file.grids[0], temp: 60 }, { ...file.grids[1], temp: 60 });
+		const loaded = decodeSessionFile(JSON.stringify(file));
+		expect(owedMeasurement(loaded.state)).not.toBeNull();
+		expect(rejectionOf(loaded.state)!.reason).toMatch(/baseline.*export/i);
+		const good = {
+			...before,
+			heights: before.heights.map(
+				(z, i) => z + predictedRise(taped.placed, before.points[i], TRUE_MODEL)
+			)
+		};
+		const retry = recordMeasurement(loaded.state, 'grid', good);
+		expect(retry.state.rounds).toEqual(loaded.state.rounds);
+		expect(retry.notices.join(' ')).toMatch(/baseline.*export/i);
+	});
 	it('rejects a four-point fit with no independent residual evidence', () => {
 		const points: [number, number][] = [
 			[0, 0],
@@ -71,14 +126,60 @@ describe('measure, place, measure again', () => {
 	it('retains saved fitted parameters if the new fit rejects the old round', () => {
 		const round = {
 			...verified.rounds[0],
-			rise: verified.rounds[0].rise.map((_, i) => 0.03 * Math.sin(i * 2.71))
+			rise: verified.rounds[0].rise.map((_, i) => 0.03 * Math.sin(i * 2.71)),
+			baseline: undefined,
+			after: undefined
 		};
 		const saved = { ...verified, rounds: [round] };
 		const loaded = decodeSessionFile(encodeSession(saved)).state;
-		expect(loaded.fitted).toEqual(saved.fitted);
-		expect(decodeSessionFile(encodeSession(loaded)).state.fitted).toEqual(saved.fitted);
+		expect(loaded.fitted).toBeNull();
+		expect(planRequest(loaded)!.options.height).toBe(saved.settings.tapeHeight);
+		expect(JSON.parse(encodeSession(loaded)).params).toEqual(
+			JSON.parse(encodeSession(saved)).params
+		);
+		expect(decodeSessionFile(encodeSession(loaded)).state.fitted).toBeNull();
 		expect(loaded.rounds).toEqual(saved.rounds);
 	});
+	it('preserves rejected saved parameters when stale rounds are removed on loading', () => {
+		const saved = { ...verified, rounds: [{ ...verified.rounds[0], addedIds: [999999] }] };
+		const loaded = decodeSessionFile(encodeSession(saved)).state;
+		expect(loaded.rounds).toEqual([]);
+		expect(loaded.fitted).toBeNull();
+		expect(JSON.parse(encodeSession(loaded)).params).toEqual(
+			JSON.parse(encodeSession(saved)).params
+		);
+	});
+	it.each(['temperature', 'grid'])(
+		'resumes a rejected retry after an incompatible %s and reload',
+		(kind) => {
+			const taped = placePiece(planned, firstId);
+			const before = taped.measurements.at(-1)!;
+			const bad = {
+				...before,
+				heights: before.heights.map((z, i) => z + 0.03 * Math.sin(i * 2.71))
+			};
+			const rejected = recordMeasurement(taped, 'grid', bad).state;
+			const incompatible =
+				kind === 'temperature'
+					? { ...bad, bedTemperature: 60, heights: bad.heights.map((z) => z + 0.01) }
+					: {
+							...bad,
+							points: bad.points.map(([x, y], i): [number, number] => [x + (i === 0 ? 1 : 0), y])
+						};
+			const interrupted = recordMeasurement(rejected, 'grid', incompatible).state;
+			const restored = decodeSessionFile(encodeSession(interrupted)).state;
+			expect(owedMeasurement(restored)).not.toBeNull();
+			const good = {
+				...before,
+				heights: before.heights.map(
+					(z, i) => z + predictedRise(taped.placed, before.points[i], TRUE_MODEL)
+				)
+			};
+			const retried = recordMeasurement(restored, 'grid', good).state;
+			expect(retried.rounds).toHaveLength(2);
+			expect(retried.fitted!.height).toBeCloseTo(TRUE_MODEL.height, 3);
+		}
+	);
 	it('retries a rejected measurement against the original baseline without losing the rejected round', () => {
 		const taped = placePiece(planned, firstId);
 		const before = taped.measurements.at(-1)!;
@@ -128,6 +229,61 @@ describe('measure, place, measure again', () => {
 		const points = before.points.map(([x, y], i): [number, number] => [x + (i === 0 ? 1 : 0), y]);
 		const changed = recordMeasurement(rejected, 'grid', { ...before, points }).state;
 		expect(changed.rounds).toEqual(rejected.rounds);
+	});
+	it('accepts a retry whose heights match an incompatible-grid measurement', () => {
+		const taped = placePiece(planned, firstId);
+		const before = taped.measurements.at(-1)!;
+		const bad = { ...before, heights: before.heights.map((z, i) => z + 0.03 * Math.sin(i * 2.71)) };
+		const rejected = recordMeasurement(taped, 'grid', bad).state;
+		const good = {
+			...before,
+			heights: before.heights.map(
+				(z, i) => z + predictedRise(taped.placed, before.points[i], TRUE_MODEL)
+			)
+		};
+		const shifted = {
+			...good,
+			points: good.points.map(([x, y], i): [number, number] => [x + (i === 0 ? 1 : 0), y])
+		};
+		const interrupted = recordMeasurement(rejected, 'grid', shifted).state;
+		const retried = recordMeasurement(interrupted, 'grid', good).state;
+		expect(retried.rounds).toHaveLength(2);
+		expect(retried.fitted!.height).toBeCloseTo(TRUE_MODEL.height, 3);
+	});
+	it('ignores incompatible-temperature lookalikes when selecting the retry baseline', () => {
+		const taped = placePiece(planned, firstId);
+		const before = taped.measurements.at(-1)!;
+		const bad = { ...before, heights: before.heights.map((z, i) => z + 0.03 * Math.sin(i * 2.71)) };
+		const rejected = recordMeasurement(taped, 'grid', bad).state;
+		const hotA = recordMeasurement(rejected, 'grid', { ...before, bedTemperature: 60 }).state;
+		const hotB = recordMeasurement(hotA, 'grid', { ...bad, bedTemperature: 60 }).state;
+		const restored = decodeSessionFile(encodeSession(hotB)).state;
+		const good = {
+			...before,
+			heights: before.heights.map(
+				(z, i) => z + predictedRise(taped.placed, before.points[i], TRUE_MODEL)
+			)
+		};
+		const retried = recordMeasurement(restored, 'grid', good).state;
+		expect(retried.rounds).toHaveLength(2);
+		expect(retried.fitted!.height).toBeCloseTo(TRUE_MODEL.height, 3);
+	});
+	it('retries against the recorded baseline when an earlier round-shaped pair is identical', () => {
+		const taped = placePiece(planned, firstId);
+		const baseline = taped.measurements.at(-1)!;
+		const hot = { ...baseline, bedTemperature: 60 };
+		const withHistory = { ...taped, measurements: [hot, hot, baseline] };
+		const rejected = recordMeasurement(withHistory, 'grid', baseline).state;
+		const restored = decodeSessionFile(encodeSession(rejected)).state;
+		const good = {
+			...baseline,
+			heights: baseline.heights.map(
+				(z, i) => z + predictedRise(taped.placed, baseline.points[i], TRUE_MODEL)
+			)
+		};
+		const retried = recordMeasurement(restored, 'grid', good).state;
+		expect(retried.rounds).toHaveLength(2);
+		expect(retried.fitted!.height).toBeCloseTo(TRUE_MODEL.height, 3);
 	});
 	it('learns tape far from both guesses and recovers a saved rejected round', () => {
 		const taped = placePiece(planned, firstId);
@@ -308,7 +464,7 @@ describe('a measurement far from the entered tape figures', () => {
 	it('preserves a model an older version believed, on loading', () => {
 		const spoiled = bowed(planned).state;
 		const old = { ...spoiled, fitted: { height: 0.4, bridgingLength: 30, rms: 0, sampleCount: 9 } };
-		expect(decodeSessionFile(encodeSession(old)).state.fitted).toEqual(old.fitted);
+		expect(decodeSessionFile(encodeSession(old)).state.fitted).toBeNull();
 		expect(decodeSessionFile(encodeSession(verified)).state.fitted).toEqual(verified.fitted);
 	});
 
@@ -336,13 +492,8 @@ describe('a measurement far from the entered tape figures', () => {
 		const rejected = bowed(verified).state;
 		expect(owedMeasurement(rejected)).not.toBeNull();
 		const { state, notices } = again(rejected, shift, temperature);
-		if (temperature === 0) {
-			expect(owedMeasurement(state)).not.toBeNull();
-			expect(notices.join()).toContain('not used:');
-		} else {
-			expect(owedMeasurement(state)).toBeNull();
-			expect(rejectionOf(state)).toBeNull();
-		}
+		expect(owedMeasurement(state)).not.toBeNull();
+		expect(notices.join()).toContain('not used:');
 		expect(state.rounds).toHaveLength(temperature === 0 ? 3 : 2);
 	});
 

@@ -166,29 +166,38 @@ const repeated = ({ measurements }: SessionState) =>
 	measurements.length > 1 &&
 	sameNumbers(measurements.at(-1)!.heights, measurements.at(-2)!.heights);
 
-/**
- * Derived, so that nothing has to be stored. A round is answered by any later measurement that
- * differs from the one that closed it; the same mesh pasted again does not count.
- */
-function measuredSince({ measurements }: SessionState, round: Round): boolean {
-	const after = measurements.at(-1);
-	if (!after) return true;
-	return !measurements.slice(0, -1).some(
-		(before) =>
-			before.points.length === round.points.length &&
-			after.points.length === round.points.length &&
-			before.points.every(
-				(point, i) =>
-					point[0] === round.points[i][0] &&
-					point[1] === round.points[i][1] &&
-					after.points[i][0] === point[0] &&
-					after.points[i][1] === point[1]
-			) &&
-			sameNumbers(
-				after.heights.map((height, i) => height - before.heights[i]),
-				round.rise
+/** The uniquely identifiable baseline for a comparison, including after incompatible meshes. */
+export function retryBaseline({ measurements }: SessionState, round: Round) {
+	const candidates = new Map<string, SessionState['measurements'][number]>();
+	for (let j = 1; j < measurements.length; j++) {
+		if (round.after !== undefined && j !== round.after) continue;
+		const after = measurements[j];
+		for (let i = j - 1; i >= 0; i--) {
+			const before = measurements[i];
+			if (round.baseline !== undefined && i !== round.baseline) continue;
+			if (
+				before.bedTemperature === after.bedTemperature &&
+				before.points.length === round.points.length &&
+				after.points.length === round.points.length &&
+				before.points.every(
+					(point, i) =>
+						point[0] === round.points[i][0] &&
+						point[1] === round.points[i][1] &&
+						after.points[i][0] === point[0] &&
+						after.points[i][1] === point[1]
+				) &&
+				sameNumbers(
+					after.heights.map((height, i) => height - before.heights[i]),
+					round.rise
+				)
 			)
-	);
+				candidates.set(
+					JSON.stringify([before.points, before.heights, before.bedTemperature]),
+					before
+				);
+		}
+	}
+	return candidates.size === 1 ? (candidates.values().next().value ?? null) : null;
 }
 
 /**
@@ -198,7 +207,7 @@ function measuredSince({ measurements }: SessionState, round: Round): boolean {
  */
 export function owedMeasurement(state: SessionState): FittedModel | null {
 	const round = state.rounds.at(-1);
-	if (!round || measuredSince(state, round)) return null;
+	if (!round) return null;
 	const { model, accepted } = judgeAlone(state, round);
 	return accepted ? null : model;
 }
@@ -217,6 +226,12 @@ export function rejectionOf(state: SessionState): Rejection | null {
 	const measured = owedMeasurement(state);
 	if (!measured) return null;
 	const same = repeated(state);
+	if (!retryBaseline(state, state.rounds.at(-1)!))
+		return {
+			action: 'Last measurement not used: its original baseline cannot be identified safely.',
+			reason:
+				'The baseline is ambiguous or missing. Export your session for safekeeping, then check the measurement history and tape before starting a new baseline; the app cannot retry this comparison automatically.'
+		};
 	return {
 		action:
 			'Last measurement not used: ' +
@@ -238,6 +253,7 @@ export function rejectionOf(state: SessionState): Rejection | null {
 // shortcut: runs on the page; about 0.6 s for a 50×50 grid with four rounds, so move it to the planner's worker if such grids are used.
 export function refit(state: SessionState): Transition {
 	if (!state.rounds.length) return { state, notices: [] };
+	state = { ...state, savedFitted: state.savedFitted ?? state.fitted };
 	const judged = judgeRounds(state);
 	const usable = state.rounds.filter((_, i) => judged[i].accepted);
 	const notices: string[] = [];
@@ -252,7 +268,7 @@ export function refit(state: SessionState): Transition {
 		};
 	}
 	return {
-		state: { ...state, fitted: model },
+		state: { ...state, fitted: model, savedFitted: null },
 		notices: [
 			...notices,
 			`fit: h=${formatHeight(model.height)} mm, ℓ=${model.bridgingLength} mm, residual ${formatHeight(model.rms)} mm over ${model.sampleCount} points`
@@ -382,7 +398,9 @@ export function dropStaleRounds(state: SessionState): Transition {
 	const dropped = state.rounds.length - rounds.length;
 	const cleaned = { ...state, rounds };
 	if (!dropped) return { state: cleaned, notices: [] };
-	const refitted = refit(rounds.length ? cleaned : { ...cleaned, fitted: null });
+	const saved = state.savedFitted ?? state.fitted;
+	const preserved = saved ? { ...cleaned, savedFitted: saved } : cleaned;
+	const refitted = refit(rounds.length ? preserved : { ...preserved, fitted: null });
 	return {
 		state: refitted.state,
 		notices: [`dropped ${dropped} fit round(s) that included removed tape`, ...refitted.notices]

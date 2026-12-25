@@ -3,7 +3,14 @@
  * names), so files and saved browser sessions move between the two unchanged.
  */
 import { SessionFormatError } from './errors.ts';
-import { dropStaleRounds, planBasis, planInputs, refit, summarisePlan } from './session/fitting.ts';
+import {
+	dropStaleRounds,
+	planBasis,
+	planInputs,
+	refit,
+	retryBaseline,
+	summarisePlan
+} from './session/fitting.ts';
 import { numberStrips } from './session/numbering.ts';
 import { createSession, type SessionState, type Transition } from './session/state.ts';
 import {
@@ -110,18 +117,33 @@ function load(data: unknown): Transition {
 		POSITIVE_SETTINGS.map((key) => SETTING_KEYS[key]),
 		NON_NEGATIVE_SETTINGS.map((key) => SETTING_KEYS[key])
 	);
-	const read = dropStaleRounds(fromFile(data));
+	const original = fromFile(data);
+	if (
+		original.rounds.some(
+			(round) =>
+				(round.baseline !== undefined || round.after !== undefined) &&
+				(round.baseline === undefined ||
+					round.after === undefined ||
+					!retryBaseline(original, round))
+		)
+	)
+		throw new SessionFormatError('Invalid round baseline: it does not match a recorded comparison');
+	const saved = original.savedFitted ?? original.fitted;
+	const read = dropStaleRounds(saved ? { ...original, savedFitted: saved } : original);
 	const loaded = { ...read, state: completePlan(read.state) };
-	if (!loaded.state.rounds.length) return loaded;
+	if (!loaded.state.rounds.length) {
+		if (!original.rounds.length && !saved) return loaded;
+		return { ...loaded, state: { ...loaded.state, fitted: null } };
+	}
 	const refitted = refit(loaded.state);
-	const preserved = !refitted.state.fitted && !!loaded.state.fitted;
+	const preserved = !refitted.state.fitted && !!refitted.state.savedFitted;
 	return {
-		state: { ...refitted.state, fitted: refitted.state.fitted ?? loaded.state.fitted },
+		state: refitted.state,
 		notices: [
 			...loaded.notices,
 			...refitted.notices,
 			...(preserved
-				? ['No current fit was accepted; keeping the saved model, which may be unreliable.']
+				? ['No current fit was accepted; the saved model is preserved but not used.']
 				: [])
 		]
 	};
@@ -150,13 +172,15 @@ type StoredPlanStats = NonNullable<SessionFile['planStats']>;
 
 function toFile(state: SessionState): SessionFile {
 	const { fitted, planSummary } = state;
+	const saved = fitted ?? state.savedFitted;
 	return {
 		settings: settingsToFile(state.settings),
 		grids: state.measurements.map(measurementToFile),
 		placed: state.placed.map(pieceToFile),
 		planned: state.planned.map(pieceToFile),
 		rounds: state.rounds.map(roundToFile),
-		params: fitted && fittedToFile(fitted),
+		params: saved ? fittedToFile(saved) : null,
+		...(!fitted && saved ? { paramsUntrusted: true } : {}),
 		line: null, // the line scan of the original planner, which this app does not have
 		planStats: planSummary && planSummaryToFile(planSummary),
 		nextId: state.nextId
@@ -190,7 +214,9 @@ const roundToFile = (r: Round): StoredRound => ({
 	kind: r.kind,
 	points: r.points,
 	dz: r.rise,
-	added: r.addedIds
+	added: r.addedIds,
+	...(r.baseline === undefined ? {} : { baseline: r.baseline }),
+	...(r.after === undefined ? {} : { after: r.after })
 });
 
 const fittedToFile = (fitted: Fitted): StoredParams => ({
@@ -217,7 +243,8 @@ function fromFile(file: SessionFile): SessionState {
 		measurements: file.grids.map(measurementFromFile),
 		...piecesFromFile(file),
 		rounds: file.rounds.map(roundFromFile),
-		fitted: params ? fittedFromFile(params) : null,
+		fitted: params && !file.paramsUntrusted ? fittedFromFile(params) : null,
+		...(file.paramsUntrusted && params ? { savedFitted: fittedFromFile(params) } : {}),
 		planSummary: planStats ? planSummaryFromFile(planStats) : null,
 		nextId: nextFreeId(file)
 	};
@@ -280,7 +307,9 @@ const roundFromFile = (r: StoredRound): Round => ({
 	kind: r.kind,
 	points: r.points,
 	rise: r.dz,
-	addedIds: r.added
+	addedIds: r.added,
+	...(r.baseline === undefined ? {} : { baseline: r.baseline }),
+	...(r.after === undefined ? {} : { after: r.after })
 });
 
 const fittedFromFile = (params: StoredParams): Fitted => ({

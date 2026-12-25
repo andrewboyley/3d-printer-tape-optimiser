@@ -37,8 +37,17 @@ export interface SessionFile {
 	}[];
 	placed: StoredPiece[];
 	planned: StoredPiece[];
-	rounds: { kind: 'grid' | 'mesh' | 'line'; points: Point[]; dz: number[]; added: number[] }[];
+	rounds: {
+		kind: 'grid' | 'mesh' | 'line';
+		points: Point[];
+		dz: number[];
+		added: number[];
+		baseline?: number;
+		after?: number;
+	}[];
 	params?: { h: number; l: number; rms: number; n: number } | null;
+	/** True when params are retained for export but are not a currently accepted fit. */
+	paramsUntrusted?: boolean;
 	/** The line scan of the original planner and older versions. Not validated: never read. */
 	line?: unknown;
 	planStats?: {
@@ -101,7 +110,10 @@ const isRound: Check = (value) =>
 	['grid', 'mesh', 'line'].includes(value.kind as string) &&
 	isPoints(value.points) &&
 	isArrayOf(value.dz, isNumber, lengthOf(value.points)) &&
-	isIds(value.added);
+	isIds(value.added) &&
+	(value.baseline === undefined ||
+		(isInteger(value.baseline) && (value.baseline as number) >= 0)) &&
+	(value.after === undefined || (isInteger(value.after) && (value.after as number) >= 0));
 
 const isPlanStats = (value: unknown, pointCount: number | undefined): boolean =>
 	isObject(value) &&
@@ -135,6 +147,10 @@ export function assertSessionFile(
 	must(isArrayOf(file.planned, isPiece), 'planned pieces');
 	must(isArrayOf(file.rounds, isRound), 'rounds');
 	must(file.params == null || hasNumbers(file.params, 'h l rms n'), 'params');
+	must(
+		file.paramsUntrusted === undefined || typeof file.paramsUntrusted === 'boolean',
+		'paramsUntrusted'
+	);
 	const latest = (file.grids as { pts: unknown[] }[]).at(-1);
 	must(file.planStats == null || isPlanStats(file.planStats, latest?.pts.length), 'plan');
 	must(file.nextId === undefined || isInteger(file.nextId), 'nextId');

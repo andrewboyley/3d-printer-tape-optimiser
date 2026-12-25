@@ -15,7 +15,8 @@ export function updateSettings({ store }: AppContext, patch: Partial<Settings>):
 	const settings = changeSettings(store.state.settings, patch);
 	const next = { ...store.state, settings };
 	// The fit is judged against the entered tape figures, so changing them refits.
-	if ('tapeHeight' in patch || 'bridgingLength' in patch) store.apply(refit(next));
+	if ('tapeHeight' in patch || 'bridgingLength' in patch || 'probeNoise' in patch)
+		store.apply(refit(next));
 	else store.replace(next);
 }
 
