@@ -99,6 +99,9 @@ export interface JudgedFit {
 /** The fit of each round on its own, which many views ask for on every change. */
 const judgedAlone = new WeakMap<Round, { key: string; fit: JudgedFit }>();
 
+const completeRound = (state: SessionState, round: Round) =>
+	round.addedIds.every((id) => state.placed.some((piece) => piece.id === id));
+
 function judgeAlone(state: SessionState, round: Round): JudgedFit {
 	const { tapeHeight, bridgingLength, probeNoise } = state.settings;
 	const key = JSON.stringify([
@@ -158,7 +161,7 @@ function judge(state: SessionState, rounds: readonly Round[]): JudgedFit {
 export const judgeRounds = (state: SessionState): JudgedFit[] =>
 	state.rounds.map((round) => {
 		const fit = judgeAlone(state, round);
-		return round.retired ? { ...fit, accepted: false } : fit;
+		return round.retired || !completeRound(state, round) ? { ...fit, accepted: false } : fit;
 	});
 
 const sameNumbers = (a: readonly number[], b: readonly number[]) =>
@@ -210,7 +213,7 @@ export function retryBaseline({ measurements }: SessionState, round: Round) {
  */
 export function owedMeasurement(state: SessionState): FittedModel | null {
 	const round = state.rounds.at(-1);
-	if (!round || round.retired) return null;
+	if (!round || round.retired || !completeRound(state, round)) return null;
 	const { model, accepted } = judgeAlone(state, round);
 	return accepted ? null : model;
 }
@@ -388,24 +391,20 @@ export function replan(state: SessionState): SessionState {
 }
 
 /**
- * A round's measured rise includes every piece it lists, so a round that lists a missing
- * piece is dropped whole.
+ * A round's measured rise includes every piece it lists, so incomplete rounds remain history only.
  *
  * @param state - Session.
- * @returns The session without stale rounds, refitted if any were dropped.
+ * @returns The session refitted without incomplete rounds.
  */
-export function dropStaleRounds(state: SessionState): Transition {
-	const present = new Set(state.placed.map((piece) => piece.id));
-	const complete = (ids: readonly number[]) => ids.every((id) => present.has(id));
-	const rounds = state.rounds.filter((round) => complete(round.addedIds));
-	const dropped = state.rounds.length - rounds.length;
-	const cleaned = { ...state, rounds };
-	if (!dropped) return { state: cleaned, notices: [] };
-	const saved = state.savedFitted ?? state.fitted;
-	const preserved = saved ? { ...cleaned, savedFitted: saved } : cleaned;
-	const refitted = refit(rounds.length ? preserved : { ...preserved, fitted: null });
+export function preserveStaleRounds(state: SessionState): Transition {
+	const incomplete = state.rounds.filter((round) => !completeRound(state, round)).length;
+	if (!incomplete) return { state, notices: [] };
+	const refitted = refit(state);
 	return {
 		state: refitted.state,
-		notices: [`dropped ${dropped} fit round(s) that included removed tape`, ...refitted.notices]
+		notices: [
+			`${incomplete} incomplete fit round(s) retained as history, not fitted`,
+			...refitted.notices
+		]
 	};
 }

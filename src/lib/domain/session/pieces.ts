@@ -1,7 +1,7 @@
 /** @module Transitions on the pieces of tape. */
 import { ValidationError } from '../errors.ts';
 import type { Piece, Rect } from '../types.ts';
-import { dropStaleRounds, refit } from './fitting.ts';
+import { preserveStaleRounds, refit } from './fitting.ts';
 import type { PlacedPiece, SessionState, Transition } from './state.ts';
 
 /**
@@ -29,7 +29,7 @@ export function placePiece(state: SessionState, id: number): SessionState {
 export function removePiece(state: SessionState, id: number): Transition {
 	if (!state.placed.some((piece) => piece.id === id && piece.pending))
 		return { state, notices: [] };
-	return dropStaleRounds({
+	return preserveStaleRounds({
 		...state,
 		placed: state.placed.filter((piece) => piece.id !== id)
 	});

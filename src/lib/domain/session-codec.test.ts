@@ -135,9 +135,12 @@ describe('session files', () => {
 		expect(planStale(decodeSessionFile(file).state)).toBe(true);
 	});
 
-	it('cleans stale ids left by older versions', () => {
+	it('preserves rounds with stale ids left by older versions', () => {
 		const stale = broken((f) => f.rounds.push({ ...f.rounds[0], added: [9999] }));
-		expect(decodeSessionFile(stale).state.rounds).toHaveLength(1);
+		const { state } = decodeSessionFile(stale);
+		expect(state.rounds).toHaveLength(2);
+		expect(state.rounds[1].addedIds).toEqual([9999]);
+		expect(decodeSessionFile(encodeSession(state)).state.rounds).toEqual(state.rounds);
 	});
 
 	it.each([{ screws: 'A, 1, 2\nbad\nB, x, 4' }, { screwText: 'A, 1, 2\n<b>, 3, 4' }])(

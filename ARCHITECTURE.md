@@ -53,7 +53,7 @@ the one view module that may import infrastructure. Tests and
 | `screws`               | Thread pitches, turns, entry validation                   |
 | `settings`             | Settings, defaults, rules for changing them               |
 | `session/state`        | Session state and derived values                          |
-| `session/fitting`      | Refit, when and what to plan, dropping stale rounds       |
+| `session/fitting`      | Refit, when and what to plan, preserving stale rounds     |
 | `session/measurements` | Recording grids and meshes                                |
 | `session/pieces`       | Place, remove, correct                                    |
 | `session/numbering`    | The strip numbers the user sees                           |

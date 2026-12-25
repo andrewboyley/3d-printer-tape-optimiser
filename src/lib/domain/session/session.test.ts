@@ -213,14 +213,36 @@ describe('measure, place, measure again', () => {
 		expect(decodeSessionFile(encodeSession(loaded)).state.fitted).toBeNull();
 		expect(loaded.rounds).toEqual(saved.rounds);
 	});
-	it('preserves rejected saved parameters when stale rounds are removed on loading', () => {
+	it('preserves incomplete rounds and measurements without fitting or retrying them after reload', () => {
 		const saved = { ...verified, rounds: [{ ...verified.rounds[0], addedIds: [999999] }] };
 		const loaded = decodeSessionFile(encodeSession(saved)).state;
-		expect(loaded.rounds).toEqual([]);
+		expect(loaded.rounds).toEqual(saved.rounds);
+		expect(loaded.measurements).toEqual(saved.measurements);
 		expect(loaded.fitted).toBeNull();
+		expect(owedMeasurement(loaded)).toBeNull();
+		expect(judgeRounds(loaded)[0].accepted).toBe(false);
+		const changed = refit({ ...loaded, settings: { ...loaded.settings, probeNoise: 0.001 } }).state;
+		const next = recordMeasurement(changed, 'grid', changed.measurements.at(-1)!).state;
+		expect(next.rounds).toEqual(saved.rounds);
+		expect(next.fitted).toBeNull();
+		expect(decodeSessionFile(encodeSession(next)).state.rounds).toEqual(saved.rounds);
 		expect(JSON.parse(encodeSession(loaded)).params).toEqual(
 			JSON.parse(encodeSession(saved)).params
 		);
+	});
+	it('keeps a partially missing legacy round out of refits while fitting complete rounds', () => {
+		const incomplete = { ...verified.rounds[0], addedIds: [firstId, 999999] };
+		const file = JSON.parse(
+			encodeSession({ ...verified, rounds: [incomplete, verified.rounds[0]] })
+		);
+		delete file.rounds[0].baseline;
+		delete file.rounds[0].after;
+		const loaded = decodeSessionFile(JSON.stringify(file)).state;
+		expect(loaded.rounds).toHaveLength(2);
+		expect(loaded.rounds[0].rise).toEqual(incomplete.rise);
+		expect(judgeRounds(loaded).map((fit) => fit.accepted)).toEqual([false, true]);
+		expect(loaded.fitted!.sampleCount).toBe(verified.fitted!.sampleCount);
+		expect(decodeSessionFile(encodeSession(loaded)).state.rounds).toEqual(loaded.rounds);
 	});
 	it.each(['temperature', 'grid'])(
 		'resumes a rejected retry after an incompatible %s and reload',
@@ -477,7 +499,7 @@ describe('removing a piece', () => {
 		expect(removePiece(verified, firstId).state).toBe(verified);
 	});
 
-	it('drops the rounds that included it', () => {
+	it('keeps rounds that included it as history without fitting them', () => {
 		const fresh = replan(verified);
 		const secondId = fresh.planned[0].id;
 		const taped = placePiece(fresh, secondId);
@@ -486,8 +508,10 @@ describe('removing a piece', () => {
 			{ ...taped, rounds: [...taped.rounds, round] },
 			secondId
 		);
-		expect(state.rounds).toEqual(verified.rounds);
-		expect(notices[0]).toContain('dropped 1 fit round');
+		expect(state.rounds).toEqual([...verified.rounds, round]);
+		expect(judgeRounds(state).map((fit) => fit.accepted)).toEqual([true, false]);
+		expect(owedMeasurement(state)).toBeNull();
+		expect(notices[0]).toMatch(/retained.*history/i);
 	});
 });
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep comparisons and measurements referencing missing tape in session history and exports,
+  without using incomplete comparisons for fitting or retrying.
 - Keep superseded validation attempts in history without counting the same tape twice after settings
   change or a session is reopened.
 - Preserve imported fit parameters separately from new fits, and start a fresh baseline without
