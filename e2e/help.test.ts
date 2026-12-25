@@ -85,3 +85,14 @@ test.describe('without JavaScript', () => {
 		await expect(page.getByText('It needs JavaScript')).toHaveCount(0);
 	});
 });
+
+test('text shows while the maths fonts load', async ({ page }) => {
+	await page.goto('/help');
+	const displays = await page.evaluate(() =>
+		[...document.styleSheets]
+			.flatMap((sheet) => [...sheet.cssRules])
+			.filter((rule) => rule instanceof CSSFontFaceRule)
+			.map((rule) => rule.style.getPropertyValue('font-display'))
+	);
+	expect(new Set(displays)).toEqual(new Set(['swap']));
+});

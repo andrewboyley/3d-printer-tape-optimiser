@@ -2,7 +2,7 @@
 	@component The help page: how the planner works, with figures, maths and sources. Prerendered.
 -->
 <script lang="ts">
-	import 'katex/dist/katex.min.css';
+	import 'katex/dist/katex-swap.min.css';
 	import '#lib/ui/styles.css';
 	import { resolve } from '$app/paths';
 	import Footer from '#lib/ui/components/Footer.svelte';

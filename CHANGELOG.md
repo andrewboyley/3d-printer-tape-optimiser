@@ -126,6 +126,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The web app manifest is served with its own content type and has 192 and 512 px icons.
 - Locked step names and the numbers of an outdated plan are dark enough to read.
 - On the help page the contents links are at least 24 px high.
+- Formulas on the help page show while their fonts load.
 
 ## [0.1.0] - 2026-12-23
 
