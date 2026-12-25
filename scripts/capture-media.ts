@@ -84,6 +84,7 @@ try {
 	}
 	await page.keyboard.press('Escape');
 	await measureGrid(page);
+	await page.getByRole('radio', { name: 'Measured now' }).check();
 	const after = { ...(await flatnessNow(page)), map: await mapImage(page) };
 
 	const sheet = await browser.newPage({ viewport: { width: 1280, height: 640 } });

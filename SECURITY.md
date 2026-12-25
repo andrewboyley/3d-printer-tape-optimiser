@@ -12,4 +12,4 @@ Please report privately through [GitHub security advisories](https://github.com/
 public issue. Include what an attacker needs, what they can do and how to reproduce it. A problem that
 can move or heat a printer unexpectedly counts.
 
-Only the latest release is supported.
+Only the latest version on `main`, which the online copy runs, is supported.

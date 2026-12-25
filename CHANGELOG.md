@@ -1,25 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Retire ambiguous historical comparisons when a strip ID is shared by planned tape or multiple
-  placed strips, retaining both the comparisons and strips without fitting the wrong tape.
-- Reserve historical strip IDs when reopening a session so new strips cannot be mistaken for
-  missing tape in earlier comparisons.
-- Keep comparisons and measurements referencing missing tape in session history and exports,
-  without using incomplete comparisons for fitting or retrying.
-- Keep superseded validation attempts in history without counting the same tape twice after settings
-  change or a session is reopened.
-- Preserve imported fit parameters separately from new fits, and start a fresh baseline without
-  discarding history when an old retry is ambiguous or more tape has been added.
-- Preserve rejected saved fit parameters without using them for planning; rejudge on probe-noise
-  changes and keep validation retries available after incompatible measurements.
-- Avoid fitting underdetermined or weak measurements, preserve previously saved fit parameters when
-  reopening cannot produce a new fit, and retry rejected validations against their original baseline.
-- Learn from validation measurements even when the tape differs from the starting guesses, and
-  reconsider saved rejected rounds on opening. Poorly explained changes are still excluded; a fitted
-  model remains an estimate and may be misled by bed movement or misplaced tape.
-
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
@@ -80,8 +60,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Planning is several times faster, with the same plans.
 - The app chooses the levelling screw to leave alone from your measurement, so that turning the others
   takes the least work, and marks it ★. The screws can be listed in any order.
-- A fitted tape model stays close to your starting guesses when measurements are noisy, and a
-  comparison far from them is not used; the app says why and asks for one fresh measurement before more tape.
+- A fitted tape model stays close to your starting guesses when measurements are noisy. When the marked
+  tape does not explain a change, the app says why and asks for one fresh measurement before more tape.
+- Retire ambiguous historical comparisons when a strip ID is shared by planned tape or multiple
+  placed strips, retaining both the comparisons and strips without fitting the wrong tape.
+- Reserve historical strip IDs when reopening a session so new strips cannot be mistaken for
+  missing tape in earlier comparisons.
+- Keep comparisons and measurements referencing missing tape in session history and exports,
+  without using incomplete comparisons for fitting or retrying.
+- Keep superseded validation attempts in history without counting the same tape twice after settings
+  change or a session is reopened.
+- Preserve imported fit parameters separately from new fits, and start a fresh baseline without
+  discarding history when an old retry is ambiguous or more tape has been added.
+- Preserve rejected saved fit parameters without using them for planning; rejudge on probe-noise
+  changes and keep validation retries available after incompatible measurements.
+- Avoid fitting underdetermined or weak measurements, preserve previously saved fit parameters when
+  reopening cannot produce a new fit, and retry rejected validations against their original baseline.
+- Learn from validation measurements even when the tape differs from the starting guesses, and
+  reconsider saved rejected rounds on opening. Poorly explained changes are still excluded; a fitted
+  model remains an estimate and may be misled by bed movement or misplaced tape.
 - "How it works and sources" moved from a card in the app to its own page, `/help`.
 - New sessions leave tilt to the bed screws instead of taping it ("Let screws remove tilt"), and the
   plan says how much tilt that is. Saved sessions keep their setting.
@@ -137,4 +134,4 @@ First public release.
 - Screw turn suggestions, and session export and import compatible with the original planner.
 - Run with pnpm, Docker or Docker Compose.
 
-[0.1.0]: https://github.com/andrewboyley/3d-printer-tape-optimiser/releases/tag/v0.1.0
+[0.1.0]: https://github.com/andrewboyley/3d-printer-tape-optimiser/tree/18d4def

@@ -8,7 +8,7 @@
       <tspan x="64" y="172">Measure your 3D printer bed with its own probe,</tspan>
       <tspan x="64" y="208">then get a step-by-step plan of tape strips that flattens it.</tspan>
     </text>
-    <text x="64" y="264" font-size="18" fill="#555b61">For Klipper printers with a Z probe and Moonraker</text>
+    <text x="64" y="264" font-size="18" fill="#555b61">Probes with Klipper, or paste a Marlin, Prusa or RepRapFirmware mesh</text>
   </g>
   <g transform="translate(820 0)">
     <path d="M0 150 C60 120 90 196 150 190 S250 128 300 142 S370 172 400 160" fill="none" stroke="#3b4046" stroke-width="10" stroke-linecap="round"/>

@@ -235,8 +235,9 @@ It stops when another strip would only be chasing probe noise.
 
 ### Fit h and ℓ
 
-Measuring again after sticking tape shows what it really did, and the model is fitted to that. Results
-far from your tape figures are not used.
+Measuring again after sticking tape shows what it really did, and the app fits the model to that by
+itself, even when it differs from your starting guesses. A change the marked tape does not explain is
+not used.
 
 ### Verify
 
@@ -291,10 +292,8 @@ Browser tests use `/usr/bin/chromium` if present; otherwise run
 
 ### Testing policy
 
-Tests live at five seams only: application use cases (through ports, with fakes), the domain planner
-and fit (including parity with the original planner), the session file codec and migrations, the
-Moonraker adapter against a fake websocket server, and the built app in a browser with a fake
-Moonraker. No test talks to a real printer.
+[CONTRIBUTING.md](CONTRIBUTING.md#tests) lists where tests belong. They include parity with the
+original planner and the built app in a browser with a fake Moonraker. No test talks to a real printer.
 
 ## Deploying to Netlify
 
