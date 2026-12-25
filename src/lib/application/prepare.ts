@@ -6,7 +6,16 @@ import type { Settings } from '../domain/settings.ts';
 import type { AppContext } from './context.ts';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { runGcode } from './gcode.ts';
-import { BUSY, isPrinting, PRINTING, printerBlocker, refuse, type Blocker } from './guards.ts';
+import {
+	BUSY,
+	isPrinting,
+	printBlocker,
+	PRINTING,
+	printerBlocker,
+	refuse,
+	sentence,
+	type Blocker
+} from './guards.ts';
 import { readPrinterConfig } from './read-printer-config.ts';
 
 /** How a caller confirms, follows and interrupts a command. */
@@ -169,7 +178,8 @@ export function startSequence(
 	const { halted } = context.activity;
 	const stopped = signal ? AbortSignal.any([signal, halted]) : halted;
 	const checkpoint = () => {
-		if (isPrinting(context)) throw new MeasurementError('A print is active');
+		const print = printBlocker(context);
+		if (print) throw new MeasurementError(sentence(print));
 		if (halted.aborted) throw new MeasurementError('Stopped by EMERGENCY STOP');
 		if (signal?.aborted) throw new MeasurementError('Stopped by user');
 	};

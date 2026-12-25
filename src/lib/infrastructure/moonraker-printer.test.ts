@@ -358,6 +358,11 @@ describe('what the printer has', () => {
 		expect(status.gantry).toEqual({ command, applied: false });
 	});
 
+	it('does not track prints without [virtual_sdcard]', async () => {
+		const status = await reported({ print_stats: { state: null } });
+		expect(status.printState).toBeNull();
+	});
+
 	it('has a bed mesh once [bed_mesh] is configured, even with no mesh loaded', async () => {
 		const status = await reported({ ...none, bed_mesh: { profile_name: '' } });
 		expect(status.bedMesh).toBeDefined();

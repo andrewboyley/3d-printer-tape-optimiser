@@ -150,6 +150,11 @@
 				printer config.
 			</p>
 			<p>
+				The app sends nothing during a print. Klipper only says whether it is printing if
+				<code>printer.cfg</code> has a <code>[virtual_sdcard]</code> section. Without it, commands
+				are blocked and the app says why; <b>EMERGENCY STOP</b> always works.
+			</p>
+			<p>
 				Under <b>Use a bed mesh instead</b>, <b>Have Klipper probe a new mesh</b> does the same
 				preparation, then records Klipper’s mesh of the points in <code>[bed_mesh]</code>. A mesh
 				Klipper already has, loaded or saved as a profile, can be loaded into the box there for you

@@ -11,8 +11,8 @@ export interface PrinterStatus {
 	/** Klipper host state: `ready`, `startup`, `shutdown`, `error` or `disconnected` (not running). */
 	klippyState?: string;
 	klippyMessage?: string;
-	/** `standby`, `printing`, `paused`, … */
-	printState?: string;
+	/** `standby`, `printing`, `paused`, …; `null` if Klipper does not track prints. */
+	printState?: string | null;
 	/** Homed axes, e.g. `xyz`. */
 	homedAxes?: string;
 	/** Toolhead position `[x, y, z, …]`. */

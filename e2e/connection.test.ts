@@ -39,6 +39,13 @@ test('homing and print state decide what can be done', async ({ page, printer, d
 	await expect(page.locator('#bHome')).toBeDisabled();
 	await expect(why).toContainText('print is active');
 	await expect(page.locator('#heatWarn')).toContainText('wait until it is below 40');
+
+	// What Klipper answers without [virtual_sdcard].
+	printer.update({ print_stats: { state: null } });
+	await expect(why).toContainText('add [virtual_sdcard] to printer.cfg');
+	await expect(page.locator('#bHome')).toBeDisabled();
+	await expect(page.locator('#bGrid')).toBeDisabled();
+	await expect(page.locator('#bEstop')).toBeEnabled();
 });
 
 test('a dropped connection shows as connecting and comes back', async ({ page, printer }) => {

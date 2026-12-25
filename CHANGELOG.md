@@ -51,6 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Commands are blocked, with the reason, while Klipper does not say whether it is printing. It needs a
+  `[virtual_sdcard]` section for that. Before, the app took this for not printing.
 - **Measure grid** is the only measuring button at the top of step 1. While tape waits to be measured
   or a comparison has to be repeated, the app says before anything is sent if a measurement would use
   other points than the earlier one. After a Klipper mesh the next step leads to Klipper's probing,

@@ -25,7 +25,14 @@ export const KLIPPER_DOWN =
 
 /** Why a command cannot run: code to decide on, and the words for the user. */
 export interface Blocker {
-	code: 'offline' | 'not-connected' | 'klipper-down' | 'klipper-not-ready' | 'printing' | 'busy';
+	code:
+		| 'offline'
+		| 'not-connected'
+		| 'klipper-down'
+		| 'klipper-not-ready'
+		| 'printing'
+		| 'print-unknown'
+		| 'busy';
 	text: string;
 }
 
@@ -49,9 +56,7 @@ export function printerBlocker(context: AppContext): Blocker | null {
 		const why = klippyState ? `: ${klippyMessage || klippyState}` : '';
 		return { code: 'klipper-not-ready', text: `Klipper not ready${why}` };
 	}
-	if (isPrinting(context)) return PRINTING;
-	if (context.activity.isBusy) return BUSY;
-	return null;
+	return printBlocker(context) ?? (context.activity.isBusy ? BUSY : null);
 }
 
 /**
@@ -60,14 +65,32 @@ export function printerBlocker(context: AppContext): Blocker | null {
  */
 export const requirePrinterReady = (context: AppContext): void => refuse(printerBlocker(context));
 
+/** @returns The text with a capital. */
+export const sentence = ({ text }: Blocker): string => text[0].toUpperCase() + text.slice(1);
+
 /** @throws {@link NotReadyError} With the text of `why` as a sentence, unless it is `null`. */
 export function refuse(why: Blocker | null): void {
-	if (why) throw new NotReadyError(why.text[0].toUpperCase() + why.text.slice(1));
+	if (why) throw new NotReadyError(sentence(why));
 }
 
 /** Whether a print is running or paused, when nothing may be commanded. */
 export const isPrinting = ({ printer }: AppContext): boolean =>
 	['printing', 'paused'].includes(printer.status().printState ?? '');
+
+/**
+ * @param context - Dependencies.
+ * @returns That a print is active, or that a ready Klipper does not rule it out; otherwise `null`.
+ */
+export function printBlocker(context: AppContext): Blocker | null {
+	if (isPrinting(context)) return PRINTING;
+	const { klippyState, printState } = context.printer.status();
+	if (klippyState !== 'ready' || printState) return null;
+	const text =
+		printState === null
+			? 'Klipper does not say whether it is printing: add [virtual_sdcard] to printer.cfg'
+			: 'waiting for Klipper to say whether it is printing';
+	return { code: 'print-unknown', text };
+}
 
 /**
  * For changes that would pull the session from under a running command.
