@@ -87,7 +87,7 @@
 			: 'Load Klipper’s current mesh into the box'}
 	</CommandButton>
 	<InfoTip label="About mesh import">
-		“Probe Klipper’s bed mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh settings
+		“Have Klipper probe a new mesh” runs <code>BED_MESH_CALIBRATE</code> with your printer’s mesh settings
 		and records the result. Here nothing is probed or sent: the loaded mesh or a saved profile is put
 		into the box below, where you say how hot the bed was while it was probed and press Read mesh. Klipper
 		loads no profile after a restart. For before/after fitting, use the same way both times.

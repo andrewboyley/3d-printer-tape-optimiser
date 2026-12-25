@@ -31,7 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Measure grid** restarts the firmware, heats and soaks, homes and levels the gantry as needed,
   after one confirmation that lists what will happen.
 - **Restart firmware** on the Printer card when Klipper is shut down or in error, with its message.
-- **Probe Klipper's bed mesh** runs `BED_MESH_CALIBRATE` and records the result.
+- **Have Klipper probe a new mesh**, under **Use a bed mesh instead**, runs `BED_MESH_CALIBRATE` and
+  records the result.
 - The bed stays hot after a measurement; **Bed off** switches it off. A bed that has been at the set
   temperature, however it was heated, is soaked only for what is left of the soak.
 - **Park for taping** and the edge check home first when needed, after asking.
@@ -70,6 +71,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Measure grid** is the only measuring button at the top of step 1. While tape waits to be measured
+  or a comparison has to be repeated, the app says before anything is sent if a measurement would use
+  other points than the earlier one. After a Klipper mesh the next step leads to Klipper's probing,
+  which is then shown.
 - The demo at the top of the README is a motion graphic of a warped bed being measured, taped and
   measured again, instead of a screen recording.
 - Planning is several times faster, with the same plans.

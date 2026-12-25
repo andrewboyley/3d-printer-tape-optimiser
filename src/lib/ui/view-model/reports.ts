@@ -2,7 +2,7 @@
 import { isExampleMesh } from '../../domain/example-mesh.ts';
 import { formatHeight } from '../../domain/format.ts';
 import { fitPlane, flatness, planeResidual } from '../../domain/plane.ts';
-import { judgeRounds } from '../../domain/session/fitting.ts';
+import { judgeRounds, owedMeasurement, retryBaseline } from '../../domain/session/fitting.ts';
 import { haveSamePoints } from '../../domain/session/measurements.ts';
 import {
 	effectiveHeights,
@@ -14,6 +14,7 @@ import {
 } from '../../domain/session/state.ts';
 import { MIN_SCREWS_FOR_TILT } from '../../domain/screws.ts';
 import { predictedRise } from '../../domain/tape-model.ts';
+import type { Point } from '../../domain/types.ts';
 import { TERMS } from '../hints.ts';
 
 /** Less tilt than this over the measured area, in mm, is not worth a message. */
@@ -188,4 +189,68 @@ export function temperatureWarning(
 			? 'is recorded as 0 °C, cold (older versions put that without asking)'
 			: `was at ${last.bedTemperature} °C`;
 	return `The last measurement ${was}. The two can’t be compared, so the app can’t learn from your new tape.`;
+}
+
+/** What the connected printer could probe now; both unknown without a connection. */
+export interface Probing {
+	/** The points “Measure grid” would probe. */
+	grid?: readonly Point[];
+	/** Klipper can probe a mesh of its own: there is a `[bed_mesh]` section. */
+	klipper?: boolean;
+}
+
+/** How to get a measurement comparable with the earlier one, and what to say before another kind. */
+export interface Comparison {
+	by: 'grid' | 'gridSettings' | 'klipper' | 'paste';
+	/** Why “Measure grid” would lose the comparison, or `''`. */
+	grid: string;
+	/** Why Klipper’s mesh would lose it, or `''` when it may well compare. */
+	klipper: string;
+}
+
+const LOST = 'so the app couldn’t learn from your tape';
+
+/**
+ * @param state - Session.
+ * @param probing - What can be probed now.
+ * @returns Advice while tape waits to be measured or a retry is owed; else nothing to warn about.
+ */
+export function comparisonAdvice(state: SessionState, probing: Probing): Comparison {
+	const last = state.measurements.at(-1);
+	// Only meshes have a source; a grid probed here does not share their points.
+	const none: Comparison = { by: last?.source ? 'paste' : 'grid', grid: '', klipper: '' };
+	if (!last || isExampleMesh(last.heights)) return none;
+	// The same baseline as `recordMeasurement` takes.
+	const baseline = state.placed.some((piece) => piece.pending)
+		? last
+		: owedMeasurement(state)
+			? retryBaseline(state, state.rounds.at(-1)!)
+			: null;
+	if (!baseline) return none;
+	const same = probing.grid && haveSamePoints(baseline.points, probing.grid);
+	const other = probing.grid && !same;
+	const start = `“Measure grid” would probe other points than your earlier measurement, ${LOST}.`;
+	if (baseline.source) {
+		if (same) return { ...none, by: 'grid' };
+		if (!probing.klipper)
+			return {
+				by: 'paste',
+				grid: other ? `${start} Paste or load a mesh with the same points as before instead.` : '',
+				klipper: ''
+			};
+		return {
+			by: 'klipper',
+			grid: other
+				? `${start} Use “Have Klipper probe a new mesh” instead: it compares if Klipper still probes the same points.`
+				: '',
+			klipper: ''
+		};
+	}
+	const { columns, rows, x0, x1, y0, y1 } = baseline;
+	const restore = `set Grid settings back to ${columns}×${rows} points, X ${x0} to ${x1}, Y ${y0} to ${y1} mm`;
+	return {
+		by: other ? 'gridSettings' : 'grid',
+		grid: other ? `${start} First ${restore}.` : '',
+		klipper: `Klipper’s mesh is unlikely to have the points of your earlier grid, ${LOST}. Use “Measure grid” instead${other ? `, and ${restore}` : ''}.`
+	};
 }

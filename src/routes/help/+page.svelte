@@ -146,9 +146,18 @@
 				Run the app next to a Klipper printer with Moonraker. The probe touches the bed on a regular
 				grid, 12 × 12 points unless you change it. <b>Measure grid</b> first does what is still
 				needed, after asking: restart the firmware, heat and soak (<b>Heat bed to</b> and
-				<b>Soak</b>, beside the button), home, level the gantry. It can also run Klipper’s bed mesh,
-				or load one it already has, loaded or saved as a profile, into the box below for you to
-				read. It never saves anything to the printer config.
+				<b>Soak</b>, beside the button), home, level the gantry. It never saves anything to the
+				printer config.
+			</p>
+			<p>
+				Under <b>Use a bed mesh instead</b>, <b>Have Klipper probe a new mesh</b> does the same
+				preparation, then records Klipper’s mesh of the points in <code>[bed_mesh]</code>. A mesh
+				Klipper already has, loaded or saved as a profile, can be loaded into the box there for you
+				to read.
+			</p>
+			<p>
+				<b>Before and after taping must use the same points.</b> If a measurement would use other ones,
+				the app says so first and names the way that matches. You can still go on.
 			</p>
 			<p class="tip">
 				<b>A bed that has been at temperature long enough is not soaked again</b>, whoever heated
