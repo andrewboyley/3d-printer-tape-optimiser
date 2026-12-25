@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reserve historical strip IDs when reopening a session so new strips cannot be mistaken for
+  missing tape in earlier comparisons.
 - Keep comparisons and measurements referencing missing tape in session history and exports,
   without using incomplete comparisons for fitting or retrying.
 - Keep superseded validation attempts in history without counting the same tape twice after settings

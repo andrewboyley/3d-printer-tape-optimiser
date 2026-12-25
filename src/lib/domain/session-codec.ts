@@ -337,7 +337,11 @@ const planSummaryFromFile = (stats: StoredPlanStats): PlanSummary => ({
 });
 
 /** Above every stored id, even if the file's counter is missing or behind. */
-function nextFreeId({ nextId, placed, planned }: SessionFile): number {
-	const taken = [...placed, ...planned].map((piece) => piece.id + 1);
+function nextFreeId({ nextId, placed, planned, rounds }: SessionFile): number {
+	const taken = [
+		...placed.map((piece) => piece.id),
+		...planned.map((piece) => piece.id),
+		...rounds.flatMap((round) => round.added)
+	].map((id) => id + 1);
 	return Math.max(nextId ?? createSession().nextId, ...taken);
 }

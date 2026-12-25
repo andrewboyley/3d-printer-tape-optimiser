@@ -244,6 +244,30 @@ describe('measure, place, measure again', () => {
 		expect(loaded.fitted!.sampleCount).toBe(verified.fitted!.sampleCount);
 		expect(decodeSessionFile(encodeSession(loaded)).state.rounds).toEqual(loaded.rounds);
 	});
+	it('never reuses a missing historical strip id when replanning an old session', () => {
+		const missingId =
+			Math.max(
+				...verified.placed.map((piece) => piece.id),
+				...verified.planned.map((piece) => piece.id)
+			) + 1;
+		const historical = { ...verified.rounds[0], addedIds: [missingId] };
+		const file = JSON.parse(
+			encodeSession({ ...verified, rounds: [historical], nextId: missingId })
+		);
+		delete file.nextId;
+		const loaded = decodeSessionFile(JSON.stringify(file)).state;
+		const replanned = replan(loaded);
+		expect(replanned.planned.length).toBeGreaterThan(0);
+		expect(replanned.planned.every((piece) => piece.id > missingId)).toBe(true);
+		const placed = placePiece(replanned, replanned.planned[0].id);
+		const refitted = refit(placed).state;
+		expect(judgeRounds(refitted)[0].accepted).toBe(false);
+		expect(owedMeasurement(refitted)).toBeNull();
+		const reopened = decodeSessionFile(encodeSession(refitted)).state;
+		expect(reopened.rounds).toEqual([historical]);
+		expect(reopened.measurements).toEqual(verified.measurements);
+		expect(judgeRounds(reopened)[0].accepted).toBe(false);
+	});
 	it.each(['temperature', 'grid'])(
 		'resumes a rejected retry after an incompatible %s and reload',
 		(kind) => {
