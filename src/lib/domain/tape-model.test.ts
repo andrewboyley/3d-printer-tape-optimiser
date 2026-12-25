@@ -33,9 +33,9 @@ describe('tapeResponse', () => {
 	it('adds up stacked layers', () => {
 		const strip = { x0: 0, x1: 100, y0: 0, y1: 100 };
 		const model = { height: 0.05, bridgingLength: 30 };
-		expect(predictedRise([strip, strip], [50, 50], model)).toBeCloseTo(
-			2 * predictedRise([strip], [50, 50], model),
-			12
-		);
+		// Worked by hand: 0.05 × (1 − e^−t cos t)², t = 50 / (√2 · 30).
+		const one = predictedRise([strip], [50, 50], model);
+		expect(one).toBeCloseTo(0.0389, 4);
+		expect(predictedRise([strip, strip], [50, 50], model)).toBeCloseTo(2 * one, 12);
 	});
 });

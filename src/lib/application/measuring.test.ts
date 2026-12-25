@@ -2,7 +2,7 @@ import { OutOfReachError } from '../domain/errors.ts';
 import { describe, expect, it } from 'vitest';
 import { MeasurementError, NotReadyError } from './errors.ts';
 import { readKlipperMeshText } from './import-klipper-mesh.ts';
-import { measureGrid } from './measure-grid.ts';
+import { measureGrid, plannedGrid } from './measure-grid.ts';
 import { placeStrip, unplaceStrip } from './pieces.ts';
 import { startSequence } from './prepare.ts';
 import { probePoints } from './probe-points.ts';
@@ -144,6 +144,13 @@ describe('measureGrid', () => {
 });
 
 describe('a grid the probe cannot reach', () => {
+	it('starts where a probe behind and right of the nozzle can first touch', () => {
+		const { context } = createHarness();
+		updateSettings(context, { probeOffsetX: 30, probeOffsetY: 20 });
+		// The nozzle stays 0.5 mm inside its travel, which starts at 0.
+		expect(plannedGrid(context)).toMatchObject({ x0: 30.5, y0: 20.5 });
+	});
+
 	it('fails before anything is heated or moved', async () => {
 		const { context, printer } = createHarness();
 		updateSettings(context, { measureTemperature: 60, gridFromX: 999 });

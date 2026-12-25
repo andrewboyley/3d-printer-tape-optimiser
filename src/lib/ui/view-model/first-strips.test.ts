@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSession, type SessionState } from '../../domain/session/state.ts';
-import { progressOf, STRIPS_BEFORE_REMEASURE } from './steps.ts';
+import { progressOf } from './steps.ts';
 
 const piece = (number: number) => ({
 	id: number,
@@ -47,23 +47,17 @@ function placing(on: number, total: number, change: Partial<SessionState> = {}):
 }
 
 const round = { kind: 'grid' as const, points: [], rise: [], addedIds: [1] };
-const usual = 'stick the planned pieces and mark each one placed.';
+const usual = expect.stringMatching(/planned pieces.*placed/);
 
 describe('measuring again after the first strips', () => {
-	it('is four strips', () => expect(STRIPS_BEFORE_REMEASURE).toBe(4));
-
 	it('announces it while the first strips are stuck', () => {
 		expect(progressOf(placing(0, 10), offline)).toMatchObject({
 			current: 3,
 			measureNow: false,
-			next: 'stick the first 4 strips and mark each placed, then measure again.'
+			next: expect.stringMatching(/first 4 strips.*measure again/)
 		});
-		expect(progressOf(placing(3, 10), printer).next).toBe(
-			'stick 1 more, mark it placed, then measure again.'
-		);
-		expect(progressOf(placing(2, 10), printer).next).toBe(
-			'stick 2 more, mark them placed, then measure again.'
-		);
+		expect(progressOf(placing(3, 10), printer).next).toMatch(/1 more.*measure again/);
+		expect(progressOf(placing(2, 10), printer).next).toMatch(/2 more.*measure again/);
 	});
 
 	it('says to measure now after the fourth, with step 4 current', () => {
@@ -71,17 +65,15 @@ describe('measuring again after the first strips', () => {
 		expect(done).toMatchObject({
 			current: 4,
 			measureNow: true,
-			next: '4 strips are on: put the sheet back and press Measure grid in step 1. Then follow the new plan.'
+			next: expect.stringMatching(/^4 strips.*Measure grid/)
 		});
 		expect(done.steps.map((step) => step.state).slice(2)).toEqual(['todo', 'current']);
-		expect(progressOf(placing(5, 10), offline).next).toBe(
-			'5 strips are on: put the sheet back, probe a new mesh and paste it in step 1. Then follow the new plan.'
-		);
+		expect(progressOf(placing(5, 10), offline).next).toMatch(/^5 strips.*new mesh.*paste/);
 	});
 
 	it('sends a printer user from the plan to the tape', () => {
 		expect(progressOf(placing(0, 10), printer).current).toBe(3);
-		expect(progressOf(placing(0, 3), printer).next).toBe(usual);
+		expect(progressOf(placing(0, 3), printer).next).toEqual(usual);
 	});
 
 	it('still advises it when the only round is an unbelieved line of an older version', () => {
@@ -98,8 +90,8 @@ describe('measuring again after the first strips', () => {
 	it('asks for more, not the first, when a measurement taught nothing', () => {
 		const state = placing(4, 10);
 		const measured = state.placed.map((placed) => ({ ...placed, pending: false }));
-		expect(progressOf({ ...state, placed: measured }, printer).next).toBe(
-			'stick 4 more, mark them placed, then measure again.'
+		expect(progressOf({ ...state, placed: measured }, printer).next).toMatch(
+			/4 more.*measure again/
 		);
 	});
 

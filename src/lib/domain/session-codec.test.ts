@@ -56,6 +56,14 @@ describe('session files', () => {
 	it.each([
 		['a short height list', broken((f) => f.grids[0].z.pop())],
 		['a missing coordinate', broken((f) => (f.placed[0].x1 = null))],
+		[
+			'a piece whose front is behind its back',
+			broken((f) => Object.assign(f.placed[0], { y0: 90, y1: 40 }))
+		],
+		[
+			'a piece whose left is right of its right',
+			broken((f) => Object.assign(f.placed[0], { x0: 90, x1: 40 }))
+		],
 		['a zero step', broken((f) => (f.settings.step = 0))],
 		['a negative tape cost', broken((f) => (f.settings.tapeCost = -1))],
 		['a negative piece cost', broken((f) => (f.settings.pieceCost = -1))],
@@ -66,6 +74,18 @@ describe('session files', () => {
 		['an unknown round kind', broken((f) => (f.rounds[0].kind = 'x'))]
 	])('rejects %s', (_, text) => {
 		expect(() => decodeSessionFile(text)).toThrow('Not a tape session');
+	});
+
+	it.each([
+		['no', undefined],
+		['a lagging', 2]
+	])('never reuses a piece id when the file has %s counter', (_, nextId) => {
+		const file = broken((f) => {
+			f.placed[0].id = 40;
+			f.planned[0].id = 41;
+			f.nextId = nextId;
+		});
+		expect(decodeSessionFile(file).state.nextId).toBe(42);
 	});
 
 	it('keeps the piece price and the lengthwise cuts, and defaults them for older files', () => {

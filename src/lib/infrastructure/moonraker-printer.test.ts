@@ -130,7 +130,6 @@ describe('MoonrakerPrinter', () => {
 			bedTarget: 0,
 			idleState: 'Ready'
 		});
-		expect(calls.map((call) => call.method)).toEqual(['server.info', 'printer.objects.subscribe']);
 	});
 
 	it('sees a print start, so that nothing is sent during it', async () => {

@@ -32,8 +32,9 @@ const configured = (config: object = CONFIG) => {
 
 describe('connectPrinter', () => {
 	it('reads probe offset, limits, screws and thread from the config', async () => {
-		const { context } = configured();
+		const { context, printer } = configured();
 		await connectPrinter(context, ' printer.local ');
+		expect(printer.sentScripts).toEqual([]);
 		expect(context.store.state.settings).toMatchObject({
 			host: 'printer.local',
 			probeOffsetX: -40,
@@ -85,6 +86,25 @@ describe('connectPrinter', () => {
 		expect(context.store.state.settings.screws).toHaveLength(2);
 	});
 
+	it('takes the bed size from axis limits that start below zero', async () => {
+		const { context, printer } = configured();
+		printer.update({ axisMinimum: [-5, -3, 0], axisMaximum: [235, 235, 250] });
+		await connectPrinter(context, 'p');
+		expect(context.store.state.settings).toMatchObject({
+			bedWidth: 240,
+			bedDepth: 238,
+			originX: -5,
+			originY: -3
+		});
+	});
+
+	it('stays connected and says so when the config cannot be read', async () => {
+		const { context, printer, log } = createHarness();
+		await connectPrinter(context, 'p');
+		expect(printer.connectionState).toBe('connected');
+		expect(log.join()).toContain('setup failed');
+	});
+
 	it('warns without a probe section and reports missing screws', async () => {
 		const { context, log } = configured({});
 		await connectPrinter(context, 'p');
@@ -94,20 +114,16 @@ describe('connectPrinter', () => {
 });
 
 describe('machine actions', () => {
-	it('sends the original commands', async () => {
+	it.each([
+		['homes', homeAll, 'G28'],
+		['parks for taping', parkForTaping, 'G90\nG1 Z60 F900\nG1 X117.5 Y223 F6000'],
+		['keeps the motors on', keepMotorsOn, 'SET_IDLE_TIMEOUT TIMEOUT=3600'],
+		['ends the session', endTapingSession, 'M140 S0\nSET_IDLE_TIMEOUT TIMEOUT=600'],
+		['goes to the edge check', moveToEdgeCheck, 'G90\nG1 Z10 F900\nG1 X60 Y60 F6000']
+	])('%s with the original commands', async (_, command, script) => {
 		const { context, printer } = createHarness();
-		await homeAll(context);
-		await parkForTaping(context);
-		await keepMotorsOn(context);
-		await endTapingSession(context);
-		await moveToEdgeCheck(context);
-		expect(printer.sentScripts).toEqual([
-			'G28',
-			'G90\nG1 Z60 F900\nG1 X117.5 Y223 F6000',
-			'SET_IDLE_TIMEOUT TIMEOUT=3600',
-			'M140 S0\nSET_IDLE_TIMEOUT TIMEOUT=600',
-			'G90\nG1 Z10 F900\nG1 X60 Y60 F6000'
-		]);
+		await command(context);
+		expect(printer.sentScripts).toEqual([script]);
 	});
 
 	it('applies the ruler check and needs both distances', () => {

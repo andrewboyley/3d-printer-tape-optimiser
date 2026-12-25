@@ -198,9 +198,18 @@ test.describe('once @app', () => {
 
 	test('text follows the size chosen in the browser', async ({ page }) => {
 		await page.goto('/');
+		const sizes = () =>
+			Promise.all(
+				['body', 'h2'].map((selector) =>
+					page
+						.locator(selector)
+						.first()
+						.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+				)
+			);
+		const usual = await sizes();
 		await page.addStyleTag({ content: 'html { font-size: 32px }' });
-		await expect(page.locator('body')).toHaveCSS('font-size', '28px');
-		await expect(page.locator('h2').first()).toHaveCSS('font-size', '30px');
+		expect(await sizes()).toEqual(usual.map((size) => 2 * size));
 	});
 
 	test('doubled text still fits the narrowest phone', async ({ page }) => {
@@ -284,7 +293,10 @@ test.describe('once @app', () => {
 	test('a short wide window lets the map column scroll with the page', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 400 });
 		await page.goto('/');
-		await expect(page.locator('#left')).toHaveCSS('position', 'static');
+		const top = async () => (await page.locator('#left').boundingBox())!.y;
+		const before = await top();
+		await page.evaluate(() => window.scrollTo(0, 200));
+		expect(await top()).toBeCloseTo(before - 200, 0);
 	});
 
 	test('a phone held sideways keeps the header low while probing', async ({ page, printer }) => {

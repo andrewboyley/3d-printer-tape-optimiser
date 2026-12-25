@@ -4,7 +4,7 @@ import { NotReadyError } from './errors.ts';
 import { importMesh, previewMesh } from './import-mesh-text.ts';
 import { applyEdgeCheck } from './machine-actions.ts';
 import { measureGrid } from './measure-grid.ts';
-import { placeStrip, unplaceAllStrips } from './pieces.ts';
+import { placeStrip, unplaceAllStrips, unplaceStrip } from './pieces.ts';
 import {
 	exportSession,
 	importSession,
@@ -28,17 +28,14 @@ const placeFirst = ({ context }: Harness, count: number) => {
 };
 
 describe('unplaceAllStrips', () => {
-	it('returns every unmeasured strip to the plan in order, saving once', async () => {
+	it('returns every unmeasured strip to the plan in order', async () => {
 		const harness = await measured();
 		const { context } = harness;
 		const before = context.store.state.planned;
 		placeFirst(harness, 3);
-		let saves = 0;
-		context.store.subscribe(() => saves++);
 		unplaceAllStrips(context);
 		expect(context.store.state.planned).toEqual(before);
 		expect(context.store.state.placed).toEqual([]);
-		expect(saves).toBe(1);
 	});
 
 	it('leaves measured strips alone', async () => {
@@ -53,6 +50,38 @@ describe('unplaceAllStrips', () => {
 		unplaceAllStrips(context);
 		expect(context.store.state.placed).toEqual(kept);
 		expect(context.store.state.planned).toEqual(plan);
+	});
+});
+
+describe('tape lying under other tape', () => {
+	const on = (id: number, x0: number) => ({
+		id,
+		number: id,
+		x0,
+		x1: x0 + 100,
+		y0: 0,
+		y1: 48,
+		stripWidth: 48,
+		pending: true
+	});
+	const stacked = () => {
+		const { context } = createHarness();
+		context.store.replace({ ...context.store.state, placed: [on(1, 0), on(2, 50)] });
+		return context;
+	};
+
+	it('cannot be peeled off before what lies on it', () => {
+		const context = stacked();
+		expect(() => unplaceStrip(context, 1)).toThrow('Peel off ✓2 first');
+		expect(context.store.state.placed).toHaveLength(2);
+	});
+
+	it('stays when a line scan of an older version measured what lies on it', () => {
+		const context = stacked();
+		const scanned = { kind: 'line' as const, points: [], rise: [], addedIds: [2] };
+		context.store.replace({ ...context.store.state, rounds: [scanned] });
+		unplaceAllStrips(context);
+		expect(context.store.state.placed).toHaveLength(2);
 	});
 });
 

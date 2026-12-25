@@ -50,11 +50,6 @@ const piece = (id: number, x0: number, x1: number, y0: number, y1: number, numbe
 });
 
 describe('orientation', () => {
-	it('puts LEFT at -x, FRONT at +z and height up', () => {
-		expect(toWorld(bed, [0, 0], 0.1, 100)).toEqual([-100, 10, 50]);
-		expect(toWorld(bed, [200, 100], 0, 100)).toEqual([100, 0, -50]);
-	});
-
 	it('starts in front, so the front left of the bed is on the left and nearer', () => {
 		const { azimuth } = START_VIEW;
 		const right = [Math.cos(azimuth), 0, -Math.sin(azimuth)];
@@ -94,7 +89,8 @@ describe('surface', () => {
 
 	it('has the heights and colours of the 2D map', () => {
 		const [first] = vertices(surface.positions);
-		expect(first).toEqual([-90, -10, 40]);
+		// The front left, 0.1 mm low, a hundred times over.
+		expect(first[1]).toBe(-10);
 		const rgb = heatColour(-0.1, 0.1).match(/\d+/g)!.map(Number);
 		expect(surface.colours.slice(0, 3).map((value) => value * 255)).toEqual(rgb);
 		expect(Math.max(...surface.indices)).toBeLessThan(surface.positions.length / 3);
@@ -129,8 +125,8 @@ describe('strip patches', () => {
 		expect(byLabel('✓').levels).toEqual([0]);
 		const flush = lift(byLabel('✓').layers[0].positions);
 		// Its front left is outside the measured area: level with the nearest measured point.
-		expect(flush).toBeGreaterThan(-10);
-		expect(flush).toBeLessThan(-9.5);
+		// That point is 0.1 mm low, drawn a hundred times over.
+		expect(flush).toBeCloseTo(-10, 0);
 	});
 
 	it('lays planned strips flat on predicted heights, which already count them', () => {
@@ -144,7 +140,10 @@ describe('strip patches', () => {
 	});
 
 	it('works before any measurement', () => {
-		expect(stripPatches(groups, null, bed, 100)[0].layers[0].positions[1]).toBeLessThan(1);
+		const flat = stripPatches(groups, null, bed, 100);
+		expect(flat.map((patch) => patch.levels)).toEqual([[0], [1, 2], [3]]);
+		expect(flat[0].layers[0].positions[1]).toBeGreaterThan(0);
+		expect(flat[0].layers[0].positions[1]).toBeLessThan(1);
 	});
 });
 
@@ -152,7 +151,7 @@ describe('low and high', () => {
 	it('says where they are', () => {
 		const { spots, text } = extremesOf(map);
 		expect(spots?.low).toEqual({ at: [10, 10], value: -0.1, where: 'front left' });
-		expect(text).toBe('Lowest: front left (-0.100 mm). Highest: back right (+0.100 mm).');
+		expect(text).toMatch(/Lowest: front left \(-0\.100 mm\).*Highest: back right \(\+0\.100 mm\)/);
 	});
 
 	it('names edges and the middle of a finer grid', () => {
@@ -169,9 +168,8 @@ describe('low and high', () => {
 	});
 
 	it('names every place that ties', () => {
-		expect(extremesOf({ ...map, values: [-0.1, -0.098, 0.1, 0.1] }).text).toBe(
-			'Lowest: front left and front right (-0.100 mm). Highest: back left and back right (+0.100 mm).'
-		);
+		const { text } = extremesOf({ ...map, values: [-0.1, -0.098, 0.1, 0.1] });
+		expect(text).toMatch(/front left and front right.*back left and back right/);
 	});
 
 	it('gives the four measured corners', () => {

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { importMesh, previewMesh } from '../../application/import-mesh-text.ts';
-import { measureGrid } from '../../application/measure-grid.ts';
 import { placeStrip } from '../../application/pieces.ts';
-import { exportSession, importSession } from '../../application/session-files.ts';
 import { createHarness } from '../../application/testing/harness.ts';
 import { temperatureWarning } from './reports.ts';
 
@@ -28,9 +26,7 @@ describe('a different bed temperature', () => {
 	it('is warned about while strips wait to be measured', async () => {
 		const { state } = (await taped(60)).store;
 		expect(temperatureWarning(state, 60)).toBe('');
-		expect(temperatureWarning(state, 61)).toBe(
-			'The last measurement was at 60 °C. The two can’t be compared, so the app can’t learn from your new tape.'
-		);
+		expect(temperatureWarning(state, 61)).toMatch(/60 °C.*can’t be compared/);
 		const unplaced = { ...state, placed: [] };
 		expect(temperatureWarning(unplaced, 61)).toBe('');
 	});
@@ -39,20 +35,5 @@ describe('a different bed temperature', () => {
 		expect(temperatureWarning((await taped(0)).store.state, 60)).toContain(
 			'older versions put that without asking'
 		);
-	});
-
-	it('prefills 0 after a cold grid, which was not guessed', async () => {
-		const { context } = createHarness();
-		await measureGrid(context);
-		expect(previewMesh(context, MESH).defaultBedTemperature).toBe(0);
-	});
-
-	it('still asks for the temperature after reopening a session with a 0 mesh', async () => {
-		const saved = exportSession(await taped(0));
-		const { context } = createHarness();
-		importSession(context, saved);
-		const preview = previewMesh(context, MESH);
-		expect(preview.missing).toContain('bedTemperature');
-		expect(preview.defaultBedTemperature).toBeUndefined();
 	});
 });

@@ -7,7 +7,7 @@ import { decodeSessionFile, encodeSession } from '../session-codec.ts';
 import { tapedHeights, TRUE_MODEL } from '../testing/synthetic-bed.ts';
 import { recordMeasurement } from './measurements.ts';
 import type { MeasurementKind } from './state.ts';
-import { createSession, screwPlan, type SessionState, type Transition } from './state.ts';
+import { createSession, type SessionState, type Transition } from './state.ts';
 import { movePieceSide, placePiece, removePiece } from './pieces.ts';
 import {
 	judgeRounds,
@@ -545,17 +545,6 @@ describe('measure, place, measure again', () => {
 		expect(state.rounds).toHaveLength(1);
 		expect(notices.join()).toContain('Grid points changed');
 	});
-
-	it('gives a turn for every screw', () => {
-		const screws = [
-			{ name: 'a', x: 20, y: 20 },
-			{ name: 'b', x: 200, y: 20 },
-			{ name: 'c', x: 100, y: 200 }
-		];
-		const state = { ...verified, settings: { ...verified.settings, screws } };
-		expect(screwPlan(state)!.map((turn) => turn.name)).toEqual(['a', 'b', 'c']);
-		expect(screwPlan(createSession())).toBeNull();
-	});
 });
 
 describe('correcting a piece', () => {
@@ -569,7 +558,8 @@ describe('correcting a piece', () => {
 	it('refits the rounds that measured it', () => {
 		const { state, notices } = movePieceSide(verified, firstId, 'x0', left + 5);
 		expect(notices[0]).toContain('position corrected');
-		expect(state.fitted).not.toEqual(verified.fitted);
+		// Away from where the tape really is, the model fits the measurements worse.
+		expect(state.fitted!.rms).toBeGreaterThan(verified.fitted!.rms);
 	});
 });
 

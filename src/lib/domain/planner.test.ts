@@ -99,6 +99,11 @@ describe('planStrips', () => {
 		expect(plan.after.rms).toBeLessThan(0.7 * plan.before.rms);
 	});
 
+	it('plans no more strips than the limit', () => {
+		expect(first.strips.length).toBeGreaterThan(3);
+		expect(planStrips(BED_POINTS, bare, [], { ...OPTIONS, maxStrips: 3 }).strips).toHaveLength(3);
+	});
+
 	it('lists the largest strips first', () => {
 		const areas = first.strips.map((s) => (s.x1 - s.x0) * (s.y1 - s.y0));
 		expect(areas).toEqual([...areas].sort((a, b) => b - a));
@@ -115,7 +120,8 @@ describe('closed loop', () => {
 		const second = planStrips(BED_POINTS, afterFirst, first.strips, { ...OPTIONS, ...fitted });
 		const afterSecond = stickOn(afterFirst, second.strips);
 		expect(rms(afterFirst)).toBeLessThan(0.7 * rms(bare));
-		expect(rms(afterSecond)).toBeLessThanOrEqual(rms(afterFirst) + 1e-4);
+		expect(second.strips.length).toBeGreaterThan(0);
+		expect(rms(afterSecond)).toBeLessThan(rms(afterFirst));
 	});
 
 	it('has nothing to fit without a round', () => {

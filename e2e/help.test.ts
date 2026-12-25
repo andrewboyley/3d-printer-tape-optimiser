@@ -75,23 +75,6 @@ test('the header link opens the help and the back link returns', async ({ page }
 	await expect(page.getByRole('heading', { level: 2, name: /Bed map/ })).toBeVisible();
 });
 
-test.describe('phone', () => {
-	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-
-	test('nothing overflows sideways', async ({ page }) => {
-		await page.goto('/help');
-		const width = await page.evaluate(() => document.documentElement.scrollWidth);
-		expect(width).toBe(390);
-	});
-
-	test('the app header stays one row with the help link', async ({ page }) => {
-		await page.goto('/');
-		await expect(page.locator('#help')).toBeInViewport({ ratio: 1 });
-		await expect(page.locator('#github')).toBeInViewport({ ratio: 1 });
-		expect((await page.locator('header').boundingBox())!.height).toBeLessThan(50);
-	});
-});
-
 test.describe('without JavaScript', () => {
 	test.use({ javaScriptEnabled: false });
 

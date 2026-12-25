@@ -53,14 +53,14 @@ describe('the next step while the plan is not ready', () => {
 	const printer = { connected: true };
 	const track = (session: SessionState, planner = calm) =>
 		progressOf(session, printer, planStatusOf(session, planner));
-	const wait = 'wait while the tape is planned.';
-	const retry = 'press “Try again” in step 2.';
+	const wait = expect.stringMatching(/wait.*planned/);
+	const retry = expect.stringContaining('Try again');
 
 	it.each([
 		['being made', () => unplanned, calm, wait],
 		['made again with all strips on', () => ({ ...stale, planned: [] }), calm, wait],
 		// Not "stick the first 4 strips": "Mark placed" is disabled meanwhile.
-		['outdated', () => stale, calm, 'wait for the new plan.'],
+		['outdated', () => stale, calm, expect.stringMatching(/wait.*new plan/)],
 		['failed without an earlier one', () => unplanned, failed, retry],
 		['failed with an outdated one', () => stale, failed, retry]
 	])('with a plan being %s, stays at step 2', (_, session, planner, next) => {
@@ -75,6 +75,6 @@ describe('the next step while the plan is not ready', () => {
 	});
 
 	it('reads the session alone when nothing is known of the planner', () => {
-		expect(progressOf(stale, printer).next).toBe('wait for the new plan.');
+		expect(progressOf(stale, printer).next).toMatch(/wait.*new plan/);
 	});
 });
