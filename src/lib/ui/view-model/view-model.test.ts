@@ -677,12 +677,24 @@ describe('before measuring', () => {
 describe('why a command cannot run', () => {
 	const notReady = 'Klipper not ready: ADC out of range';
 	const stopped = { klippyMessage: 'ADC out of range' };
+	const waiting = 'waiting for Klipper to say whether it is printing';
+	const unknown =
+		'Klipper does not say whether it is printing: add [virtual_sdcard] to printer.cfg';
 
 	it.each([
 		['ready', {}, false, '', ''],
 		['busy', {}, true, 'busy', 'busy'],
 		['printing', { printState: 'printing' }, false, 'a print is active', 'a print is active'],
 		['paused', { printState: 'paused' }, true, 'a print is active', 'a print is active'],
+		['ready, print state unknown', { printState: null }, false, unknown, unknown],
+		[
+			'in error, print state unknown',
+			{ klippyState: 'error', printState: null, ...stopped },
+			false,
+			notReady,
+			''
+		],
+		['ready, print state not in yet', { printState: undefined }, false, waiting, waiting],
 		['disconnected', { klippyState: 'disconnected' }, false, KLIPPER_DOWN, KLIPPER_DOWN],
 		['disconnected, busy', { klippyState: 'disconnected' }, true, 'busy', 'busy'],
 		['starting', { klippyState: 'startup', ...stopped }, false, notReady, notReady],

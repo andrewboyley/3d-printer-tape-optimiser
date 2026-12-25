@@ -1,6 +1,6 @@
 {
 	"name": "3d-printer-tape-optimiser",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"private": true,
 	"description": "Plan the tape strips that flatten a warped 3D printer bed, from a pasted bed mesh or by probing it over Moonraker",
 	"license": "MIT",

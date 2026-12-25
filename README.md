@@ -132,6 +132,10 @@ cors_domains:
   http://localhost:8080
 ```
 
+Klipper only reports whether it is printing if `printer.cfg` has a `[virtual_sdcard]` section, which
+Mainsail's and Fluidd's own configs include. Without it the app sends no commands except **EMERGENCY
+STOP** and restarting a stopped Klipper, because it cannot rule out a print.
+
 If you serve the app from another machine, use that address instead. Serve it over plain HTTP on your
 own network: a page opened over HTTPS may not connect to `ws://`.
 

@@ -25,6 +25,8 @@ describe('guards', () => {
 		[{ klippyState: 'startup', klippyMessage: 'warming' }, 'Klipper not ready: warming'],
 		[{ printState: 'printing' }, 'A print is active'],
 		[{ printState: 'paused' }, 'A print is active'],
+		[{ printState: null }, 'Klipper does not say whether it is printing'],
+		[{ printState: undefined }, 'Waiting for Klipper to say whether it is printing'],
 		[{ homedAxes: 'xy' }, 'also needs to home all axes']
 	])('refuses to probe with %o', async (change, message) => {
 		const { context, printer } = createHarness();

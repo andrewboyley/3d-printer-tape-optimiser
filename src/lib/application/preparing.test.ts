@@ -133,6 +133,13 @@ describe('preparing a measurement', () => {
 		expect(printer.sentScripts).toEqual([]);
 	});
 
+	it('restarts a stopped Klipper that has no print state, but sends nothing if it stays unknown', async () => {
+		const { context, printer, control } = setup({ klippyState: 'error', printState: null });
+		await expect(measureGrid(context, control())).rejects.toThrow('whether it is printing');
+		expect(printer.restarts).toBe(1);
+		expect(printer.sentScripts.filter((script) => script !== 'M140 S0')).toEqual([]);
+	});
+
 	it.each(['MCU unable to connect', 'Klipper was not ready again after 150 s'])(
 		'stops after one restart that fails: %s',
 		async (message) => {
@@ -346,9 +353,11 @@ describe('preparing a measurement', () => {
 		['End session', endTapingSession],
 		['Bed off', bedOff],
 		['Keep motors on', keepMotorsOn]
-	])('sends nothing for %s during a print', async (_, command) => {
+	])('sends nothing for %s during a print or when that is unknown', async (_, command) => {
 		const { context, printer } = setup({ printState: 'printing' });
 		await expect(command(context)).rejects.toThrow('A print is active');
+		printer.update({ printState: null });
+		await expect(command(context)).rejects.toThrow('whether it is printing');
 		expect(printer.sentScripts).toEqual([]);
 	});
 

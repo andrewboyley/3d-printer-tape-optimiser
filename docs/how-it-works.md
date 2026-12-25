@@ -60,6 +60,11 @@ Klipper's [probe calibration guide](https://www.klipper3d.org/Probe_Calibrate.ht
 asks for probing tools to run with the printer at a steady temperature, and homing and levelling probe
 too.
 
+The app sends nothing during a print. Klipper reports its print state only with a
+[`[virtual_sdcard]`](https://www.klipper3d.org/Status_Reference.html#print_stats) section; without it, or
+until the state has arrived, commands are blocked and the app says why. **EMERGENCY STOP** always works,
+and a Klipper that has shut down can still be restarted.
+
 The soak counts how long the bed has been at the set temperature, whoever heated it: the same target
 and a reading no more than 3 °C under it (Klipper's PID settles within 1 °C and its bang-bang control
 reheats at 2 °C under). Long enough, and the soak is skipped; shorter, and only the rest is waited. For
