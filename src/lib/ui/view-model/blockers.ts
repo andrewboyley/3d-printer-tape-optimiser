@@ -1,7 +1,7 @@
 /** @module Why each command button cannot work now; `''` means it can. */
 import { NO_PRINTER } from '../../application/capabilities.ts';
 import type { AppContext } from '../../application/context.ts';
-import { printerBlocker } from '../../application/guards.ts';
+import { BUSY, NOT_CONNECTED, printerBlocker } from '../../application/guards.ts';
 import { preparationBlocker } from '../../application/prepare.ts';
 
 /** Reasons by command. */
@@ -26,9 +26,9 @@ export interface Blockers {
  * @returns The reason per command.
  */
 export function commandBlockers(context: AppContext): Blockers {
-	const ready = printerBlocker(context);
-	const preparable = preparationBlocker(context);
-	const busy = context.activity.isBusy ? 'busy' : '';
+	const ready = printerBlocker(context)?.text ?? '';
+	const preparable = preparationBlocker(context)?.text ?? '';
+	const busy = context.activity.isBusy ? BUSY.text : '';
 	const connected = context.printer.connectionState === 'connected';
 	return {
 		restart: preparable,
@@ -42,7 +42,7 @@ export function commandBlockers(context: AppContext): Blockers {
 		meshFile: busy,
 		edgeGo: ready,
 		readScrews: context.capabilities.printerControl
-			? busy || (connected ? '' : 'not connected')
+			? busy || (connected ? '' : NOT_CONNECTED.text)
 			: NO_PRINTER,
 		session: busy
 	};

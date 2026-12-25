@@ -11,6 +11,7 @@ import { updateSettings } from '../../application/session-files.ts';
 import { createHarness } from '../../application/testing/harness.ts';
 import { createSession, type SessionState } from '../../domain/session/state.ts';
 import { NO_PRINTER } from '../../application/capabilities.ts';
+import { KLIPPER_DOWN } from '../../application/guards.ts';
 import { printerReadiness } from '../../application/guards.ts';
 import { MemoryStorage } from '../../infrastructure/memory-storage.ts';
 import { commandBlockers, unavailableText } from './blockers.ts';
@@ -620,6 +621,53 @@ describe('before measuring', () => {
 		const why = commandBlockers(context).grid;
 		if (reason) expect(why).toMatch(reason);
 		else expect(why).toBe('');
+	});
+});
+
+describe('why a command cannot run', () => {
+	const notReady = 'Klipper not ready: ADC out of range';
+	const stopped = { klippyMessage: 'ADC out of range' };
+
+	it.each([
+		['ready', {}, false, '', ''],
+		['busy', {}, true, 'busy', 'busy'],
+		['printing', { printState: 'printing' }, false, 'a print is active', 'a print is active'],
+		['paused', { printState: 'paused' }, true, 'a print is active', 'a print is active'],
+		['disconnected', { klippyState: 'disconnected' }, false, KLIPPER_DOWN, KLIPPER_DOWN],
+		['disconnected, busy', { klippyState: 'disconnected' }, true, 'busy', 'busy'],
+		['starting', { klippyState: 'startup', ...stopped }, false, notReady, notReady],
+		['shut down', { klippyState: 'shutdown', ...stopped }, false, notReady, ''],
+		['shut down, busy', { klippyState: 'shutdown', ...stopped }, true, notReady, 'busy'],
+		[
+			'shut down, printing and busy',
+			{ klippyState: 'shutdown', printState: 'printing', ...stopped },
+			true,
+			notReady,
+			'a print is active'
+		],
+		['in error', { klippyState: 'error', ...stopped }, false, notReady, ''],
+		['in error, busy', { klippyState: 'error', ...stopped }, true, notReady, 'busy'],
+		[
+			'in error, printing',
+			{ klippyState: 'error', printState: 'printing', ...stopped },
+			false,
+			notReady,
+			'a print is active'
+		]
+	])('Klipper %s', (_, status, busy, home, grid) => {
+		const { context, printer } = createHarness();
+		printer.update(status);
+		if (busy) void context.activity.run(() => new Promise(() => {}));
+		expect(commandBlockers(context)).toMatchObject({ home, grid });
+	});
+
+	it('says when there is no connection', () => {
+		const { context, printer } = createHarness();
+		printer.disconnect();
+		expect(commandBlockers(context)).toMatchObject({
+			home: 'not connected',
+			grid: 'not connected'
+		});
 	});
 });
 
