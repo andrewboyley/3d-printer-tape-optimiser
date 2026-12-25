@@ -124,6 +124,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - An address that does not exist is now a 404 page with a link to the planner, on the hosted copy
   and in the container, instead of the app.
 - The web app manifest is served with its own content type and has 192 and 512 px icons.
+- Locked step names and the numbers of an outdated plan are dark enough to read.
 
 ## [0.1.0] - 2026-12-23
 

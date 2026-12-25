@@ -172,6 +172,23 @@ test.describe('once @app', () => {
 		});
 	});
 
+	test('a locked step name is grey but readable on white', async ({ page }) => {
+		await page.goto('/');
+		const contrast = await page
+			.locator('#steps li.locked button')
+			.first()
+			.evaluate((button) => {
+				const [r, g, b] = getComputedStyle(button)
+					.color.match(/\d+/g)!
+					.map((value) => {
+						const c = Number(value) / 255;
+						return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+					});
+				return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+			});
+		expect(contrast).toBeGreaterThanOrEqual(4.5);
+	});
+
 	test('the strip tooltip stays inside a narrow map', async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 700 });
 		await page.goto('/');
