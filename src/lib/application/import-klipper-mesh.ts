@@ -74,7 +74,8 @@ export async function probeKlipperMesh(
 			sequence.progress('Probing Klipper’s mesh…');
 			await sequence.send('BED_MESH_CALIBRATE', CALIBRATE_TIMEOUT_MS);
 			sequence.checkpoint();
-			recordMesh(context, loadedReading(await readMesh(context), bedTemperature));
+			const reading = loadedReading(await readMesh(context), bedTemperature);
+			recordMesh(context, reading, 'probed');
 		},
 		lift: (settings) => `G90\n${liftNozzle(settings)}`
 	});
