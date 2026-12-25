@@ -508,6 +508,14 @@ describe('probeKlipperMesh', () => {
 		expect(preparation(context).heat).toBe('soaked');
 	});
 
+	it('records a mesh just probed even if it equals the last one', async () => {
+		const { context, printer, control } = setup({ bedMesh: {} });
+		printer.objects = { bed_mesh: MESH };
+		await probeKlipperMesh(context, control());
+		await probeKlipperMesh(context, control());
+		expect(context.store.state.measurements).toHaveLength(2);
+	});
+
 	it('needs a [bed_mesh] section', async () => {
 		const { context, printer, control } = setup();
 		await expect(probeKlipperMesh(context, control())).rejects.toThrow('[bed_mesh]');

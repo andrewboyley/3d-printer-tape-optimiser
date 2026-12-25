@@ -371,6 +371,28 @@ describe('measure, place, measure again', () => {
 		expect(retried.rounds).toHaveLength(3);
 		expect(retried.fitted!.height).toBeCloseTo(TRUE_MODEL.height, 3);
 	});
+	it('compares newly stuck tape with the latest measurement, not the owed baseline', () => {
+		const taped = placePiece(planned, firstId);
+		const before = taped.measurements.at(-1)!;
+		const bad = { ...before, heights: before.heights.map((z, i) => z + 0.03 * Math.sin(i * 2.71)) };
+		const rejected = planned_(recordMeasurement(taped, 'grid', bad)).state;
+		const more = placePiece(rejected, rejected.planned[0].id);
+		const { state, notices } = recordMeasurement(more, 'grid', before);
+		expect(state.rounds[0].retired).toBe(true);
+		expect(state.rounds[1]).toMatchObject({
+			baseline: 1,
+			after: 2,
+			addedIds: [more.placed.at(-1)!.id]
+		});
+		expect(notices[0]).toMatch(/retired.*baseline/i);
+	});
+	it('says when the points changed even with no tape to learn from', () => {
+		const before = planned.measurements.at(-1)!;
+		const points = before.points.map(([x, y]): [number, number] => [x + 1, y]);
+		const { state, notices } = recordMeasurement(planned, 'grid', { ...before, points });
+		expect(state.rounds).toEqual([]);
+		expect(notices).toEqual([expect.stringContaining('Grid points changed')]);
+	});
 	it('does not retry against an incompatible grid or temperature', () => {
 		const taped = placePiece(planned, firstId);
 		const before = taped.measurements.at(-1)!;

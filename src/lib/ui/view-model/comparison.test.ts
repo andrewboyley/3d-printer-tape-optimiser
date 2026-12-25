@@ -81,6 +81,36 @@ describe('a measurement that could not be compared with the last one', () => {
 		};
 		expect(comparisonAdvice(state, connected).by).toBe('klipper');
 	});
+
+	const owed = (pending: boolean, retired = false, baseline = true): SessionState => ({
+		...taped(measured(grid), pending),
+		measurements: [
+			measured(klipper, 'mesh default'),
+			measured(klipper, 'mesh default'),
+			measured(grid)
+		],
+		rounds: [
+			{
+				kind: 'mesh',
+				points: klipper.points,
+				rise: klipper.points.map(() => (baseline ? 0 : 1)),
+				addedIds: [1],
+				retired
+			}
+		]
+	});
+
+	it('goes by the latest measurement once new tape is stuck, even with a retry owed', () => {
+		expect(comparisonAdvice(owed(true), connected)).toMatchObject({ by: 'grid', grid: '' });
+		expect(comparisonAdvice(owed(true), connected).klipper).toContain('Measure grid');
+	});
+
+	it.each([
+		['superseded', owed(false, true)],
+		['of unknown baseline', owed(false, false, false)]
+	])('is not warned about for a comparison %s', (_, state) => {
+		expect(comparisonAdvice(state, connected)).toEqual({ by: 'grid', grid: '', klipper: '' });
+	});
 });
 
 describe('the next step after a Klipper mesh', () => {

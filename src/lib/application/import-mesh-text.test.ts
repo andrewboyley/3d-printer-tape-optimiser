@@ -202,7 +202,7 @@ describe('importMesh', () => {
 
 describe('pasting the mesh already recorded', () => {
 	it('is refused, and placed strips stay pending', async () => {
-		const { context } = createHarness();
+		const { context, log } = createHarness();
 		const text = '0 0.1 0\n0 0.2 0\n0 0.1 0';
 		const answers = {
 			meshMin: [10, 10],
@@ -214,9 +214,11 @@ describe('pasting the mesh already recorded', () => {
 		await context.planning.settled();
 		placeStrip(context, context.store.state.planned[0].id);
 
+		const logged = [...log];
 		expect(() => importMesh(context, previewMesh(context, text), answers)).toThrow(
 			/already recorded/i
 		);
+		expect(log).toEqual(logged);
 		expect(context.store.state.measurements).toHaveLength(1);
 		expect(context.store.state.placed[0].pending).toBe(true);
 	});
