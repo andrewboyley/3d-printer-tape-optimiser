@@ -2,6 +2,7 @@
 import type {
 	BedSample,
 	ConnectionState,
+	GcodeOptions,
 	PrinterPort,
 	PrinterStatus,
 	Unsubscribe
@@ -26,6 +27,8 @@ export class FakePrinter implements PrinterPort {
 	objects: Record<string, unknown> = {};
 	/** Output lines a script produces; throw to make the script fail. */
 	respond: (script: string) => string[] | Promise<string[]> = () => [];
+	/** How long Klipper takes over a script; one that outlasts its time-out fails. */
+	duration: (script: string) => number = () => 0;
 	emergencyStops = 0;
 	restarts = 0;
 	/** What a firmware restart does; throw to make it fail. */
@@ -50,8 +53,9 @@ export class FakePrinter implements PrinterPort {
 		return () => this.statusListeners.delete(listener);
 	}
 
-	async sendGcode(script: string): Promise<void> {
+	async sendGcode(script: string, { timeoutMs = 2 * 60_000 }: GcodeOptions = {}): Promise<void> {
 		this.sentScripts.push(script);
+		if (this.duration(script) > timeoutMs) throw new Error('printer.gcode.script timed out');
 		for (const line of await this.respond(script))
 			for (const listener of this.outputListeners) listener(line);
 		const bed = script.match(/^M(?:140|190) S(\d+)/);

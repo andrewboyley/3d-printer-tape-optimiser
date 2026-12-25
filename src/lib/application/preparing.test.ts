@@ -5,6 +5,8 @@ import {
 	emergencyStop,
 	endTapingSession,
 	homeAll,
+	keepMotorsOn,
+	moveToEdgeCheck,
 	parkForTaping,
 	restartFirmware
 } from './machine-actions.ts';
@@ -159,6 +161,60 @@ describe('preparing a measurement', () => {
 		expect(commands()).toEqual([...SOAK, 'G28', 'M140 S0']);
 	});
 
+	it('reports a failed bed-off without hiding why the command failed', async () => {
+		const { context, printer, control, log } = setup({ homedAxes: '' });
+		printer.respond = (script) => {
+			if (script === 'G28') throw new Error('No trigger on z');
+			if (script === 'M140 S0') throw new Error('MCU busy');
+			return [];
+		};
+		await expect(measureGrid(context, control())).rejects.toThrow('Homing failed: No trigger on z');
+		expect(log).toContain('ERROR: M140 S0 failed: MCU busy');
+	});
+
+	/** How long a slow but healthy printer takes, past the 2 minutes a script gets by default. */
+	const slow = (script: string) => {
+		if (script.startsWith('M190')) return 15 * 60_000;
+		if (script.startsWith('G28')) return 3 * 60_000;
+		if (script === 'QUAD_GANTRY_LEVEL') return 6 * 60_000;
+		// A dwell is answered only when it is over, and whatever was queued before it.
+		return script.startsWith('G4 P') ? Number(script.slice(4)) + 5_000 : 0;
+	};
+
+	it('waits out slow heating, soaking, homing and levelling', async () => {
+		const { context, printer, control } = setup({ homedAxes: '', gantry: QUAD });
+		printer.duration = slow;
+		await measureGrid(context, control());
+		expect(context.store.state.measurements).toHaveLength(1);
+	});
+
+	it.each([
+		['Home all', homeAll],
+		['Park', parkForTaping]
+	])('waits out slow homing for %s', async (_, command) => {
+		const { context, printer, control } = setup({ homedAxes: '' });
+		printer.duration = slow;
+		await expect(command(context, control())).resolves.toBeUndefined();
+	});
+
+	it.each([
+		['Park', parkForTaping],
+		['the edge check', moveToEdgeCheck]
+	])('refuses %s without a connection or while busy', async (_, command) => {
+		const { context, printer, control } = setup({}, 0);
+		printer.disconnect();
+		await expect(command(context, control())).rejects.toThrow('Not connected');
+		await printer.connect();
+		await context.activity.run(() => expect(command(context, control())).rejects.toThrow('Busy'));
+		expect(printer.sentScripts).toEqual([]);
+	});
+
+	it('parks without lowering a head that is already higher', async () => {
+		const { context, printer } = setup({ position: [0, 0, 100] });
+		await parkForTaping(context);
+		expect(printer.sentScripts).toEqual(['G90\nG1 Z100 F900\nG1 X117.5 Y223 F6000']);
+	});
+
 	const STEPS = [
 		'Restarting firmware',
 		'Heating bed',
@@ -288,7 +344,8 @@ describe('preparing a measurement', () => {
 		['Home all', homeAll],
 		['Park', parkForTaping],
 		['End session', endTapingSession],
-		['Bed off', bedOff]
+		['Bed off', bedOff],
+		['Keep motors on', keepMotorsOn]
 	])('sends nothing for %s during a print', async (_, command) => {
 		const { context, printer } = setup({ printState: 'printing' });
 		await expect(command(context)).rejects.toThrow('A print is active');

@@ -7,7 +7,12 @@ type Reply = (params: Record<string, unknown>, socket: ServerSocket) => unknown;
 
 const STATUS = {
 	webhooks: { state: 'ready', state_message: 'Printer is ready' },
-	toolhead: { homed_axes: 'xyz', position: [1, 2, 3, 0] },
+	toolhead: {
+		homed_axes: 'xyz',
+		position: [1, 2, 3, 0],
+		axis_minimum: [0, 0, 0, 0],
+		axis_maximum: [235, 235, 250, 0]
+	},
 	heater_bed: { temperature: 20, target: 0 },
 	print_stats: { state: 'standby' },
 	idle_timeout: { state: 'Ready' }
@@ -25,12 +30,53 @@ const notify = (socket: ServerSocket, method: string, ...params: unknown[]) =>
 
 const NEVER = Symbol('no reply');
 
+type Objects = Record<string, Record<string, unknown>>;
+/** The objects and fields the app has subscribed to. */
+let subscribed: Record<string, string[]>;
+
+/** As Moonraker answers: only what was asked for. */
+const only = (status: Objects, wanted: Record<string, string[]>) =>
+	Object.fromEntries(
+		Object.entries(wanted)
+			.filter(([name]) => name in status)
+			.map(([name, fields]) => [
+				name,
+				Object.fromEntries(Object.entries(status[name]).filter(([field]) => fields.includes(field)))
+			])
+	);
+
+const subscription =
+	(status: Objects): Reply =>
+	(params) => {
+		subscribed = params.objects as Record<string, string[]>;
+		return { status: only(status, subscribed) };
+	};
+
+/** A notification to every client; Moonraker drops subscriptions when Klipper goes away. */
+const announce = (method: string) => {
+	if (method === 'notify_klippy_disconnected') subscribed = {};
+	for (const socket of server.clients) notify(socket, method);
+};
+
+/** A status change, as far as the app has subscribed to it. */
+const update = (change: Objects) => {
+	for (const socket of server.clients)
+		notify(socket, 'notify_status_update', only(change, subscribed));
+};
+
+const drop = () => {
+	for (const client of server.clients) client.terminate();
+};
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 beforeEach(async () => {
 	calls = [];
 	log = [];
+	subscribed = {};
 	replies = {
 		'server.info': () => ({ klippy_state: 'ready' }),
-		'printer.objects.subscribe': () => ({ status: STATUS }),
+		'printer.objects.subscribe': subscription(STATUS),
 		'printer.gcode.script': () => 'ok',
 		'printer.emergency_stop': () => 'ok'
 	};
@@ -72,16 +118,32 @@ describe('MoonrakerPrinter', () => {
 	it('is connected with a populated status once the subscription has answered', async () => {
 		await printer.connect(host);
 		expect(printer.connectionState).toBe('connected');
-		expect(printer.status()).toMatchObject({ klippyState: 'ready', homedAxes: 'xyz' });
+		expect(printer.status()).toEqual({
+			klippyState: 'ready',
+			klippyMessage: 'Printer is ready',
+			printState: 'standby',
+			homedAxes: 'xyz',
+			position: [1, 2, 3, 0],
+			axisMinimum: [0, 0, 0, 0],
+			axisMaximum: [235, 235, 250, 0],
+			bedTemperature: 20,
+			bedTarget: 0,
+			idleState: 'Ready'
+		});
 		expect(calls.map((call) => call.method)).toEqual(['server.info', 'printer.objects.subscribe']);
+	});
+
+	it('sees a print start, so that nothing is sent during it', async () => {
+		await printer.connect(host);
+		update({ print_stats: { state: 'printing' } });
+		await vi.waitFor(() => expect(printer.status().printState).toBe('printing'));
 	});
 
 	it('merges partial status updates and tells listeners', async () => {
 		await printer.connect(host);
 		const changed = vi.fn();
 		printer.onStatusChange(changed);
-		for (const socket of server.clients)
-			notify(socket, 'notify_status_update', { heater_bed: { temperature: 55 } });
+		update({ heater_bed: { temperature: 55 } });
 		await vi.waitFor(() => expect(printer.status().bedTemperature).toBe(55));
 		expect(printer.status().bedTarget).toBe(0);
 		expect(changed).toHaveBeenCalled();
@@ -132,13 +194,56 @@ describe('MoonrakerPrinter', () => {
 		expect(log).toContain(`reconnected to ${host}`);
 	});
 
-	it('does not reconnect after disconnect', async () => {
+	it('does not reconnect when disconnected while waiting to', async () => {
+		printer = new MoonrakerPrinter(
+			{ notify: (line) => log.push(line) },
+			{ reconnectDelaysMs: [200] }
+		);
 		await printer.connect(host);
+		drop();
+		await vi.waitFor(() => expect(log).toContain('disconnected'));
 		printer.disconnect();
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await pause(300);
 		expect(printer.connectionState).toBe('disconnected');
+		expect(server.clients.size).toBe(0);
 		expect(calls).toHaveLength(2);
 		await expect(printer.sendGcode('G28')).rejects.toThrow('not connected');
+	});
+
+	it('does not reconnect when disconnected during an attempt', async () => {
+		await printer.connect(host);
+		replies['server.info'] = () => NEVER;
+		drop();
+		await vi.waitFor(() => expect(calls).toHaveLength(3));
+		printer.disconnect();
+		await pause(100);
+		expect(printer.connectionState).toBe('disconnected');
+		expect(server.clients.size).toBe(0);
+		expect(calls).toHaveLength(3);
+	});
+
+	it('keeps trying after a reconnection attempt fails', async () => {
+		await printer.connect(host);
+		let failures = 2;
+		replies['server.info'] = () =>
+			failures-- > 0 ? new Error('Server not ready') : { klippy_state: 'ready' };
+		drop();
+		await vi.waitFor(() => expect(log).toContain(`reconnected to ${host}`));
+		expect(printer.connectionState).toBe('connected');
+		expect(failures).toBeLessThan(0);
+	});
+
+	it('subscribes again after a Klipper restart', async () => {
+		await printer.connect(host);
+		replies['printer.objects.subscribe'] = subscription({
+			...STATUS,
+			toolhead: { ...STATUS.toolhead, homed_axes: '' }
+		});
+		announce('notify_klippy_disconnected');
+		announce('notify_klippy_ready');
+		await vi.waitFor(() => expect(printer.status().homedAxes).toBe(''));
+		update({ print_stats: { state: 'printing' } });
+		await vi.waitFor(() => expect(printer.status().printState).toBe('printing'));
 	});
 
 	it('abandons an attempt at once when disconnected while opening', async () => {
@@ -159,19 +264,19 @@ describe('MoonrakerPrinter', () => {
 		replies['printer.objects.subscribe'] = () => new Error('Klippy Disconnected');
 		await printer.connect(host);
 		expect(printer.status()).toEqual({ klippyState: 'shutdown' });
-		replies['printer.objects.subscribe'] = () => ({ status: STATUS });
-		for (const socket of server.clients) notify(socket, 'notify_klippy_ready');
-		await vi.waitFor(() => expect(printer.status().klippyState).toBe('ready'));
-		for (const socket of server.clients) notify(socket, 'notify_klippy_shutdown');
+		replies['printer.objects.subscribe'] = subscription(STATUS);
+		announce('notify_klippy_ready');
+		// Homing and print state come only with a subscription, not with the notification.
+		await vi.waitFor(() =>
+			expect(printer.status()).toMatchObject({ homedAxes: 'xyz', printState: 'standby' })
+		);
+		announce('notify_klippy_shutdown');
 		await vi.waitFor(() => expect(printer.status().klippyState).toBe('shutdown'));
 	});
 });
 
 describe('firmware restart', () => {
 	let klippy: { state: string; state_message: string };
-	const announce = (method: string) => {
-		for (const socket of server.clients) notify(socket, method);
-	};
 
 	beforeEach(async () => {
 		klippy = { state: 'shutdown', state_message: 'Shutdown due to M112 command' };
@@ -228,7 +333,7 @@ describe('firmware restart', () => {
 describe('what the printer has', () => {
 	/** As Klipper answers: the fields of an object it has not loaded are `null`. */
 	const reported = async (objects: Record<string, object>) => {
-		replies['printer.objects.subscribe'] = () => ({ status: { ...STATUS, ...objects } });
+		replies['printer.objects.subscribe'] = subscription({ ...STATUS, ...objects } as Objects);
 		await printer.connect(host);
 		return printer.status();
 	};
