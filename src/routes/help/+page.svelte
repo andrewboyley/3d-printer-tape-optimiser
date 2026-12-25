@@ -655,6 +655,7 @@
 		min-height: 24px;
 		align-content: center;
 		margin-left: auto;
+		padding-left: 8px;
 	}
 	@media (pointer: coarse) {
 		.back {
