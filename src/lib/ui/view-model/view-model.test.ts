@@ -23,7 +23,8 @@ import {
 	snapToBed,
 	toBed,
 	toCanvas,
-	placeGuideLabel
+	placeGuideLabel,
+	stripDimensions
 } from './map-geometry.ts';
 import { printerSummary } from './printer-summary.ts';
 import {
@@ -236,6 +237,16 @@ describe('height map', () => {
 
 describe('map geometry', () => {
 	const layout = mapLayout({ bedWidth: 200, bedDepth: 200 }, 468, { width: 1400, height: 900 });
+
+	it('marks the length and width along the selected rectangle in either orientation', () => {
+		expect(stripDimensions({ x0: 10, x1: 110, y0: 20, y1: 44 })).toEqual([
+			{ from: [10, 44], to: [110, 44], text: '100 mm', dimension: 'length' },
+			{ from: [110, 20], to: [110, 44], text: '24 mm', dimension: 'width' }
+		]);
+		expect(
+			stripDimensions({ x0: 10, x1: 34, y0: 20, y1: 120 }).map((line) => line.dimension)
+		).toEqual(['width', 'length']);
+	});
 
 	it('converts both ways with the front at the bottom', () => {
 		expect(layout.scale).toBe(2);

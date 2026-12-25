@@ -92,6 +92,31 @@ export interface Guide {
 	text: string;
 }
 
+/** Length and width along the selected strip's upper and right edges. */
+export function stripDimensions({
+	x0,
+	x1,
+	y0,
+	y1
+}: Rect): (Guide & { dimension: 'length' | 'width' })[] {
+	const horizontal = x1 - x0;
+	const vertical = y1 - y0;
+	return [
+		{
+			from: [x0, y1],
+			to: [x1, y1],
+			text: `${formatPosition(horizontal)} mm`,
+			dimension: horizontal >= vertical ? 'length' : 'width'
+		},
+		{
+			from: [x1, y0],
+			to: [x1, y1],
+			text: `${formatPosition(vertical)} mm`,
+			dimension: vertical > horizontal ? 'length' : 'width'
+		}
+	];
+}
+
 /**
  * @param rect - The strip in focus.
  * @returns Ruler guides from the LEFT and FRONT edges to its left and front sides.

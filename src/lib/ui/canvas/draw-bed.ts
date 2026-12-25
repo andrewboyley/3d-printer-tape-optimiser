@@ -7,6 +7,7 @@ import {
 	placeGuideLabel,
 	rulerGuides,
 	rulerStep,
+	stripDimensions,
 	toCanvas,
 	type Box,
 	type MapLayout
@@ -58,8 +59,52 @@ export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): Pai
 	drawFrame(context, scene);
 	const strips = drawStrips(context, scene);
 	const labels = { strips, guides: drawGuides(context, scene, strips) };
+	drawDimensions(context, scene);
 	drawMarkers(context, scene);
 	return labels;
+}
+
+/** Draw dimension lines just inside the selected strip, with readable labels beside them. */
+function drawDimensions(context: CanvasRenderingContext2D, scene: BedScene): void {
+	const selected = scene.groups.all.find((group) => group.key === scene.selected);
+	if (!selected) return;
+	context.save();
+	context.font = `bold 12px ${FONT}`;
+	context.textAlign = 'center';
+	context.lineWidth = 2;
+	context.strokeStyle = '#fff';
+	const lines = stripDimensions(selected.rect);
+	for (const [index, line] of lines.entries()) {
+		const [x0, y0] = toCanvas(scene.layout, line.from);
+		const [x1, y1] = toCanvas(scene.layout, line.to);
+		const dx = index === 1 ? -5 : 0;
+		const dy = index === 0 ? 5 : 0;
+		context.beginPath();
+		context.moveTo(x0 + dx, y0 + dy);
+		context.lineTo(x1 + dx, y1 + dy);
+		context.moveTo(x0 + dx - (index ? 4 : 0), y0 + dy - (index ? 0 : 4));
+		context.lineTo(x0 + dx + (index ? 4 : 0), y0 + dy + (index ? 0 : 4));
+		context.moveTo(x1 + dx - (index ? 4 : 0), y1 + dy - (index ? 0 : 4));
+		context.lineTo(x1 + dx + (index ? 4 : 0), y1 + dy + (index ? 0 : 4));
+		context.stroke();
+		context.strokeStyle = '#000';
+		context.lineWidth = 1;
+		context.stroke();
+		const text = `${line.dimension} ${line.text}`;
+		const width = context.measureText(text).width + 8;
+		const x = Math.max(
+			width / 2,
+			Math.min(scene.layout.width - width / 2, (x0 + x1) / 2 + (index ? -8 : 0))
+		);
+		const y = Math.max(8, Math.min(scene.layout.height - 8, (y0 + y1) / 2 + (index ? -28 : -10)));
+		context.fillStyle = '#fff';
+		context.fillRect(x - width / 2, y - 8, width, 16);
+		context.fillStyle = '#000';
+		context.fillText(text, x, y + 4);
+		context.strokeStyle = '#fff';
+		context.lineWidth = 2;
+	}
+	context.restore();
 }
 
 function drawHeatMap(context: CanvasRenderingContext2D, { layout, map }: BedScene): void {
