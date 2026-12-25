@@ -12,6 +12,8 @@ Commit body lines have at most 100 characters.
 
 ## Rules
 
+- Carry authorized work through review, fixes, checks and deployment; report a blocker only when
+  progress requires a user decision or cannot safely continue.
 - Never connect to a real printer. Use `pnpm demo` or the fakes.
 - Switch the bed heater off after a failed or stopped measurement. Send no command on connect or
   during a print.
