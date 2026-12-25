@@ -8,6 +8,7 @@ import { preparation, type CommandControl } from '../../application/prepare.ts';
 import { greyPlanned } from '../view-model/shown-strips.ts';
 import { groupStrips } from '../view-model/strips.ts';
 import { commandBlockers } from '../view-model/blockers.ts';
+import { comparisonAdvice, type Comparison } from '../view-model/reports.ts';
 import { recordedText } from '../view-model/klipper-mesh.ts';
 import { preparationQuestion } from '../view-model/confirmations.ts';
 import { planStatusOf, type PlanStatus } from '../view-model/plan-status.ts';
@@ -36,6 +37,8 @@ export class AppState {
 	reach = $state.raw() as ReturnType<typeof currentReach>;
 	/** How many points a grid measurement would probe. */
 	gridPoints = $state(0);
+	/** How to measure again so that the result can be compared. */
+	comparison = $state.raw() as Comparison;
 	/** The state of the plan on screen. */
 	plan = $state.raw() as PlanStatus;
 	groups = $derived.by(() => {
@@ -209,10 +212,18 @@ export class AppState {
 		this.busy = activity.isBusy;
 		this.blockers = commandBlockers(this.context);
 		this.preparation = preparation(this.context);
-		this.gridPoints = plannedGrid(this.context).points.length;
+		const grid = plannedGrid(this.context).points;
+		this.gridPoints = grid.length;
+		const connected = this.connection === 'connected';
+		const probing = connected ? { grid, klipper: !!this.status.bedMesh } : {};
+		this.comparison = comparisonAdvice(this.session, probing);
 		this.planning = this.context.planning.planning;
 		this.plan = planStatusOf(this.session, this.context.planning);
-		this.tracker = progressOf(this.session, printerReadiness(this.context), this.plan);
+		this.tracker = progressOf(
+			this.session,
+			{ ...printerReadiness(this.context), ...probing },
+			this.plan
+		);
 		const reach = currentReach(this.context);
 		if (JSON.stringify(reach) !== JSON.stringify(this.reach)) this.reach = reach;
 	}

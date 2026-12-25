@@ -28,20 +28,31 @@
 	/** One dialog for everything, including what the new measurement replaces. */
 	function start(
 		measurement: (context: AppContext, control: CommandControl) => Promise<void>,
-		action: string
+		action: string,
+		warning: string
 	) {
 		// Asked afresh: the bed has been hot a little longer than at the last status.
 		const confirmed = app.call(preparation);
 		const replaces = switchLosesData(app.session, false)
 			? `${exampleSwitchQuestion(app.session, false)}\n\n`
 			: '';
-		if (confirm(replaces + preparationQuestion(confirmed, action)))
+		const lost = warning && `${warning}\n\n`;
+		if (confirm(replaces + lost + preparationQuestion(confirmed, action)))
 			void app.measure((context, control) => measurement(context, { ...control, confirmed }));
 	}
+	// Derived, so that the section is opened when this becomes due and not at every status update.
+	const klipperDue = $derived(app.comparison.by === 'klipper');
+	const temperature = $derived(
+		temperatureWarning(app.session, app.session.settings.measureTemperature)
+	);
+	// A grid and a mesh are not compared anyway, so only the action that can compare warns of the heat.
 	const gridWarning = $derived(
-		app.session.measurements.at(-1)?.source
-			? ''
-			: temperatureWarning(app.session, app.session.settings.measureTemperature)
+		app.comparison.grid ||
+			(app.comparison.by === 'grid' && temperature ? `Heat bed to: ${temperature}` : '')
+	);
+	const klipperWarning = $derived(
+		app.comparison.klipper ||
+			(app.comparison.by === 'klipper' && temperature ? `Heat bed to: ${temperature}` : '')
 	);
 	// `MeshInput` draws this button itself.
 	const meshFile = $derived<[string, string, string][]>([
@@ -79,10 +90,10 @@
 		<CommandGroup>
 			<CommandButton
 				id="bGrid"
-				primary
+				primary={app.comparison.by !== 'klipper'}
 				why={app.blockers.grid}
 				hint="Restarts, heats, homes and levels as needed, then probes every grid point and records the heights"
-				onclick={() => start(measureGrid, `probe ${app.gridPoints} points`)}
+				onclick={() => start(measureGrid, `probe ${app.gridPoints} points`, app.comparison.grid)}
 				caption="Measure grid"
 			/>
 			<span
@@ -113,24 +124,41 @@
 				</div>
 			{/if}
 			<div class="warn" role="status">
-				{gridWarning && `Heat bed to: ${gridWarning}`}
+				{gridWarning}
 			</div>
-			{#if app.status.bedMesh}
-				<CommandButton
-					id="bMeshProbe"
-					why={app.blockers.meshProbe}
-					hint="Prepares the printer the same way, runs BED_MESH_CALIBRATE and records that mesh. Nothing is saved to the printer config"
-					onclick={() => start(probeKlipperMesh, 'run BED_MESH_CALIBRATE')}
-					caption="Probe Klipper’s bed mesh"
-				/>
-			{/if}
 		</CommandGroup>
-		<!-- Open while there is no printer, when this is the only way in. -->
-		<details class="sub" id="ownMesh" open={app.connection === 'disconnected'}>
-			<summary title="Record a mesh that has been probed already; nothing is heated or moved">
-				Use a mesh you already have<span class="sum">paste, file or Klipper’s</span>
+		<!-- Open while there is no printer, when this is the only way in, and when Klipper’s is due. -->
+		<details
+			class="sub"
+			id="ownMesh"
+			open={app.connection === 'disconnected'}
+			{@attach (details) => {
+				// Only ever opens: closing after the measurement would hide what was recorded.
+				if (klipperDue) details.open = true;
+			}}
+		>
+			<summary
+				title="Measure with a bed mesh instead of the grid: have Klipper probe one (heats and moves the printer), or load or paste one already probed (sends nothing)"
+			>
+				Use a bed mesh instead<span class="sum">Klipper’s, paste or file</span>
 			</summary>
 			<CommandGroup others={meshFile}>
+				{#if app.status.bedMesh}
+					<CommandButton
+						id="bMeshProbe"
+						primary={app.comparison.by === 'klipper'}
+						why={app.blockers.meshProbe}
+						hint="Heats, homes and levels as needed, has Klipper run BED_MESH_CALIBRATE and records the result. The mesh stays loaded in Klipper but is not saved"
+						onclick={() =>
+							start(probeKlipperMesh, 'run BED_MESH_CALIBRATE', app.comparison.klipper)}
+						caption="Have Klipper probe a new mesh"
+					/>
+					<div class="muted">
+						Choose this if your earlier measurements are Klipper meshes. It probes the points now
+						set in [bed_mesh] in printer.cfg; if those have changed, the two can’t be compared.
+					</div>
+					<div class="warn" role="status">{klipperWarning}</div>
+				{/if}
 				<KlipperMesh onload={(mesh) => box?.load(mesh)} />
 				{#key app.restarts}<MeshInput bind:this={box} />{/key}
 			</CommandGroup>

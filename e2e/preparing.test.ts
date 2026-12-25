@@ -1,6 +1,6 @@
 /** @module Measuring from whatever state the printer is in. */
 import type { Page } from '@playwright/test';
-import { connect, openDetails } from './support/app.ts';
+import { connect, openDetails, placeNext } from './support/app.ts';
 import type { FakeMoonraker } from './support/moonraker.ts';
 import { expect, test } from './support/test.ts';
 
@@ -129,6 +129,7 @@ test('Klipper’s own mesh is probed and recorded at the bed temperature', async
 		await page.locator(`#${id}`).fill(value);
 		await page.locator(`#${id}`).press('Tab');
 	}
+	await openDetails(page.locator('#ownMesh'));
 	await page.locator('#bMeshProbe').click();
 	// The app heated it, so it does not ask how hot the bed was.
 	await expect(rows(page)).toContainText('60');
@@ -323,4 +324,47 @@ test('a bed heated elsewhere is not soaked again, also after a reload', async ({
 	await expect(rows(page)).toHaveCount(1);
 	expect(dialogs.at(-1)).toMatch(/has been at 60 °C for 12 min, no soak needed/);
 	expect(printer.scripts.filter((script) => /^(M190|G4)/.test(script))).toEqual([]);
+});
+
+test('after tape on a Klipper mesh, the Klipper action is shown and the grid warns first', async ({
+	page,
+	printer,
+	dialogs,
+	answer
+}) => {
+	printer.addBedMesh();
+	await page.goto('/');
+	await connect(page, printer);
+	await openDetails(page.locator('#ownMesh'));
+	await page.locator('#bMeshProbe').click();
+	await expect(rows(page)).toHaveCount(1);
+	// The fake's flat-sided mesh is enough to plan from.
+	await placeNext(page);
+	await page.reload();
+	await connect(page, printer);
+
+	const klipper = page.locator('#bMeshProbe');
+	await expect(klipper).toBeVisible();
+	await expect(klipper).toHaveClass(/primary/);
+	await expect(page.locator('#bGrid')).not.toHaveClass(/primary/);
+	await expect(page.locator('#step1')).toContainText('Have Klipper probe a new mesh” instead');
+
+	const sent = printer.scripts.length;
+	answer.accept = false;
+	await page.locator('#bGrid').click();
+	expect(dialogs.at(-1)).toMatch(/other points.*Have Klipper probe a new mesh.*probe 144 points/is);
+	expect(printer.scripts).toHaveLength(sent);
+
+	// It can still be closed: a status update must not open it again.
+	await page.locator('#ownMesh > summary').click();
+	printer.update({ heater_bed: { temperature: 31 } });
+	await expect(page.locator('#connText')).toContainText('bed 31');
+	await expect(klipper).toBeHidden();
+	await page.locator('#ownMesh > summary').click();
+
+	// Not a lock.
+	answer.accept = true;
+	await klipper.click();
+	await expect(rows(page)).toHaveCount(2);
+	await expect(klipper).toBeVisible();
 });

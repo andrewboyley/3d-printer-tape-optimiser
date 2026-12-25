@@ -164,13 +164,18 @@ The figures use a simulated bed. The formulas and the fine print are in
 
 One press of **Measure grid** does whatever is still needed, after one confirmation that lists it:
 restart the firmware if Klipper has shut down, heat and soak, home, level the gantry
-(`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`, if configured and not yet applied), then probe. It can also
-run Klipper's `BED_MESH_CALIBRATE` and record that. **Heat bed to** and **Soak**, beside the button,
-set the heating; a mesh you probed yourself goes in under **Use a mesh you already have**: pasted
-text, a file, or Klipper's loaded mesh or a saved profile, which a button loads into the same box
-without sending any command; **Read mesh** then records it. A mesh identical to
-the latest measurement is not recorded again. It never sends `SAVE_CONFIG`, and never moves or
-restarts anything on its own.
+(`QUAD_GANTRY_LEVEL` or `Z_TILT_ADJUST`, if configured and not yet applied), then probe. **Heat bed
+to** and **Soak**, beside the button, set the heating.
+
+Under **Use a bed mesh instead**, **Have Klipper probe a new mesh** prepares the printer the same way,
+runs `BED_MESH_CALIBRATE` with the points in `[bed_mesh]` and records that. A mesh you probed yourself
+goes in there too: pasted text, a file, or Klipper's loaded mesh or a saved profile, which a button
+loads into the same box without sending any command; **Read mesh** then records it. A mesh identical
+to the latest measurement is not recorded again.
+
+Before and after taping must use the same points. If a measurement would use other ones, the app says
+so first and names the way that matches; you can still go on. It never sends `SAVE_CONFIG`, and never
+moves or restarts anything on its own.
 
 > [!WARNING]
 > After a successful measurement **the bed stays hot**. A bed that has already been at temperature

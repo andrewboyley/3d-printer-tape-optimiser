@@ -3,6 +3,7 @@ import type { PrinterReadiness } from '../../application/guards.ts';
 import { owedMeasurement } from '../../domain/session/fitting.ts';
 import { hasMeasurement, type SessionState } from '../../domain/session/state.ts';
 import { planStatusOf, type PlanStatus } from './plan-status.ts';
+import { comparisonAdvice, type Probing } from './reports.ts';
 import { stripCount } from './strips.ts';
 
 /**
@@ -39,13 +40,13 @@ const NAMES = ['Measure', 'Plan', 'Place', 'Verify'];
 
 /**
  * @param state - Session.
- * @param printer - Connection.
+ * @param printer - Connection, and what it could probe.
  * @param plan - State of the plan; from the session alone by default.
  * @returns Every step's state and the next instruction.
  */
 export function progressOf(
 	state: SessionState,
-	printer: PrinterReadiness,
+	printer: PrinterReadiness & Probing,
 	plan: PlanStatus = planStatusOf(state)
 ): Progress {
 	const done = stepsDone(state, plan);
@@ -89,17 +90,17 @@ function remeasure({
 	return { on, left: Math.max(0, STRIPS_BEFORE_REMEASURE - on) };
 }
 
-/** Only meshes have a source; a grid probed here does not share their points. */
-const probesGrid = ({ measurements }: SessionState, { offline }: PrinterReadiness): boolean =>
-	!offline && !measurements.at(-1)?.source;
-
-/** How to get the next measurement: the same way as the last, so that the two can be compared. */
-function measureAgain(state: SessionState, printer: PrinterReadiness): string {
+/** How to get the next measurement, so that it can be compared with the earlier one. */
+function measureAgain(state: SessionState, printer: PrinterReadiness & Probing): string {
 	const { offline } = printer;
-	if (!probesGrid(state, printer))
+	const { by } = comparisonAdvice(state, printer);
+	if (offline || by === 'paste')
 		return `put the sheet back, probe a new mesh and ${offline ? 'paste' : 'paste or import'} it in step 1`;
 	const connect = printer.connected ? '' : 'connect to the printer (top bar), ';
-	return `${connect}put the sheet back and press Measure grid in step 1`;
+	if (by === 'klipper')
+		return `${connect}put the sheet back and press “Have Klipper probe a new mesh” in step 1`;
+	const restore = by === 'gridSettings' ? 'set Grid settings back as step 1 says, ' : '';
+	return `${connect}${restore}put the sheet back and press Measure grid in step 1`;
 }
 
 function stepsDone(state: SessionState, plan: PlanStatus): boolean[] {
@@ -124,7 +125,7 @@ function stepsLocked(state: SessionState): boolean[] {
 
 function nextAction(
 	state: SessionState,
-	printer: PrinterReadiness,
+	printer: PrinterReadiness & Probing,
 	plan: PlanStatus
 ): [number, string] {
 	const { connected, offline } = printer;
@@ -160,8 +161,8 @@ function nextAction(
 		];
 	if (planned.length) return [3, 'stick the planned pieces and mark each one placed.'];
 	if (placed.some((piece) => piece.pending)) {
-		const again = probesGrid(state, printer) ? ' again' : '';
-		return [4, `${measureAgain(state, printer)}${again}.`];
+		const how = measureAgain(state, printer);
+		return [4, `${how}${how.includes('Measure grid') ? ' again' : ''}.`];
 	}
 	if (placed.length) return [4, `done: the plan cannot improve this bed any further. ${PEELED}`];
 	return [2, `no tape needed: the bed is already within probe noise. ${PEELED}`];

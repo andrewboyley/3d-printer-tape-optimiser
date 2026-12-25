@@ -36,13 +36,22 @@ Three coordinate frames are involved:
 To touch bed point $(x, y)$ the nozzle goes to $(x + \text{originX} - \text{offsetX},\ y + \text{originY} - \text{offsetY})$.
 The **probe reach** is the travel range shifted by the offset, kept 3 mm inside the bed. Outside it
 nothing is measured. Tape may run past the measured area to the plate’s edges: it is planned from the nearest points, and how flat that border ends up cannot be predicted or checked, so measure as close to the edges as the probe reaches.
-You can also import Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of probing, under
-**Use a mesh you already have**. That loads the loaded mesh or a saved profile into the paste box, where
+You can also use Klipper's [bed mesh](https://www.klipper3d.org/Bed_Mesh.html) instead of the grid, under
+**Use a bed mesh instead**. **Have Klipper probe a new mesh** prepares the printer as below, runs
+`BED_MESH_CALIBRATE` with the points set in `[bed_mesh]` and records the result, without saving it. To use a
+mesh probed earlier, **Load Klipper’s current mesh into the box** loads the loaded mesh or a saved profile into the paste box, where
 you see what was recognised, say how hot the bed was and press **Read mesh**. Every saved profile is offered, since Klipper
 loads none after a restart; saved ones are marked, because they may be old and Klipper stores no date.
 A mesh covering less than 60 % of what the probe reaches is flagged as probably adaptive. An imported
 or pasted mesh with the same points, heights and temperature as the latest measurement is not recorded:
 after taping it would count as tape that raised nothing.
+
+Two measurements are compared only if they sample exactly the same points. While tape waits to be
+measured, or a comparison has to be repeated, the app warns before probing with other ones, under the
+button and in the confirmation, and the next step names the way that matches. It does not stop you.
+After a Klipper mesh, the section with Klipper's button opens by itself. The app cannot know in advance
+which points `BED_MESH_CALIBRATE` will probe, so a changed `[bed_mesh]` is only noticed afterwards, when
+the measurement starts a new baseline.
 
 The app prepares the printer itself, heating to **Heat bed to** and waiting **Soak** seconds, both beside
 **Measure grid**, in this order, skipping what is done: firmware restart, heating
