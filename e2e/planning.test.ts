@@ -126,11 +126,16 @@ test('only placed tape shows the placed strips and any selected planned one', as
 	await page.goto('/');
 	await importText(page, OVERLAPPING);
 	await view(page, 'Tape').check();
+	const legend = page.locator('#legend');
+	await expect(legend).toContainText('planned strip');
 	await onlyPlaced(page).check();
 	await expect.poll(() => drawn(page)).toBe(1);
+	await expect(legend).toContainText('placed');
+	await expect(legend).not.toContainText('planned strip');
 	// Stepping reaches the hidden strips too, without leaving the view.
 	await page.locator('#bNext').click();
 	await expect.poll(() => drawn(page)).toBe(2);
+	await expect(legend).toContainText('planned strip');
 	await expect(onlyPlaced(page)).toBeChecked();
 	await page.keyboard.press('Escape');
 	await expect.poll(() => drawn(page)).toBe(1);

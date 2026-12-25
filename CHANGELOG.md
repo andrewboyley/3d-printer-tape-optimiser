@@ -108,6 +108,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The map legend no longer explains strips that **Strips** or **Only placed tape** has hidden.
 - While a plan is being replaced, the next step no longer asks to mark strips placed, which is
   disabled then. After planning fails it points to "Try again" in step 2 instead of asking to wait.
   Without a connection it asks to connect before "Measure grid".

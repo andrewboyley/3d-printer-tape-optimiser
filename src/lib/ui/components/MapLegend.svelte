@@ -1,6 +1,7 @@
 <!--
 	@component What the map's symbols and colours mean. Props: `scale`, the height of full colour, or
-	`null` before the first measurement; `starred`, whether a screw is marked to be left alone.
+	`null` before the first measurement; `starred`, whether a screw is marked to be left alone;
+	`stripsHidden`, whether only a selected strip is drawn.
 -->
 <script lang="ts">
 	import { formatHeight } from '../../domain/format.ts';
@@ -8,8 +9,17 @@
 	import { useUi } from '../state/ui.ts';
 	import InfoTip from './InfoTip.svelte';
 
-	let { scale, starred = false }: { scale: number | null; starred?: boolean } = $props();
+	let {
+		scale,
+		starred = false,
+		stripsHidden = false
+	}: { scale: number | null; starred?: boolean; stripsHidden?: boolean } = $props();
 	const { map } = useUi();
+	// Not for a strip only pointed at: the legend would jump under the mouse.
+	const planned = $derived(
+		map.tape && ((!stripsHidden && !map.onlyPlaced) || map.selected?.placed === false)
+	);
+	const placed = $derived(map.tape && (!stripsHidden || map.selected?.placed === true));
 </script>
 
 <ul id="legend" class="key" aria-label="Map legend">
@@ -26,10 +36,12 @@
 				text="{TERMS.leaveScrew}. They are adjusted to match it."
 			/>){/if}
 	</li>
-	{#if map.tape}
+	{#if planned}
 		<li title="A strip still to be stuck on, numbered in the order to place them">
 			<span class="swatch planned">1</span>planned strip
 		</li>
+	{/if}
+	{#if placed}
 		<li title="A strip you have marked as stuck on"><span class="swatch placed"></span>placed</li>
 	{/if}
 </ul>

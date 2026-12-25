@@ -146,10 +146,14 @@ test('strips can be hidden; adding a screw goes back to the flat map', async ({ 
 	await importText(page, OVERLAPPING);
 	await option(page, 'Tape').check();
 	await show3d(page);
+	const legend = page.locator('#legend');
+	await expect(legend).toContainText('planned strip');
 	await page.getByRole('checkbox', { name: 'Strips' }).uncheck();
 	await expect(canvas(page)).toHaveAttribute('data-levels', '');
+	await expect(legend).not.toContainText(/planned strip|placed/);
 	await page.locator('#bNext').click();
 	await expect(canvas(page)).toHaveAttribute('data-levels', /^2:/);
+	await expect(legend).toContainText('planned strip');
 	await openDetails(bedCard(page));
 	await page.locator('#bScrewMap').click();
 	await expect(page.locator('#bed')).toBeVisible();

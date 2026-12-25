@@ -344,7 +344,7 @@
 				{/if}
 			</p>
 		{/if}
-		<MapLegend scale={heights?.scale ?? null} />
+		<MapLegend scale={heights?.scale ?? null} stripsHidden={!showStrips} />
 	{/if}
 </div>
 
