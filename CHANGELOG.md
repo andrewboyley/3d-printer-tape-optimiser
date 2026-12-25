@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - The flat map writes the selected strip's two side lengths on lines beside it.
@@ -142,4 +144,6 @@ First public release.
 - Screw turn suggestions, and session export and import compatible with the original planner.
 - Run with pnpm, Docker or Docker Compose.
 
+[Unreleased]: https://github.com/andrewboyley/3d-printer-tape-optimiser/compare/v0.2.0...main
+[0.2.0]: https://github.com/andrewboyley/3d-printer-tape-optimiser/releases/tag/v0.2.0
 [0.1.0]: https://github.com/andrewboyley/3d-printer-tape-optimiser/tree/18d4def
