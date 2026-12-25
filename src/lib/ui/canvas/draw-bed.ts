@@ -41,70 +41,30 @@ const CELL = 2;
 const PLACED_DASH = [6, 3];
 const FONT = 'system-ui,sans-serif';
 const LABEL_HEIGHT = 22;
+// Canvas px between the selected strip and its dimension lines, clear of its heavy outline.
+const DIMENSION_GAP = 12;
 
 /** Where the labels went, in canvas px; a canvas cannot be queried for them. */
 export interface PaintedLabels {
 	/** In paint order: the last one is on top. */
 	strips: (Box & { key: string })[];
 	guides: (Box & { text: string })[];
+	dimensions: (Box & { text: string })[];
 }
 
 /**
  * @param context - Canvas sized to the layout.
  * @param scene - What to paint.
- * @returns The boxes of the strip numbers and ruler distances.
+ * @returns The boxes of the strip numbers, ruler distances and strip dimensions.
  */
 export function drawBed(context: CanvasRenderingContext2D, scene: BedScene): PaintedLabels {
 	drawHeatMap(context, scene);
 	drawFrame(context, scene);
 	const strips = drawStrips(context, scene);
-	const labels = { strips, guides: drawGuides(context, scene, strips) };
-	drawDimensions(context, scene);
+	const guides = drawGuides(context, scene, strips);
+	const dimensions = drawDimensions(context, scene, [...strips, ...guides]);
 	drawMarkers(context, scene);
-	return labels;
-}
-
-/** Draw dimension lines just inside the selected strip, with readable labels beside them. */
-function drawDimensions(context: CanvasRenderingContext2D, scene: BedScene): void {
-	const selected = scene.groups.all.find((group) => group.key === scene.selected);
-	if (!selected) return;
-	context.save();
-	context.font = `bold 12px ${FONT}`;
-	context.textAlign = 'center';
-	context.lineWidth = 2;
-	context.strokeStyle = '#fff';
-	const lines = stripDimensions(selected.rect);
-	for (const [index, line] of lines.entries()) {
-		const [x0, y0] = toCanvas(scene.layout, line.from);
-		const [x1, y1] = toCanvas(scene.layout, line.to);
-		const dx = index === 1 ? -5 : 0;
-		const dy = index === 0 ? 5 : 0;
-		context.beginPath();
-		context.moveTo(x0 + dx, y0 + dy);
-		context.lineTo(x1 + dx, y1 + dy);
-		context.moveTo(x0 + dx - (index ? 4 : 0), y0 + dy - (index ? 0 : 4));
-		context.lineTo(x0 + dx + (index ? 4 : 0), y0 + dy + (index ? 0 : 4));
-		context.moveTo(x1 + dx - (index ? 4 : 0), y1 + dy - (index ? 0 : 4));
-		context.lineTo(x1 + dx + (index ? 4 : 0), y1 + dy + (index ? 0 : 4));
-		context.stroke();
-		context.strokeStyle = '#000';
-		context.lineWidth = 1;
-		context.stroke();
-		const text = `${line.dimension} ${line.text}`;
-		const width = context.measureText(text).width + 8;
-		const x = Math.max(
-			width / 2,
-			Math.min(scene.layout.width - width / 2, (x0 + x1) / 2 + (index ? -8 : 0))
-		);
-		const y = Math.max(8, Math.min(scene.layout.height - 8, (y0 + y1) / 2 + (index ? -28 : -10)));
-		context.fillStyle = '#fff';
-		context.fillRect(x - width / 2, y - 8, width, 16);
-		context.fillStyle = '#000';
-		context.fillText(text, x, y + 4);
-		context.strokeStyle = '#fff';
-		context.lineWidth = 2;
-	}
-	context.restore();
+	return { strips, guides, dimensions };
 }
 
 function drawHeatMap(context: CanvasRenderingContext2D, { layout, map }: BedScene): void {
@@ -338,6 +298,98 @@ function drawGuide(
 	context.fillText(text, box.left + box.width / 2, box.top + 12);
 	return box;
 }
+
+/**
+ * Length and width of the selected strip, on lines outside its back and right sides. A size with no
+ * free place is left out with its line; the strip panel shows it.
+ */
+function drawDimensions(
+	context: CanvasRenderingContext2D,
+	scene: BedScene,
+	labels: readonly Box[]
+): PaintedLabels['dimensions'] {
+	const dimensions: PaintedLabels['dimensions'] = [];
+	const selected = scene.groups.all.find((group) => group.key === scene.selected);
+	if (!selected) return dimensions;
+	const taken = [...labels, ...markerBoxes(scene), ...axisBoxes(scene.layout)];
+	context.save();
+	context.font = `bold 12px ${FONT}`;
+	context.textAlign = 'center';
+	stripDimensions(selected.rect).forEach(({ from, to, text }, index) => {
+		const upright = index === 1;
+		const [dx, dy] = upright ? [DIMENSION_GAP, 0] : [0, -DIMENSION_GAP];
+		const [tickX, tickY] = upright ? [4, 0] : [0, 4];
+		const [x0, y0] = toCanvas(scene.layout, from);
+		const [x1, y1] = toCanvas(scene.layout, to);
+		const start: Point = [x0 + dx, y0 + dy];
+		const end: Point = [x1 + dx, y1 + dy];
+		const length = context.measureText(text).width + 6;
+		const size = upright ? { width: 16, height: length } : { width: length, height: 16 };
+		const box = placeGuideLabel(start, end, size, taken);
+		if (!box) return;
+		context.save();
+		clipOut(context, scene.layout, taken);
+		context.beginPath();
+		context.moveTo(...start);
+		context.lineTo(...end);
+		for (const [x, y] of [start, end]) {
+			context.moveTo(x - tickX, y - tickY);
+			context.lineTo(x + tickX, y + tickY);
+		}
+		// White under black, to show on any colour.
+		for (const [colour, lineWidth] of [
+			['#fff', 3],
+			['#000', 1]
+		] as const) {
+			context.strokeStyle = colour;
+			context.lineWidth = lineWidth;
+			context.stroke();
+		}
+		context.restore();
+		context.fillStyle = '#fff';
+		context.fillRect(box.left, box.top, box.width, box.height);
+		context.fillStyle = '#000';
+		context.save();
+		context.translate(box.left + box.width / 2, box.top + box.height / 2);
+		if (upright) context.rotate(-Math.PI / 2);
+		context.fillText(text, 0, 4);
+		context.restore();
+		taken.push(box);
+		dimensions.push({ ...box, text });
+	});
+	context.restore();
+	return dimensions;
+}
+
+/** Keeps what is painted next off the boxes; one clip each, as they may overlap. */
+function clipOut(
+	context: CanvasRenderingContext2D,
+	{ width, height }: MapLayout,
+	boxes: readonly Box[]
+): void {
+	for (const box of boxes) {
+		context.beginPath();
+		context.rect(0, 0, width, height);
+		context.rect(box.left, box.top, box.width, box.height);
+		context.clip('evenodd');
+	}
+}
+
+/** The screw markers, painted over everything, with the reference screw's star. */
+const markerBoxes = ({ layout, markers, reference }: BedScene): Box[] =>
+	markers.flatMap((marker, i) => {
+		if (!marker) return [];
+		const [x, y] = toCanvas(layout, marker);
+		return i === reference
+			? { left: x - 12, top: y - 18, width: 30, height: 30 }
+			: { left: x - 10, top: y - 10, width: 20, height: 20 };
+	});
+
+/** Where the ruler numbers and the caption are, left of and below the bed. */
+const axisBoxes = ({ width, height }: MapLayout): Box[] => [
+	{ left: 0, top: 0, width: MAP_MARGIN - 8, height },
+	{ left: 0, top: height - MAP_MARGIN + 8, width, height: MAP_MARGIN }
+];
 
 function drawMarkers(
 	context: CanvasRenderingContext2D,

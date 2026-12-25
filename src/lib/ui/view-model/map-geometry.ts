@@ -85,37 +85,18 @@ export function canvasRect(layout: MapLayout, rect: Rect): [number, number, numb
 	return [left, top, (rect.x1 - rect.x0) * layout.scale, (rect.y1 - rect.y0) * layout.scale];
 }
 
-/** A dimension line from a bed edge to a strip side, in bed mm. */
+/** A line with its length written on it, in bed mm. */
 export interface Guide {
 	from: Point;
 	to: Point;
 	text: string;
 }
 
-/** Length and width along the selected strip's upper and right edges. */
-export function stripDimensions({
-	x0,
-	x1,
-	y0,
-	y1
-}: Rect): (Guide & { dimension: 'length' | 'width' })[] {
-	const horizontal = x1 - x0;
-	const vertical = y1 - y0;
-	return [
-		{
-			from: [x0, y1],
-			to: [x1, y1],
-			text: `${formatPosition(horizontal)} mm`,
-			dimension: horizontal >= vertical ? 'length' : 'width'
-		},
-		{
-			from: [x1, y0],
-			to: [x1, y1],
-			text: `${formatPosition(vertical)} mm`,
-			dimension: vertical > horizontal ? 'length' : 'width'
-		}
-	];
-}
+/** @returns The sizes of a strip's back and right sides, in that order. */
+export const stripDimensions = ({ x0, x1, y0, y1 }: Rect): Guide[] => [
+	{ from: [x0, y1], to: [x1, y1], text: `${formatPosition(x1 - x0)} mm` },
+	{ from: [x1, y0], to: [x1, y1], text: `${formatPosition(y1 - y0)} mm` }
+];
 
 /**
  * @param rect - The strip in focus.

@@ -2,12 +2,6 @@
 
 ## Unreleased
 
-### Added
-
-- The flat map marks the selected strip's length and width with dimension lines.
-
-## Unreleased
-
 - Retire ambiguous historical comparisons when a strip ID is shared by planned tape or multiple
   placed strips, retaining both the comparisons and strips without fitting the wrong tape.
 - Reserve historical strip IDs when reopening a session so new strips cannot be mistaken for
@@ -33,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The flat map writes the selected strip's two side lengths on lines beside it.
 - **Measure grid** restarts the firmware, heats and soaks, homes and levels the gantry as needed,
   after one confirmation that lists what will happen.
 - **Restart firmware** on the Printer card when Klipper is shut down or in error, with its message.

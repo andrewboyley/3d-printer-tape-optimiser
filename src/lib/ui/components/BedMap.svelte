@@ -3,9 +3,9 @@
 	screw markers that can be dragged or added. Hovering is for mice only, so that touch devices get no
 	sticky tooltips. No props.
 
-	`data-labels` holds the boxes of the painted strip numbers and ruler distances. A canvas cannot be
-	queried, so this is how the browser test checks that they do not overlap. It is written only when
-	they move.
+	`data-labels` holds the boxes of the painted strip numbers, ruler distances and strip dimensions.
+	A canvas cannot be queried, so this is how the browser test checks that they do not overlap. It is
+	written only when they move.
 -->
 <script lang="ts">
 	import { on } from 'svelte/events';
