@@ -134,9 +134,8 @@
 				Advanced: starting guesses
 			</summary>
 			<div class="muted">
-				Used until measurements replace them, and measurements far from them are not believed.
-				Thickness: how much one layer raises the bed, usually about the tape's own thickness.
-				Bridging ℓ: how far the plate spreads a step.
+				Used until measurements replace them. Thickness: how much one layer raises the bed, usually
+				about the tape's own thickness. Bridging ℓ: how far the plate spreads a step.
 			</div>
 			<NumberSetting
 				id="s_h"
