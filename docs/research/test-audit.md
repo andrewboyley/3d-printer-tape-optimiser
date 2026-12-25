@@ -3,6 +3,10 @@
 Question: are the tests meaningful, and do they follow the `tdd` skill? No test or source was
 changed.
 
+> **Outcome, 2026-12-25.** The findings have been worked through: gaps closed, and tests rewritten, moved or
+> deleted. A few tests marked for deletion stay, because nothing else caught the fault they guard against.
+> No app bugs were found.
+
 ## Which commit each part refers to
 
 `main` moved several times during the audit.

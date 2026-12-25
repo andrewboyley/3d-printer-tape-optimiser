@@ -3,6 +3,11 @@
 Researched 2026-12-24. Source and docs only: nothing was run against a printer or a simulator.
 No shipped code changes.
 
+> **Outcome, 2026-12-25.** Probing the grid in one command (rank 1 below) was tried and dropped: it could
+> leave Klipper's active mesh changed if the page closed or the connection was lost. **Measure grid** stays
+> point by point, and firmwares other than Klipper stay paste-only. The app now blocks commands while
+> Klipper does not say whether it is printing.
+
 The request: "I want measure grid to use the apps grid, not retract the probe, but not replace the
 klipper mesh", then "It should work for most printer firmwares".
 
