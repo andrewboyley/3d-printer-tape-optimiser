@@ -685,6 +685,10 @@
 		align-self: start;
 		font-size: 0.875rem;
 	}
+	nav a {
+		display: inline-block;
+		min-height: 24px;
+	}
 	nav h2 {
 		font-size: 0.875rem;
 		margin: 0 0 4px;

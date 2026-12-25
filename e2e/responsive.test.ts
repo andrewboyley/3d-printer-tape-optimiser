@@ -126,6 +126,8 @@ test('the help page fits every size, its formulas and plot readable', async ({ p
 	await page.goto('/help');
 	await atEverySize(page);
 	await resize(page, 320, 700);
+	for (const link of await page.getByRole('navigation', { name: 'Contents' }).locator('a').all())
+		expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
 	const scrolling = await page
 		.locator('.formula .katex-display')
 		.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length);
