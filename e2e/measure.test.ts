@@ -215,8 +215,14 @@ test('a measurement without the recorded tape response asks for one new measurem
 	const flat = printer.surface;
 	printer.surface = (x, y) => flat(x, y) + 0.001;
 	await measureGrid(page);
+	await expect(page.locator('#fitRejected')).toContainText('measure again before adding tape');
+	await expect(page.locator('#steps li.current')).toHaveText('4 Verify');
+	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(2);
+
+	const { placed } = await exportSession(page);
+	printer.surface = taped(flatBefore, placed, 0.095);
+	await measureGrid(page);
 	await expect(page.locator('#fitRejected')).toBeEmpty();
 	await expect(page.locator('#steps li.current')).toHaveText('3 Place');
-	await expect(page.locator('#bSelStart')).toHaveClass(/primary/);
-	await expect(page.locator('#fitInfo tbody tr')).toContainText('(not used)');
+	await expect(page.locator('#fitInfo tbody tr')).toHaveCount(3);
 });

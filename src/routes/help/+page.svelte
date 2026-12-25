@@ -432,7 +432,10 @@
 				Each comparison must show a change that the tape model explains well enough; otherwise it is
 				kept but not used, and the app asks you to measure again before adding tape. Old saved
 				rounds are checked again on opening. The starting guesses and your recorded data are not
-				changed.
+				changed. At least six distinct probe positions and a change strong enough to stand out from
+				the set probe noise are needed. A retry at the same grid and temperature is compared with
+				the original baseline; earlier comparisons remain in the history. If no new fit is accepted
+				on opening, the saved model is kept, but it may be unreliable.
 			</p>
 			<p class="tip">
 				A bed that changes shape between two measurements (temperature, a sheet not seated) can

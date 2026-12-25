@@ -114,7 +114,17 @@ function load(data: unknown): Transition {
 	const loaded = { ...read, state: completePlan(read.state) };
 	if (!loaded.state.rounds.length) return loaded;
 	const refitted = refit(loaded.state);
-	return { state: refitted.state, notices: [...loaded.notices, ...refitted.notices] };
+	const preserved = !refitted.state.fitted && !!loaded.state.fitted;
+	return {
+		state: { ...refitted.state, fitted: refitted.state.fitted ?? loaded.state.fitted },
+		notices: [
+			...loaded.notices,
+			...refitted.notices,
+			...(preserved
+				? ['No current fit was accepted; keeping the saved model, which may be unreliable.']
+				: [])
+		]
+	};
 }
 
 /** Fills in what a file of the original planner, or a hand-made one, does not say about its plan. */

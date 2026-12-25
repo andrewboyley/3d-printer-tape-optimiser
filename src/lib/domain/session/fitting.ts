@@ -100,8 +100,13 @@ export interface JudgedFit {
 const judgedAlone = new WeakMap<Round, { key: string; fit: JudgedFit }>();
 
 function judgeAlone(state: SessionState, round: Round): JudgedFit {
-	const { tapeHeight, bridgingLength } = state.settings;
-	const key = JSON.stringify([tapeHeight, bridgingLength, piecesById(state, round.addedIds)]);
+	const { tapeHeight, bridgingLength, probeNoise } = state.settings;
+	const key = JSON.stringify([
+		tapeHeight,
+		bridgingLength,
+		probeNoise,
+		piecesById(state, round.addedIds)
+	]);
 	const known = judgedAlone.get(round);
 	if (known?.key === key) return known.fit;
 	const fit = judge(state, [round]);
@@ -133,7 +138,15 @@ function judge(state: SessionState, rounds: readonly Round[]): JudgedFit {
 	const error = model.rms ** 2 * model.sampleCount;
 	return {
 		model,
-		accepted: model.height >= 0.005 && model.height <= 1 && total > 1e-12 && error <= 0.3 * total
+		accepted:
+			rounds.every(
+				(round) => new Set(round.points.map((point) => JSON.stringify(point))).size >= 6
+			) &&
+			model.height >= 0.005 &&
+			model.height <= 1 &&
+			total >
+				Math.max(1e-12, 2 * state.settings.probeNoise ** 2 * Math.sqrt(2 * model.sampleCount)) &&
+			error <= 0.3 * total
 	};
 }
 
@@ -158,13 +171,24 @@ const repeated = ({ measurements }: SessionState) =>
  * differs from the one that closed it; the same mesh pasted again does not count.
  */
 function measuredSince({ measurements }: SessionState, round: Round): boolean {
-	for (let i = measurements.length - 1; i > 0; i--) {
-		const [before, after] = [measurements[i - 1].heights, measurements[i].heights];
-		const rise = after.map((height, k) => height - before[k]);
-		if (sameNumbers(rise, round.rise)) return false;
-		if (!sameNumbers(after, before)) return true;
-	}
-	return true;
+	const after = measurements.at(-1);
+	if (!after) return true;
+	return !measurements.slice(0, -1).some(
+		(before) =>
+			before.points.length === round.points.length &&
+			after.points.length === round.points.length &&
+			before.points.every(
+				(point, i) =>
+					point[0] === round.points[i][0] &&
+					point[1] === round.points[i][1] &&
+					after.points[i][0] === point[0] &&
+					after.points[i][1] === point[1]
+			) &&
+			sameNumbers(
+				after.heights.map((height, i) => height - before.heights[i]),
+				round.rise
+			)
+	);
 }
 
 /**

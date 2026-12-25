@@ -213,6 +213,12 @@ A measurement is not believed blindly:
   of its squared non-planar variation. The height must be between 0.005 and 1 mm. A rejected round is
   kept but excluded, and the app asks for another measurement before more tape. Stored rounds are
   judged again on opening, without changing the recorded measurements, pieces or starting guesses.
+- At least six distinct sample positions are required, and the change must exceed a noise-dependent
+  threshold. Small or weak measurements cannot provide reliable evidence for the fit. When retrying
+  an unusable round without adding tape, the app compares the new mesh with the original baseline;
+  the rejected comparison stays in the history. Changed grid points or temperature cannot be used
+  for that comparison. If no new model is accepted when a session is opened, its saved model is
+  retained; it may be unreliable and should be checked.
 
 A bed that changes shape between two measurements (temperature, a sheet not seated) can still pass
 these checks and mislead the fit, so measure the same way every time.

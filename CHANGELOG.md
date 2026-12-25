@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Avoid fitting underdetermined or weak measurements, preserve previously saved fit parameters when
+  reopening cannot produce a new fit, and retry rejected validations against their original baseline.
 - Learn from validation measurements even when the tape differs from the starting guesses, and
   reconsider saved rejected rounds on opening. Poorly explained changes are still excluded; a fitted
   model remains an estimate and may be misled by bed movement or misplaced tape.
