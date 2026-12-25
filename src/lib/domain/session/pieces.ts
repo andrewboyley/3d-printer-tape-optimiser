@@ -14,6 +14,9 @@ export function placePiece(state: SessionState, id: number): SessionState {
 	if (!piece) return state;
 	return {
 		...state,
+		rounds: state.rounds.map((round) =>
+			round.addedIds.includes(id) ? { ...round, retired: true } : round
+		),
 		planned: state.planned.filter((planned) => planned !== piece),
 		placed: [...state.placed, { ...piece, pending: true }]
 	};

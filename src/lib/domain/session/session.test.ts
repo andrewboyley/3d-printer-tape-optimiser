@@ -268,6 +268,39 @@ describe('measure, place, measure again', () => {
 		expect(reopened.measurements).toEqual(verified.measurements);
 		expect(judgeRounds(reopened)[0].accepted).toBe(false);
 	});
+	it.each(['planned only', 'placed and planned', 'duplicate placed'])(
+		'keeps an ambiguous %s strip reference as retired history across placement and reload',
+		(conflict) => {
+			const piece = verified.placed[0];
+			const historical = verified.rounds[0];
+			const saved = {
+				...verified,
+				placed:
+					conflict === 'planned only'
+						? []
+						: conflict === 'duplicate placed'
+							? [piece, { ...piece }]
+							: [piece],
+				planned: conflict === 'duplicate placed' ? [] : [{ ...piece }],
+				rounds: [historical]
+			};
+			const loaded = decodeSessionFile(encodeSession(saved)).state;
+			expect(loaded.placed).toHaveLength(saved.placed.length);
+			expect(loaded.planned).toHaveLength(saved.planned.length);
+			expect(loaded.rounds[0]).toEqual({ ...historical, retired: true });
+			const placed = conflict === 'duplicate placed' ? loaded : placePiece(loaded, piece.id);
+			const changed = refit({
+				...placed,
+				settings: { ...placed.settings, probeNoise: 0.001 }
+			}).state;
+			expect(judgeRounds(changed)[0].accepted).toBe(false);
+			expect(owedMeasurement(changed)).toBeNull();
+			const reopened = decodeSessionFile(encodeSession(changed)).state;
+			expect(reopened.rounds[0]).toEqual({ ...historical, retired: true });
+			expect(judgeRounds(reopened)[0].accepted).toBe(false);
+			expect(reopened.measurements).toEqual(verified.measurements);
+		}
+	);
 	it.each(['temperature', 'grid'])(
 		'resumes a rejected retry after an incompatible %s and reload',
 		(kind) => {

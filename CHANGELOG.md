@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retire ambiguous historical comparisons when a strip ID is shared by planned tape or multiple
+  placed strips, retaining both the comparisons and strips without fitting the wrong tape.
 - Reserve historical strip IDs when reopening a session so new strips cannot be mistaken for
   missing tape in earlier comparisons.
 - Keep comparisons and measurements referencing missing tape in session history and exports,

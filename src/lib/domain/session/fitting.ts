@@ -397,13 +397,24 @@ export function replan(state: SessionState): SessionState {
  * @returns The session refitted without incomplete rounds.
  */
 export function preserveStaleRounds(state: SessionState): Transition {
+	const ambiguous = (id: number) =>
+		state.planned.some((piece) => piece.id === id) ||
+		state.placed.filter((piece) => piece.id === id).length > 1;
+	const rounds = state.rounds.map((round) =>
+		round.addedIds.some(ambiguous) ? { ...round, retired: true } : round
+	);
+	const retired = rounds.filter((round, i) => round.retired && !state.rounds[i].retired).length;
+	state = { ...state, rounds };
 	const incomplete = state.rounds.filter((round) => !completeRound(state, round)).length;
-	if (!incomplete) return { state, notices: [] };
+	if (!incomplete && !retired) return { state, notices: [] };
 	const refitted = refit(state);
 	return {
 		state: refitted.state,
 		notices: [
-			`${incomplete} incomplete fit round(s) retained as history, not fitted`,
+			...(incomplete
+				? [`${incomplete} incomplete fit round(s) retained as history, not fitted`]
+				: []),
+			...(retired ? [`${retired} ambiguous fit round(s) retired and retained as history`] : []),
 			...refitted.notices
 		]
 	};
